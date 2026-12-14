@@ -1,0 +1,257 @@
+/**
+ * ============================================================================
+ * MOONSTONE - SIGN-IN
+ * File: 09-login.css
+ *
+ * McHub's sign-in panel: max 420px, surface-1, hairline border with a 2px
+ * accent-strong top rule, 12px corners, 32/32/24 padding, a 19px title,
+ * sunken fields and one full-width indigo button. Secondary actions (Quick
+ * Connect, forgot password, change server) sit below as quiet full-width
+ * buttons, and the server's login disclaimer reads as McHub footer copy.
+ * User-picker cards keep Obsidian's fixed sizing so avatars never stretch.
+ * ============================================================================
+ */
+
+#loginPage:not(.hide) {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+}
+
+#loginPage > div {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
+/* --------------------------------------------------------------------------
+   1. Panels
+   -------------------------------------------------------------------------- */
+#loginPage .manualLoginForm,
+#loginPage .visualLoginForm {
+  box-sizing: border-box;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  background-color: var(--ms-surface-1) !important;
+  border: 1px solid var(--ms-border-subtle) !important;
+  border-top: 2px solid var(--ms-accent-strong) !important;
+  border-radius: var(--ms-radius-lg) !important;
+  box-shadow: none !important;
+}
+
+#loginPage .manualLoginForm {
+  width: 100%;
+  max-width: 420px !important;
+  padding: 32px 32px 24px !important;
+}
+
+#loginPage .visualLoginForm {
+  width: fit-content;
+  min-width: min(100%, 420px);
+  max-width: min(100%, 62rem) !important;
+  padding: 28px 32px 24px !important;
+}
+
+#loginPage .manualLoginForm > .flex:first-child {
+  justify-content: flex-start !important;
+  padding: 0 !important;
+  margin-bottom: 20px;
+}
+
+#loginPage .manualLoginForm .sectionTitle,
+#loginPage .visualLoginForm > h1 {
+  margin: 0 !important;
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-lg) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+#loginPage .visualLoginForm > h1 {
+  margin-bottom: 20px !important;
+}
+
+#loginPage .inputContainer {
+  margin-bottom: 16px !important;
+}
+
+#loginPage .inputLabel {
+  margin-bottom: 6px !important;
+}
+
+#loginPage .checkboxContainer {
+  margin-bottom: 18px !important;
+}
+
+#loginPage .manualLoginForm .button-submit {
+  width: 100%;
+  min-height: 40px;
+  margin: 0 !important;
+  border-radius: var(--ms-radius-sm) !important;
+  font-weight: 500 !important;
+}
+
+#loginPage .manualLoginForm .btnCancel {
+  width: 100%;
+  min-height: 40px;
+  margin: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Secondary actions and disclaimer
+   -------------------------------------------------------------------------- */
+#loginPage .readOnlyContent {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px !important;
+  margin: 12px auto 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#loginPage .readOnlyContent .raised.block {
+  width: 100%;
+  min-height: 40px;
+  margin: 0 !important;
+  background-color: transparent !important;
+  border: 1px solid var(--ms-border-default) !important;
+  color: var(--ms-fg-secondary) !important;
+}
+
+#loginPage .readOnlyContent .raised.block:hover {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+#loginPage .readOnlyContent .raised.block:focus,
+#loginPage .readOnlyContent .raised.block.show-focus:focus {
+  background-color: var(--ms-accent-soft) !important;
+  border-color: var(--ms-accent) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+#loginPage .readOnlyContent .raised.block.hide {
+  display: none !important;
+}
+
+.loginDisclaimerContainer {
+  margin-top: 12px !important;
+  padding-top: 14px;
+  border-top: 1px solid var(--ms-border-subtle);
+}
+
+/* No disclaimer set: no orphan footer rule. */
+.loginDisclaimerContainer:has(> .loginDisclaimer:empty) {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.loginDisclaimer {
+  color: var(--ms-fg-muted);
+  font-size: var(--ms-text-xs);
+  line-height: 1.5;
+}
+
+.loginDisclaimer a {
+  color: var(--ms-accent);
+}
+
+/* --------------------------------------------------------------------------
+   3. User picker (visual login): circular avatars on McHub tiles
+   -------------------------------------------------------------------------- */
+#loginPage #divUsers {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+#loginPage #divUsers > .card {
+  width: 10rem !important;
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+
+#loginPage #divUsers .cardBox {
+  margin: 0 !important;
+  padding: 12px !important;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+#loginPage #divUsers .cardScalable,
+#loginPage #divUsers .cardPadder,
+#loginPage #divUsers .cardContent,
+#loginPage #divUsers .cardImageContainer {
+  border-radius: 50% !important;
+  overflow: hidden;
+}
+
+#loginPage #divUsers .cardPadder {
+  background-color: var(--ms-accent-tint) !important;
+}
+
+#loginPage #divUsers .cardImageContainer.defaultCardBackground,
+#loginPage #divUsers .defaultCardBackground {
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-accent-fg) !important;
+}
+
+#loginPage #divUsers .cardImageIcon {
+  color: var(--ms-accent-fg) !important;
+  font-size: 3.25rem !important;
+}
+
+#loginPage #divUsers .cardFooter {
+  padding: 10px 0 0 !important;
+}
+
+#loginPage #divUsers .cardText {
+  text-align: center !important;
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 600 !important;
+}
+
+.layout-tv #loginPage #divUsers > .card {
+  width: 12.5em !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Small screens
+   -------------------------------------------------------------------------- */
+@media (max-width: 30em) {
+  #loginPage .manualLoginForm {
+    padding: 24px 20px 20px !important;
+  }
+
+  #loginPage .visualLoginForm {
+    width: 100%;
+    min-width: 0;
+    padding: 22px 16px 18px !important;
+  }
+
+  #loginPage #divUsers > .card {
+    width: calc(50% - 6px) !important;
+  }
+}
+
+/* Forgot-password / PIN pages reuse the same panel. */
+#forgotPasswordPage form,
+#forgotPasswordPinPage form {
+  box-sizing: border-box;
+  max-width: 420px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 32px 32px 24px;
+  background-color: var(--ms-surface-1);
+  border: 1px solid var(--ms-border-subtle);
+  border-top: 2px solid var(--ms-accent-strong);
+  border-radius: var(--ms-radius-lg);
+}

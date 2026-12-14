@@ -1,0 +1,172 @@
+/**
+ * ============================================================================
+ * MOONSTONE - FOCUS, INPUT MODES & ACCESSIBILITY
+ * File: 10-accessibility.css
+ *
+ * - Keyboard focus: a 2px #a5b4fc ring on everything interactive (upstream
+ *   removes outlines with !important, so these restore them).
+ * - TV / 10-foot: controls scale with the 125% TV root; rings get thicker.
+ * - Touch: 44-48px targets on coarse pointers.
+ * - Reduced motion: transitions shorten to 1ms instead of `none`, so every
+ *   opacity `transitionend` that Jellyfin waits for still fires.
+ * - Forced colors: McHub's system-colour borders and Highlight focus.
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. Keyboard focus rings
+   -------------------------------------------------------------------------- */
+:focus-visible {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+.emby-button:focus-visible,
+.paper-icon-button-light:focus-visible,
+.emby-tab-button:focus-visible,
+.listItem:focus-visible,
+.navMenuOption:focus-visible,
+.alphaPickerButton:focus-visible,
+.textActionButton:focus-visible,
+a[is=emby-linkbutton]:focus-visible,
+.cardOverlayButton:focus-visible {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px !important;
+}
+
+.emby-tab-button:focus-visible,
+.navMenuOption:focus-visible,
+.listItem:focus-visible {
+  outline-offset: -2px !important;
+}
+
+.layout-tv .emby-button.show-focus:focus,
+.layout-tv .paper-icon-button-light.show-focus:focus,
+.layout-tv .navMenuOption.show-focus:focus,
+.layout-tv .listItem.show-focus:focus {
+  outline-width: 3px !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. TV layout: controls follow the 125% root instead of fixed pixels
+   -------------------------------------------------------------------------- */
+.layout-tv .skinHeader .headerButton,
+.layout-tv .skinHeader .paper-icon-button-light {
+  width: 2.6em;
+  height: 2.6em;
+  min-width: 2.6em;
+}
+
+.layout-tv .skinHeader .headerButton > .material-icons {
+  font-size: 1.5em !important;
+}
+
+.layout-tv .videoOsdBottom .paper-icon-button-light {
+  min-width: 2.8em;
+  min-height: 2.8em;
+}
+
+.layout-tv .videoOsdBottom .paper-icon-button-light > .material-icons {
+  font-size: 1.6em !important;
+}
+
+.layout-tv .mainDetailButtons .detailButton {
+  min-width: 2.8em;
+  min-height: 2.8em;
+}
+
+/* --------------------------------------------------------------------------
+   3. Touch: comfortable targets on coarse pointers
+   -------------------------------------------------------------------------- */
+@media (pointer: coarse) {
+  .skinHeader .headerButton,
+  .skinHeader .paper-icon-button-light {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+  }
+
+  .navMenuOption {
+    min-height: var(--ms-touch-target);
+  }
+
+  .emby-button.raised,
+  .raised,
+  .button-submit,
+  .MuiButton-root {
+    min-height: 44px;
+  }
+
+  .emby-scrollbuttons-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Reduced motion (keeps transitionend alive with a 1ms duration)
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  .card.show-animation:focus > .cardBox,
+  .raised:active:not(:disabled),
+  .fab:active:not(:disabled),
+  .button-submit:active:not(:disabled),
+  .cardOverlayContainer > .cardOverlayFab-primary:active {
+    transform: none !important;
+  }
+
+  .lazy-image-fadein,
+  .lazy-image-fadein-fast {
+    animation-duration: 1ms !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   5. Forced colours / Windows high contrast
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .cardBox,
+  .visualCardBox,
+  .dialog,
+  .paperList,
+  .toast,
+  .MuiPaper-root,
+  .videoOsd-appBar,
+  .videoOsdBottom .osdControls,
+  .upNextContainer,
+  .iconOsd,
+  #loginPage .manualLoginForm,
+  #loginPage .visualLoginForm {
+    border: 1px solid CanvasText !important;
+  }
+
+  .emby-button,
+  .raised,
+  .button-submit,
+  .emby-input,
+  .emby-select-withcolor,
+  .emby-textarea,
+  .MuiButton-root {
+    border: 1px solid ButtonText !important;
+  }
+
+  :focus-visible,
+  .card:focus > .cardBox,
+  .emby-button.show-focus:focus,
+  .paper-icon-button-light.show-focus:focus {
+    outline: 2px solid Highlight !important;
+  }
+
+  .navMenuOption-selected::before,
+  .emby-tab-button-active::after {
+    background-color: Highlight !important;
+  }
+}

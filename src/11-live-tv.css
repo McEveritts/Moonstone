@@ -1,0 +1,294 @@
+/**
+ * ============================================================================
+ * MOONSTONE - LIVE TV & GUIDE
+ * File: 11-live-tv.css
+ *
+ * McHub's EPG: a hairline grid of quiet surface-1 program tiles separated
+ * by canvas gutters, a soft category tint instead of saturated blocks,
+ * the airing program marked with accent-soft and a 2px indigo rule, and a
+ * channel column with muted numbers and 600-weight names. Also carries
+ * Obsidian's channel-card and Home "Live TV" shortcut fixes.
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. Guide header and timeline
+   -------------------------------------------------------------------------- */
+.tvguide .tvGuideHeader {
+  background-color: var(--ms-canvas) !important;
+  border-bottom: 1px solid var(--ms-border-subtle);
+}
+
+.tvguide .guide-headerTimeslots {
+  box-sizing: border-box;
+  padding-left: max(3.3%, env(safe-area-inset-left)) !important;
+  padding-right: max(3.3%, env(safe-area-inset-right)) !important;
+}
+
+.tvguide .guide-channelTimeslotHeader {
+  margin: 0 !important;
+}
+
+.timeslotHeaders {
+  color: var(--ms-fg-muted);
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.tvguide .timeslotHeader {
+  color: var(--ms-fg-muted) !important;
+  border-left: 1px solid var(--ms-border-subtle);
+}
+
+.guideHeaderDateSelection {
+  font-size: var(--ms-text-sm) !important;
+}
+
+.guide-date-tab-button {
+  border-radius: var(--ms-radius-control) !important;
+}
+
+.guide-date-tab-button.emby-tab-button-active,
+.guide-date-tab-button:focus {
+  color: var(--ms-accent-fg) !important;
+  background-color: var(--ms-accent-tint) !important;
+}
+
+.guide-date-tab-button.emby-tab-button-active::after {
+  background-color: transparent;
+}
+
+.guide-date-tab-button.show-focus:focus {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Channel column
+   -------------------------------------------------------------------------- */
+.tvguide .guide-channelHeaderCell,
+.tvguide .channelPrograms {
+  border-color: var(--ms-border-subtle) !important;
+}
+
+.tvguide .guide-channelHeaderCell {
+  background-color: var(--ms-canvas) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.guideChannelNumber {
+  color: var(--ms-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.guideChannelName {
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   3. Program tiles
+   -------------------------------------------------------------------------- */
+.tvguide .programCell {
+  box-sizing: border-box;
+  border: 2px solid var(--ms-canvas) !important;
+  border-radius: var(--ms-radius-md) !important;
+  background-color: var(--ms-surface-1) !important;
+  background-clip: padding-box !important;
+  color: var(--ms-fg-body) !important;
+}
+
+.tvguide .programCell-movie {
+  background-color: #17142a !important;
+}
+
+.tvguide .programCell-sports {
+  background-color: #0c1f20 !important;
+}
+
+.tvguide .programCell-news {
+  background-color: #0d1b29 !important;
+}
+
+.tvguide .programCell-kids {
+  background-color: #1f1c18 !important;
+}
+
+/* Airing now: accent-soft fill and McHub's 2px indigo rule. */
+.tvguide .programCell-active {
+  background-color: var(--ms-guide-airing) !important;
+  border-left-color: var(--ms-accent) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.guideProgramNameText {
+  color: var(--ms-fg-primary);
+  font-weight: 600 !important;
+}
+
+.guideProgramSecondaryInfo,
+.guide-programNameCaret {
+  color: var(--ms-fg-muted) !important;
+}
+
+.guide-programTextIcon {
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-accent-fg) !important;
+  font-weight: 600 !important;
+}
+
+.guideProgramIndicator {
+  border-radius: var(--ms-radius-control) !important;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tvguide .programCell:hover:not(:focus),
+  .tvguide .guide-channelHeaderCell:hover:not(:focus) {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+.tvguide .programCell:focus,
+.tvguide .guide-channelHeaderCell:focus {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px;
+}
+
+.tvguide .programCell:focus .guideProgramSecondaryInfo,
+.tvguide .programCell:focus .guideProgramNameText {
+  color: var(--ms-fg-on-accent) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Channel cards (Channels tab): contained logos on a neutral tile
+   -------------------------------------------------------------------------- */
+.card[data-type=TvChannel] .cardBox {
+  display: grid;
+  grid-template-rows: auto 3.4em 1.5em 1.5em;
+  padding-bottom: 0.5em !important;
+}
+
+.card[data-type=TvChannel] .cardPadder-square {
+  box-sizing: border-box;
+  min-height: 7rem;
+  padding-bottom: 62.5% !important;
+}
+
+.card[data-type=TvChannel] .cardOverlayFab-primary {
+  top: calc(50% - 44px) !important;
+  left: calc(50% - 22px) !important;
+  margin: 0 !important;
+}
+
+.card[data-type=TvChannel] .cardImageContainer.coveredImage {
+  box-sizing: border-box;
+  padding: clamp(0.75rem, 1.2vw, 1.25rem);
+  background-color: var(--ms-surface-2) !important;
+  background-clip: border-box !important;
+  background-origin: content-box;
+  background-size: contain !important;
+}
+
+.card[data-type=TvChannel] .cardImageContainer img {
+  box-sizing: border-box;
+  padding: clamp(0.75rem, 1.2vw, 1.25rem);
+  object-fit: contain !important;
+}
+
+.card[data-type=TvChannel] .cardText {
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  align-self: center;
+}
+
+.card[data-type=TvChannel] .cardText-first {
+  grid-row: 2;
+  white-space: normal !important;
+  line-height: 1.35 !important;
+}
+
+.card[data-type=TvChannel] .cardText-first .textActionButton {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.card[data-type=TvChannel] .cardText-secondary:empty {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   5. Home "Live TV" shortcut buttons (Programs, Guide, Recordings, ...)
+   -------------------------------------------------------------------------- */
+.homeSectionsContainer .emby-scroller:has(> .scrollSlider > a[is=emby-linkbutton].raised[href*="/livetv"]) {
+  padding-left: max(1.5rem, 3.3%, env(safe-area-inset-left)) !important;
+  padding-right: max(1.5rem, 3.3%, env(safe-area-inset-right)) !important;
+}
+
+.homeSectionsContainer .focuscontainer-x:has(> a[is=emby-linkbutton].raised[href*="/livetv"]) {
+  padding-block: 1rem !important;
+}
+
+.homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin: 0 !important;
+  margin-inline-end: 8px !important;
+  padding: 0 14px;
+  border: 1px solid var(--ms-border-default) !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-sm);
+  font-weight: 500;
+  text-decoration: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"]:hover {
+    background-color: var(--ms-surface-3) !important;
+    border-color: var(--ms-border-strong) !important;
+  }
+}
+
+.homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"]:focus {
+  border-color: var(--ms-accent) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Forced colours
+   -------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .tvguide .tvGuideHeader,
+  .tvguide .programCell,
+  .tvguide .guide-channelHeaderCell {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border-color: CanvasText !important;
+  }
+
+  .tvguide .programCell:focus,
+  .tvguide .guide-channelHeaderCell:focus {
+    outline: 2px solid Highlight !important;
+    outline-offset: -2px;
+  }
+
+  .homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"] {
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    border-color: ButtonText !important;
+  }
+}

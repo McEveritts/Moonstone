@@ -1,0 +1,172 @@
+/**
+ * ============================================================================
+ * MOONSTONE - TYPOGRAPHY
+ * File: 03-typography.css
+ *
+ * Inter (embedded as "Moonstone Inter", latin subset) with Jellyfin's Noto
+ * Sans families kept behind it for CJK and other scripts. Weights stop at
+ * 600, headings use McHub's tight negative tracking, and body copy uses the
+ * softer --ms-fg-body tone for long reads.
+ * ============================================================================
+ */
+
+html,
+html[lang],
+body {
+  font-family: var(--ms-font-ui) !important;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea,
+.emby-button,
+.emby-input,
+.emby-select,
+.emby-textarea,
+.MuiTypography-root,
+.MuiButtonBase-root,
+.MuiButton-root,
+.MuiInputBase-root,
+.MuiInputBase-input,
+.MuiFormLabel-root,
+.MuiFormHelperText-root,
+.MuiFormControlLabel-label,
+.MuiListItemText-primary,
+.MuiListItemText-secondary,
+.MuiListSubheader-root,
+.MuiMenuItem-root,
+.MuiTab-root,
+.MuiChip-label,
+.MuiTooltip-tooltip,
+.MuiAlert-message,
+.MuiSnackbarContent-message {
+  font-family: var(--ms-font-ui) !important;
+}
+
+/* Nothing in Moonstone is heavier than 600. */
+b,
+strong,
+th,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.MuiTypography-h1,
+.MuiTypography-h2,
+.MuiTypography-h3,
+.MuiTypography-h4,
+.MuiTypography-h5,
+.MuiTypography-h6,
+.MuiButton-sizeLarge {
+  font-weight: 600 !important;
+}
+
+h1,
+h2,
+h3,
+.MuiTypography-h1,
+.MuiTypography-h2,
+.MuiTypography-h3 {
+  color: var(--ms-fg-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+h1,
+.MuiTypography-h1 {
+  font-size: var(--ms-text-xl) !important;
+}
+
+h2,
+.MuiTypography-h2 {
+  font-size: var(--ms-text-lg) !important;
+}
+
+h3,
+.MuiTypography-h3 {
+  font-size: var(--ms-text-md) !important;
+  letter-spacing: -0.01em;
+}
+
+/* Section titles on Home, library tabs and detail pages. */
+.sectionTitle,
+.sectionTitle-cards,
+.sectionTitleContainer .sectionTitle {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-md) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.sectionTitleContainer a.sectionTitleTextButton,
+.sectionTitleContainer .sectionTitleTextButton {
+  color: var(--ms-fg-primary) !important;
+}
+
+/* Long-form copy. */
+p,
+.overview,
+.itemOverview,
+.fieldDescription,
+.MuiTypography-body1,
+.MuiTypography-body2 {
+  line-height: 1.55;
+}
+
+.fieldDescription,
+.secondaryText,
+.cardText-secondary,
+.listItem .secondary,
+.listItemBodyText.secondary,
+.MuiTypography-colorTextSecondary {
+  color: var(--ms-fg-muted) !important;
+}
+
+.fieldDescription {
+  font-size: var(--ms-text-sm);
+}
+
+a {
+  color: var(--ms-accent);
+}
+
+a:hover {
+  color: var(--ms-accent-fg);
+}
+
+.button-link,
+.button-flat:hover {
+  color: var(--ms-accent) !important;
+}
+
+code,
+kbd,
+pre,
+samp,
+.textarea-mono {
+  font-family: var(--ms-font-mono) !important;
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--ms-border-default);
+  border-radius: var(--ms-radius-control);
+  background-color: var(--ms-surface-2);
+  color: var(--ms-fg-faint);
+  font-size: var(--ms-text-xs);
+  font-weight: 500;
+  line-height: 1;
+}

@@ -1,0 +1,198 @@
+/**
+ * ============================================================================
+ * MOONSTONE - MODERN LAYOUT SHELL
+ * File: 13-modern-shell.css
+ *
+ * Jellyfin 12.4's default layout ("modern") is a Material UI app bar: the
+ * server name and one link per library on wide screens, a menu button and an
+ * MUI drawer on narrow ones, and a second toolbar row on library pages (view
+ * switcher, item count, Play All / Shuffle, filter, sort, view). The TV and
+ * "legacy" layouts keep the classic header and drawer (04-shell.css).
+ *
+ * Moonstone gives the app bar McHub's chrome: canvas with one bottom
+ * hairline, quiet nav buttons that light up on hover, the current
+ * library in accent-soft, and the drawer as flush 40px rows with the 3px
+ * indigo selection bar.
+ *
+ * Jellyfin never loads Custom CSS into the admin dashboard or the metadata
+ * manager, so those keep Jellyfin's own theme and nothing here targets them.
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. App bar
+   -------------------------------------------------------------------------- */
+.MuiAppBar-root:not(.osdHeader) {
+  background-color: var(--ms-canvas) !important;
+  background-image: none !important;
+  border-bottom: 1px solid var(--ms-border-subtle);
+  box-shadow: none !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+/* Library links, toolbar buttons and header icons stay quiet until hovered. */
+.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorInherit,
+.MuiAppBar-root:not(.osdHeader) .MuiIconButton-colorInherit {
+  color: var(--ms-fg-muted) !important;
+  transition: background-color var(--ms-duration) var(--ms-ease), color var(--ms-duration) var(--ms-ease);
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorInherit:hover,
+.MuiAppBar-root:not(.osdHeader) .MuiIconButton-colorInherit:hover {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+/* The server name (home link) and a library's view switcher read as titles. */
+.MuiAppBar-root:not(.osdHeader) .MuiButton-sizeLarge.MuiButton-colorInherit {
+  color: var(--ms-fg-primary) !important;
+  font-weight: 600 !important;
+}
+
+/* The library you're in: McHub's selected nav item. */
+.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorPrimary {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-accent-fg) !important;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorPrimary:hover {
+  background-color: var(--ms-accent-soft-hover) !important;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiButton-startIcon {
+  color: inherit;
+}
+
+/* Library toolbar: grouped icon buttons get hairline separators. */
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-groupedText:not(:last-of-type) {
+  border-color: var(--ms-border-default) !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Drawer (narrow screens)
+   -------------------------------------------------------------------------- */
+.MuiDrawer-paper {
+  background-color: var(--ms-canvas) !important;
+  background-image: none !important;
+  border-right: 1px solid var(--ms-border-subtle) !important;
+  box-shadow: none !important;
+  color: var(--ms-fg-muted) !important;
+}
+
+.MuiDrawer-modal .MuiDrawer-paper {
+  box-shadow: var(--ms-shadow-popover) !important;
+}
+
+.MuiDrawer-paper .MuiDivider-root {
+  border-color: var(--ms-border-subtle) !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root {
+  position: relative;
+  min-height: 40px;
+  padding-left: 26px !important;
+  padding-right: 16px !important;
+  border-radius: 0 !important;
+  color: var(--ms-fg-muted) !important;
+  transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
+}
+
+.MuiDrawer-paper .MuiListItemButton-root:hover {
+  background-color: var(--ms-row-hover) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected,
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected:hover {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 var(--ms-radius-control) var(--ms-radius-control) 0;
+  background-color: var(--ms-accent);
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemText-primary {
+  font-weight: 600 !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root {
+  color: var(--ms-accent) !important;
+}
+
+.MuiDrawer-paper .MuiListItemText-primary {
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 500 !important;
+}
+
+.MuiDrawer-paper .MuiListItemIcon-root {
+  min-width: 34px !important;
+  color: var(--ms-fg-muted) !important;
+}
+
+.MuiDrawer-paper .MuiListSubheader-root {
+  padding-left: 26px !important;
+  background-color: transparent !important;
+  color: var(--ms-fg-faint) !important;
+  font-weight: 600 !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. MUI panels inside user pages
+   -------------------------------------------------------------------------- */
+.MuiCard-root,
+.mainAnimatedPage .MuiPaper-root.MuiPaper-elevation:not(.MuiAppBar-root):not(.MuiAlert-root):not(.MuiAccordion-root) {
+  background-color: var(--ms-surface-1) !important;
+  border: 1px solid var(--ms-border-subtle);
+  border-radius: var(--ms-radius-lg) !important;
+  box-shadow: none !important;
+}
+
+.MuiCard-root:hover {
+  border-color: var(--ms-border-default);
+}
+
+.MuiCardActions-root {
+  border-top: 1px solid var(--ms-border-subtle);
+}
+
+.MuiCardActionArea-root:hover .MuiCardActionArea-focusHighlight {
+  opacity: 0.04 !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Classic library filter badges
+   -------------------------------------------------------------------------- */
+.filterButtonBubble,
+.filterIndicator {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Content inset under the app bar
+   The default layout starts home, settings and now-playing content flush
+   under the app bar; McHub leaves room above page content. Only this layout
+   renders pages inside <main>; the classic and TV headers already pad theirs.
+   -------------------------------------------------------------------------- */
+main .homePage .homeSectionsContainer,
+main .userPreferencesPage > .padded-bottom-page:not(.padded-top),
+main .nowPlayingPage > .remoteControlContent {
+  padding-top: 1rem;
+}
+
+/* On phones the now-playing page is exactly one screen tall. The inset has to
+   come out of that height; otherwise it pushes the player controls down under
+   the playlist bar. */
+main .nowPlayingPage > .remoteControlContent {
+  box-sizing: border-box;
+}

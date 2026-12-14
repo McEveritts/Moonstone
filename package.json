@@ -1,0 +1,49 @@
+{
+  "name": "jellyfin-moonstone",
+  "version": "0.1.0",
+  "description": "Flat slate Custom CSS theme for Jellyfin Web 12.2+ and Jellyfin Media Player, in the McHub v0.2.0 design language",
+  "main": "moonstone.css",
+  "files": [
+    "moonstone.css",
+    "scripts/moonstone-xbox-nav.js",
+    "scripts/ensure-moonstone-jellyfin-web.sh",
+    "assets/fonts/LICENSE-Inter.txt",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node build.js",
+    "check:syntax": "node scripts/checkSyntax.js",
+    "check:build": "node build.js --check",
+    "audit:selectors": "node scripts/precise_audit.js",
+    "test": "node scripts/checkSyntax.js && node build.js && node --test scripts/testContract.js scripts/testDocs.js",
+    "test:browser": "node --test --test-timeout=120000 scripts/testComponents.js",
+    "test:xbox-nav": "node --test --test-timeout=120000 scripts/testXboxNav.js",
+    "test:all": "npm test && npm run test:browser && npm run test:xbox-nav"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/McEveritts/Moonstone.git"
+  },
+  "homepage": "https://github.com/McEveritts/Moonstone#readme",
+  "bugs": {
+    "url": "https://github.com/McEveritts/Moonstone/issues"
+  },
+  "keywords": [
+    "jellyfin",
+    "jellyfin-theme",
+    "jellyfin-skin",
+    "jellyfin-css",
+    "moonstone",
+    "flat-design",
+    "mchub",
+    "jellyfin-12"
+  ],
+  "author": "McEveritts",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.59.1"
+  }
+}

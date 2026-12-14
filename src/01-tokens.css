@@ -1,0 +1,232 @@
+/**
+ * ============================================================================
+ * MOONSTONE - DESIGN TOKENS
+ * File: 01-tokens.css
+ *
+ * Moonstone speaks the McHub v0.2.0 design language (AetherFlow UI v2,
+ * "Softened A"): a flat near-black canvas, fill-first slate surfaces, one
+ * indigo accent, hairline borders, no gradients, no glass and no glow.
+ *
+ * Every value below is taken from McHub v0.2.0's dark token set. Jellyfin's
+ * root font size is 93% (desktop), 90% (mobile) or 125% (TV), so the type
+ * scale is expressed in rem against that root: on desktop it lands on
+ * McHub's pixel sizes, on TV it grows with the 10-foot layout, and the
+ * smallest step never drops below 12px.
+ * ============================================================================
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* --- Canvas & surfaces (fill-first elevation, darkest to lightest) --- */
+  --ms-canvas: #07090e;            /* page + chrome */
+  --ms-surface-sunken: #090c13;    /* inputs, segmented tracks */
+  --ms-surface-1: #0c1018;         /* cards, panels */
+  --ms-surface-2: #121826;         /* buttons, chips, raised rows */
+  --ms-surface-3: #182032;         /* hover on surface-2 */
+  --ms-surface-overlay: #111624;   /* menus, dialogs, popovers */
+  --ms-row-hover: #0e131d;
+  --ms-warn-surface: #181611;
+
+  /* --- Borders (hairlines) --- */
+  --ms-border-subtle: #161d2b;
+  --ms-border-default: #1f2839;
+  --ms-border-strong: #465775;
+  --ms-border-control: #5f7191;    /* input outline: 3:1 against the canvas */
+
+  /* --- Text --- */
+  --ms-fg-primary: #f1f5f9;
+  --ms-fg-body: #d5dbe5;
+  --ms-fg-secondary: #cbd5e1;
+  --ms-fg-muted: #a2b1c6;
+  --ms-fg-faint: #8d9db3;
+  --ms-fg-on-accent: #ffffff;
+
+  /* --- Accent (indigo) --- */
+  --ms-accent: #818cf8;
+  --ms-accent-strong: #5856eb;
+  --ms-accent-strong-hover: #4f46e5;
+  --ms-accent-fg: #c7d2fe;
+  --ms-accent-soft: rgba(99, 102, 241, 0.14);
+  --ms-accent-soft-hover: rgba(99, 102, 241, 0.22);
+  --ms-accent-tint: rgba(99, 102, 241, 0.2);
+  --ms-accent-hairline: rgba(129, 140, 248, 0.22);
+  --ms-focus: #a5b4fc;
+  --ms-selection: rgba(99, 102, 241, 0.35);
+  --ms-accent-rgb: 129 140 248;         /* channels for rgb(... / a) */
+  --ms-accent-strong-rgb: 88 86 235;
+  --ms-accent-strong-hover-rgb: 79 70 229;
+  --ms-guide-airing: #14162e;           /* accent-soft over the canvas, opaque */
+
+  /* --- Status --- */
+  --ms-ok: #34d399;
+  --ms-ok-tint: rgba(52, 211, 153, 0.16);
+  --ms-ok-fg: #a7f3d0;
+  --ms-warn: #fbbf24;
+  --ms-warn-tint: rgba(251, 191, 36, 0.14);
+  --ms-warn-fg: #fde68a;
+  --ms-bad: #fb7185;
+  --ms-bad-tint: rgba(251, 113, 133, 0.15);
+  --ms-bad-tint-hover: rgba(251, 113, 133, 0.23);
+  --ms-bad-fg: #fecdd3;
+  --ms-sky: #38bdf8;
+  --ms-teal: #2dd4bf;
+  --ms-violet: #c084fc;
+
+  /* --- Media chrome --- */
+  --ms-media-tag-bg: rgba(7, 9, 14, 0.88);
+  --ms-media-tag-border: rgba(241, 245, 249, 0.14);
+  --ms-track: #182032;
+  --ms-scroll-thumb: #56657f;
+  --ms-scrim: rgba(2, 6, 23, 0.72);
+  --ms-backdrop-veil: rgba(7, 9, 14, 0.9);
+  --ms-backdrop-veil-hero: rgba(7, 9, 14, 0.5); /* item-page hero band only */
+
+  /* --- Player (flat islands over video) --- */
+  --ms-player-scrim: rgba(12, 16, 24, 0.94);
+  --ms-player-border: rgba(148, 163, 184, 0.14);
+  --ms-player-border-strong: rgba(148, 163, 184, 0.24);
+  --ms-player-btn-hover: rgba(241, 245, 249, 0.14);
+  --ms-player-btn-active: rgba(241, 245, 249, 0.22);
+  --ms-player-surface: rgba(241, 245, 249, 0.11);
+  --ms-player-track: rgba(241, 245, 249, 0.16);
+  --ms-player-buffered: rgba(241, 245, 249, 0.28);
+  --ms-player-inset: 16px;
+  --ms-player-live: #fb7185;
+  --ms-subtitle-lift: 118px; /* dock + inset: subtitles move up this far while the controls show */
+
+  /* --- Typography (rem against Jellyfin's 93% / 90% / 125% root) --- */
+  --ms-font-ui: "Moonstone Inter", "Noto Sans", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR",
+    "Noto Sans SC", "Noto Sans TC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --ms-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ms-text-xs: 0.84rem;    /* 12.5px desktop */
+  --ms-text-sm: 0.9rem;     /* 13.4px */
+  --ms-text-base: 1rem;     /* 14.9px */
+  --ms-text-md: 1.075rem;   /* 16px */
+  --ms-text-lg: 1.275rem;   /* 19px */
+  --ms-text-xl: 1.68rem;    /* 25px */
+
+  /* --- Geometry --- */
+  --ms-radius-control: 4px; /* chips, badges, segmented buttons, kbd */
+  --ms-radius-sm: 6px;      /* buttons, inputs, icon buttons */
+  --ms-radius-md: 8px;      /* menus, list panels, player islands */
+  --ms-radius-lg: 12px;     /* cards, panels, dialogs */
+  --ms-gutter: clamp(1rem, 2.5vw, 2rem);
+  --ms-header-height: 56px;
+  --ms-drawer-width: 232px;
+  --ms-control-height: 36px;
+  --ms-touch-target: 44px;
+
+  /* --- Elevation: overlays only --- */
+  --ms-shadow-popover: 0 24px 60px -20px rgba(0, 0, 0, 0.9);
+
+  /* --- Motion --- */
+  --ms-duration: 140ms;
+  --ms-duration-fast: 80ms;
+  --ms-ease: ease;
+
+  /* --- Jellyfin MUI palette bridge (cssVarPrefix "jf") ---
+     MUI writes these per colour scheme as [data-theme="..."] rules at runtime;
+     !important lets the Custom CSS (which loads first) win over all of them. */
+  --jf-palette-mode: dark !important;
+  --jf-palette-primary-main: var(--ms-accent-strong) !important;
+  --jf-palette-primary-mainChannel: var(--ms-accent-strong-rgb) !important;
+  --jf-palette-primary-light: var(--ms-accent) !important;
+  --jf-palette-primary-lightChannel: var(--ms-accent-rgb) !important;
+  --jf-palette-primary-dark: var(--ms-accent-strong-hover) !important;
+  --jf-palette-primary-darkChannel: var(--ms-accent-strong-hover-rgb) !important;
+  --jf-palette-primary-contrastText: #ffffff !important;
+  --jf-palette-primary-contrastTextChannel: 255 255 255 !important;
+  --jf-palette-secondary-main: var(--ms-accent) !important;
+  --jf-palette-secondary-mainChannel: var(--ms-accent-rgb) !important;
+  --jf-palette-secondary-light: var(--ms-focus) !important;
+  --jf-palette-secondary-dark: var(--ms-accent-strong) !important;
+  --jf-palette-secondary-contrastText: #07090e !important;
+  --jf-palette-error-main: #fb7185 !important;
+  --jf-palette-error-mainChannel: 251 113 133 !important;
+  --jf-palette-error-light: #fb7185 !important;
+  --jf-palette-error-dark: #e11d48 !important;
+  --jf-palette-error-contrastText: #07090e !important;
+  --jf-palette-warning-main: #fbbf24 !important;
+  --jf-palette-warning-mainChannel: 251 191 36 !important;
+  --jf-palette-warning-contrastText: #07090e !important;
+  --jf-palette-info-main: #38bdf8 !important;
+  --jf-palette-info-mainChannel: 56 189 248 !important;
+  --jf-palette-info-contrastText: #07090e !important;
+  --jf-palette-success-main: #34d399 !important;
+  --jf-palette-success-mainChannel: 52 211 153 !important;
+  --jf-palette-success-contrastText: #07090e !important;
+  --jf-palette-common-white: #ffffff !important;
+  --jf-palette-common-black: #07090e !important;
+  --jf-palette-common-background: #07090e !important;
+  --jf-palette-common-onBackground: #f1f5f9 !important;
+  --jf-palette-background-default: var(--ms-canvas) !important;
+  --jf-palette-background-defaultChannel: 7 9 14 !important;
+  --jf-palette-background-defaultImage: none !important;
+  --jf-palette-background-paper: var(--ms-surface-1) !important;
+  --jf-palette-background-paperChannel: 12 16 24 !important;
+  --jf-palette-text-primary: var(--ms-fg-primary) !important;
+  --jf-palette-text-primaryChannel: 241 245 249 !important;
+  --jf-palette-text-secondary: var(--ms-fg-secondary) !important;
+  --jf-palette-text-secondaryChannel: 203 213 225 !important;
+  --jf-palette-text-disabled: #8d9db3 !important;
+  --jf-palette-divider: var(--ms-border-default) !important;
+  --jf-palette-dividerChannel: 31 40 57 !important;
+  --jf-palette-action-active: #cbd5e1 !important;
+  --jf-palette-action-activeChannel: 203 213 225 !important;
+  --jf-palette-action-hover: rgba(241, 245, 249, 0.06) !important;
+  --jf-palette-action-hoverOpacity: 0.06 !important;
+  --jf-palette-action-selected: var(--ms-accent-soft) !important;
+  --jf-palette-action-selectedChannel: var(--ms-accent-strong-rgb) !important;
+  --jf-palette-action-selectedOpacity: 0.14 !important;
+  --jf-palette-action-focus: var(--ms-accent-soft-hover) !important;
+  --jf-palette-action-focusOpacity: 0.22 !important;
+  --jf-palette-action-disabled: rgba(162, 177, 198, 0.45) !important;
+  --jf-palette-action-disabledBackground: #121826 !important;
+  --jf-palette-AppBar-defaultBg: var(--ms-canvas) !important;
+  --jf-palette-AppBar-darkBg: #07090e !important;
+  --jf-palette-AppBar-darkColor: #f1f5f9 !important;
+  --jf-palette-AppBar-transparentBg: #07090e !important;
+  --jf-palette-AppBar-gradient: none !important;
+  --jf-palette-Alert-infoFilledBg: #121826 !important;
+  --jf-palette-Alert-infoFilledColor: #d5dbe5 !important;
+  --jf-palette-Button-inheritContainedBg: #121826 !important;
+  --jf-palette-Button-inheritContainedHoverBg: #182032 !important;
+  --jf-palette-FilledInput-bg: var(--ms-surface-sunken) !important;
+  --jf-palette-FilledInput-hoverBg: #090c13 !important;
+  --jf-palette-FilledInput-disabledBg: #0c1018 !important;
+  --jf-palette-FilledInput-borderColor: var(--ms-border-control) !important;
+  --jf-palette-SnackbarContent-bg: var(--ms-surface-overlay) !important;
+  --jf-palette-SnackbarContent-color: #f1f5f9 !important;
+  --jf-palette-Tooltip-bg: #111624 !important;
+  --jf-palette-LinearProgress-primaryBg: #182032 !important;
+  --jf-palette-Slider-primaryTrack: #182032 !important;
+  --jf-palette-Switch-defaultColor: #a2b1c6 !important;
+  --jf-palette-Switch-defaultDisabledColor: #465775 !important;
+  --jf-palette-starIcon-main: #fbbf24 !important;
+  --jf-shape-borderRadius: 6px !important;
+  --jf-card-borderRadius: 12px !important;
+  --jf-font-family: var(--ms-font-ui) !important;
+}
+
+/* The 10-foot layout keeps the rem scale; only the touch target grows. */
+.layout-tv {
+  --ms-touch-target: 56px;
+  --ms-header-height: 64px;
+  --ms-subtitle-lift: 140px;
+}
+
+/* Narrow screens: the player dock wraps onto a second row of buttons. */
+@media (max-width: 600px) {
+  :root {
+    --ms-subtitle-lift: 164px;
+  }
+}
+
+/* Small phones: McHub's 60px mobile header and 48px coarse-pointer targets. */
+@media (pointer: coarse) {
+  :root {
+    --ms-touch-target: 48px;
+  }
+}

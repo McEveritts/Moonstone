@@ -1,0 +1,336 @@
+/**
+ * ============================================================================
+ * MOONSTONE - AUDIO, LYRICS, PHOTOS & READERS
+ * File: 12-music-readers.css
+ *
+ * The audio dock (.nowPlayingBar) becomes a McHub chrome strip: surface-1
+ * with a top hairline, a 3px indigo progress edge and ghost icon buttons.
+ * The remote / now-playing page, lyrics, photo slideshow, book, comic and
+ * PDF readers and the logo screensaver get the same flat treatment.
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. Audio dock
+   -------------------------------------------------------------------------- */
+.nowPlayingBar {
+  background-color: var(--ms-surface-1) !important;
+  background-image: none !important;
+  border-top: 1px solid var(--ms-border-subtle);
+  color: var(--ms-fg-primary) !important;
+}
+
+.nowPlayingBar .nowPlayingImage {
+  border-radius: var(--ms-radius-sm);
+}
+
+.nowPlayingBarText {
+  color: var(--ms-fg-primary);
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 600;
+}
+
+.nowPlayingBarSecondaryText {
+  color: var(--ms-fg-muted) !important;
+  font-weight: 400;
+}
+
+/* Track and artist names are links: quiet dock text, accent on hover. */
+.nowPlayingBarText .button-link,
+.nowPlayingBarText a {
+  color: inherit !important;
+}
+
+.nowPlayingBarText .button-link:hover,
+.nowPlayingBarText a:hover {
+  color: var(--ms-accent) !important;
+}
+
+.nowPlayingBarCurrentTime {
+  color: var(--ms-fg-secondary);
+  font-size: var(--ms-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.nowPlayingBar .paper-icon-button-light,
+.nowPlayingBar .mediaButton {
+  color: var(--ms-fg-secondary) !important;
+}
+
+.nowPlayingBar .paper-icon-button-light:hover:not(:disabled),
+.nowPlayingBar .mediaButton:hover:not(:disabled) {
+  color: var(--ms-fg-primary) !important;
+  background-color: var(--ms-surface-2) !important;
+}
+
+.nowPlayingBar .playPauseButton {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  border-radius: 50% !important;
+}
+
+.nowPlayingBar .playPauseButton:hover:not(:disabled) {
+  background-color: var(--ms-accent-strong-hover) !important;
+}
+
+.nowPlayingBarPositionContainer .mdl-slider-background-flex {
+  height: 3px !important;
+  margin-top: -1.5px !important;
+  border-radius: 0;
+  background-color: var(--ms-track) !important;
+}
+
+.nowPlayingBarPositionSlider::-webkit-slider-thumb {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Now playing / remote control page
+   -------------------------------------------------------------------------- */
+.nowPlayingPageImage {
+  border-radius: var(--ms-radius-lg) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--ms-border-subtle);
+}
+
+.nowPlayingPageTitle,
+.nowPlayingInfoContainerMedia .nowPlayingPageTitle {
+  color: var(--ms-fg-primary) !important;
+  font-weight: 600 !important;
+}
+
+.nowPlayingTime {
+  color: var(--ms-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Jellyfin's circle glyph fills 20/24 of the icon box, so a disc that fills the
+   whole button would be a fifth larger than stock's and, on phones, would run
+   into the playlist bar below. Shrinking the button by that ratio makes the disc
+   the same size as the stock circle. A margin of a tenth of the disc on each
+   side makes up the rest of stock's button box, so the controls keep stock's
+   layout. */
+.nowPlayingInfoButtons .btnPlayPause {
+  font-size: calc(2em * 20 / 24);
+  margin: calc(1.6695652174em / 10);
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  border-radius: 50% !important;
+}
+
+.nowPlayingInfoButtons .btnPlayPause:hover:not(:disabled) {
+  background-color: var(--ms-accent-strong-hover) !important;
+}
+
+/* With TV or keyboard focus, both play buttons keep their accent fill and add the
+   focus ring, the same treatment primary buttons get. Other icon buttons switch
+   to the accent tint. */
+.nowPlayingInfoButtons .btnPlayPause.show-focus:focus,
+.nowPlayingBar .playPauseButton.show-focus:focus {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+/* Jellyfin draws this button with Material's filled-circle glyphs, which would
+   put a white disc inside the accent circle. Show the plain play and pause
+   glyphs from the same icon font instead, at the audio dock's proportions. */
+.nowPlayingInfoButtons .btnPlayPause .material-icons {
+  transform: scale(0.6);
+}
+
+.nowPlayingInfoButtons .btnPlayPause .material-icons.pause_circle_filled::before {
+  content: "\e034";
+}
+
+.nowPlayingInfoButtons .btnPlayPause .material-icons.play_circle_filled::before {
+  content: "\e037";
+}
+
+.playlistSectionButton {
+  background-color: var(--ms-surface-1) !important;
+  border-top: 1px solid var(--ms-border-subtle);
+  color: var(--ms-fg-secondary) !important;
+}
+
+.playlistSectionButton .paper-icon-button-light:hover:not(:disabled) {
+  color: var(--ms-fg-primary) !important;
+}
+
+/* Remote navigation pad. */
+.btnArrowUp,
+.btnArrowDown,
+.btnArrowLeft,
+.btnArrowRight,
+.btnOk {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.btnOk {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Lyrics
+   -------------------------------------------------------------------------- */
+.lyricsLine {
+  color: var(--ms-fg-faint);
+  font-size: var(--ms-text-xl) !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition-property: opacity, color !important;
+}
+
+.lyricsLine.pastLyric {
+  color: var(--ms-fg-muted);
+}
+
+.lyricsLine.futureLyric {
+  color: var(--ms-fg-faint);
+}
+
+.lyricsLine.dynamicLyric:not(.pastLyric):not(.futureLyric),
+.lyricsLine:focus {
+  color: var(--ms-fg-primary);
+}
+
+.lyricsLine:focus-visible {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+.lyricsFeaturePillow {
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-accent-fg) !important;
+}
+
+.lyricsEditor-dropZone {
+  border: 1px dashed var(--ms-border-strong) !important;
+  border-radius: var(--ms-radius-lg) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Photo slideshow
+   -------------------------------------------------------------------------- */
+.slideshowDialog,
+.slideshowSwiperContainer,
+.slideshowDialog .swiper-slide,
+.slideshowDialog .swiper-wrapper {
+  background-color: #000000 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.slideshowBottomBar,
+.slideshowTopBar {
+  background-color: var(--ms-player-scrim) !important;
+  border-color: var(--ms-player-border);
+  color: var(--ms-fg-primary) !important;
+}
+
+.slideshowTopBar {
+  border-bottom: 1px solid var(--ms-player-border);
+}
+
+.slideshowBottomBar {
+  border-top: 1px solid var(--ms-player-border);
+}
+
+.slideshowButtonIcon {
+  color: var(--ms-fg-primary) !important;
+  opacity: 1 !important;
+}
+
+.slideshowImageText {
+  padding: 4px 10px;
+  border-radius: var(--ms-radius-sm);
+  background-color: var(--ms-media-tag-bg);
+  color: var(--ms-fg-primary) !important;
+  text-shadow: none !important;
+}
+
+.swiper-3d .swiper-slide-shadow-left,
+.swiper-3d .swiper-slide-shadow-right,
+.swiper-3d .swiper-slide-shadow-top,
+.swiper-3d .swiper-slide-shadow-bottom {
+  background-image: none !important;
+}
+
+.swiper-pagination-bullet-active {
+  background-color: var(--ms-accent) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Book, comic and PDF readers
+   -------------------------------------------------------------------------- */
+#bookPlayer,
+#comicsPlayer,
+#pdfPlayer {
+  background-color: var(--ms-canvas) !important;
+}
+
+.bookOsdRow {
+  background-color: var(--ms-surface-1) !important;
+  border-bottom: 1px solid var(--ms-border-subtle);
+}
+
+.bookOsdTitle {
+  color: var(--ms-fg-primary);
+  font-weight: 600 !important;
+}
+
+#bookPlayer .bookplayerButton,
+.bookplayerButton {
+  border-radius: var(--ms-radius-sm) !important;
+  color: var(--ms-fg-secondary);
+}
+
+.bookplayerButton:hover {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary);
+}
+
+#dialogToc {
+  background-color: var(--ms-surface-overlay) !important;
+}
+
+#dialogToc .toc li {
+  font-size: var(--ms-text-md) !important;
+  font-weight: 600 !important;
+}
+
+#dialogToc .toc li ul li {
+  font-weight: 400 !important;
+}
+
+#dialogToc .bookplayerButtonIcon,
+#dialogToc .toc li a,
+#dialogToc .toc li a:link {
+  color: var(--ms-fg-secondary) !important;
+}
+
+#dialogToc .bookplayerButtonIcon:hover,
+#dialogToc .toc li a:hover,
+#dialogToc .toc li a:active {
+  color: var(--ms-accent) !important;
+}
+
+#comicsPlayer .swiper-pagination {
+  padding: 2px 8px !important;
+  border: 1px solid var(--ms-border-default);
+  border-radius: var(--ms-radius-control);
+  background-color: var(--ms-surface-overlay) !important;
+  color: var(--ms-fg-primary) !important;
+  text-shadow: none !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   6. Logo screensaver
+   -------------------------------------------------------------------------- */
+.logoScreenSaver {
+  background-color: var(--ms-canvas) !important;
+}

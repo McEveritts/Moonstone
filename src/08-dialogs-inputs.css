@@ -1,0 +1,857 @@
+/**
+ * ============================================================================
+ * MOONSTONE - DIALOGS, MENUS & FORM CONTROLS
+ * File: 08-dialogs-inputs.css
+ *
+ * Overlays use McHub's one elevated surface (#111624) with a hairline border,
+ * 12px corners and the single popover shadow over a flat slate scrim.
+ * Fields are sunken (#090c13) with a #5f7191 control border that turns
+ * indigo on focus; checkboxes, radios and switches fill with the accent.
+ * Covers the legacy emby-* controls and the MUI components Jellyfin 12.4
+ * uses for menus, popovers and newer settings pages.
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. Scrims
+   -------------------------------------------------------------------------- */
+.dialogBackdrop {
+  background-color: var(--ms-scrim) !important;
+}
+
+.dialogBackdropOpened {
+  opacity: 1 !important;
+}
+
+.MuiBackdrop-root:not(.MuiBackdrop-invisible) {
+  background-color: var(--ms-scrim) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Legacy dialogs (.dialog / .formDialog / .actionSheet)
+   -------------------------------------------------------------------------- */
+.dialog {
+  background-color: var(--ms-surface-overlay) !important;
+  background-image: none !important;
+  color: var(--ms-fg-body) !important;
+  border: 1px solid var(--ms-border-default) !important;
+  border-radius: var(--ms-radius-lg) !important;
+  box-shadow: var(--ms-shadow-popover) !important;
+}
+
+/* Full-screen dialogs (mobile, TV, large editors) are pages, not cards. */
+.dialog-fullscreen,
+.dialog.dialog-fullscreen,
+.dialog-fixedSize.dialog-fullscreen,
+.actionsheet-fullscreen {
+  background-color: var(--ms-canvas) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.formDialogHeader,
+.formDialogHeader:not(.formDialogHeader-clear) {
+  min-height: var(--ms-header-height);
+  box-sizing: border-box;
+  padding: 0.5em 1em 0.5em 0.5em !important;
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--ms-border-subtle);
+  color: var(--ms-fg-primary);
+}
+
+.formDialogHeaderTitle {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-md) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+
+.formDialogFooter,
+.formDialogFooter:not(.formDialogFooter-clear) {
+  background-color: var(--ms-surface-overlay) !important;
+  border-top: 1px solid var(--ms-border-subtle);
+}
+
+.dialog-fullscreen .formDialogFooter:not(.formDialogFooter-clear) {
+  background-color: var(--ms-canvas) !important;
+}
+
+.layout-tv .formDialogFooter:not(.formDialogFooter-clear) {
+  background-color: transparent !important;
+  border-top: 0;
+}
+
+.formDialogFooterItem.raised,
+.formDialogFooterItem.button-submit {
+  min-height: 40px;
+}
+
+/* Action sheets (context menus, track pickers). */
+.actionSheet {
+  border-radius: var(--ms-radius-lg) !important;
+  padding: 0 !important;
+}
+
+.actionSheetContent {
+  padding: 6px 0 !important;
+}
+
+.actionSheetTitle {
+  margin: 8px 0 6px !important;
+  padding: 0 14px !important;
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 600 !important;
+}
+
+.actionSheetText {
+  padding: 0 14px !important;
+  color: var(--ms-fg-muted);
+  font-size: var(--ms-text-sm);
+}
+
+.actionSheetMenuItem,
+.actionSheetMenuItem.listItem {
+  min-height: 40px;
+  margin: 0 6px !important;
+  border-radius: var(--ms-radius-sm) !important;
+  color: var(--ms-fg-body) !important;
+  background-color: transparent !important;
+}
+
+.actionSheetMenuItem:hover {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.actionSheetMenuItem:focus,
+.actionSheetMenuItem.show-focus:focus {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+  outline: 2px solid var(--ms-focus);
+  outline-offset: -2px;
+}
+
+.actionsheetMenuItemIcon {
+  color: var(--ms-fg-muted);
+  font-size: 20px !important;
+}
+
+.actionSheetMenuItem .actionsheetMenuItemIcon.check {
+  color: var(--ms-accent) !important;
+}
+
+.actionSheetItemText {
+  font-size: var(--ms-text-sm);
+}
+
+.actionSheetItemAsideText {
+  color: var(--ms-fg-muted);
+  font-size: var(--ms-text-xs) !important;
+  opacity: 1 !important;
+}
+
+.actionsheetDivider {
+  background-color: var(--ms-border-subtle) !important;
+  height: 1px !important;
+  margin: 6px 0 !important;
+}
+
+/* Collapsible sections inside dialogs and settings. */
+.emby-collapsible-button {
+  border-color: var(--ms-border-subtle) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.emby-collapsible-title {
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 600 !important;
+}
+
+.collapseContent {
+  background-color: var(--ms-surface-1) !important;
+  border-radius: 0 0 var(--ms-radius-md) var(--ms-radius-md);
+}
+
+/* --------------------------------------------------------------------------
+   3. MUI surfaces: menus, popovers, dialogs, tooltips, snackbars, alerts
+   -------------------------------------------------------------------------- */
+.MuiPaper-root {
+  background-image: none !important;
+}
+
+.MuiPopover-paper,
+.MuiMenu-paper,
+.MuiDialog-paper,
+.MuiAutocomplete-paper {
+  background-color: var(--ms-surface-overlay) !important;
+  color: var(--ms-fg-body) !important;
+  border: 1px solid var(--ms-border-default);
+  box-shadow: var(--ms-shadow-popover) !important;
+}
+
+.MuiPopover-paper,
+.MuiMenu-paper {
+  border-radius: var(--ms-radius-md) !important;
+}
+
+.MuiDialog-paper {
+  border-radius: var(--ms-radius-lg) !important;
+}
+
+.MuiDialog-paperFullScreen {
+  border: 0;
+  border-radius: 0 !important;
+  background-color: var(--ms-canvas) !important;
+  box-shadow: none !important;
+}
+
+.MuiDialogTitle-root {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-md) !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--ms-border-subtle);
+}
+
+.MuiDialogActions-root {
+  border-top: 1px solid var(--ms-border-subtle);
+  gap: 8px;
+  padding: 12px 16px !important;
+}
+
+.MuiMenu-list,
+.MuiList-root.MuiMenu-list {
+  padding: 6px !important;
+}
+
+.MuiMenuItem-root {
+  min-height: 36px !important;
+  border-radius: var(--ms-radius-sm) !important;
+  color: var(--ms-fg-body) !important;
+  font-size: var(--ms-text-sm) !important;
+}
+
+.MuiMenuItem-root:hover,
+.MuiMenuItem-root.Mui-focusVisible {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.MuiMenuItem-root.Mui-selected,
+.MuiMenuItem-root.Mui-selected:hover {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.MuiMenuItem-root.Mui-focusVisible,
+.MuiMenuItem-root.focusable:focus {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: -2px;
+}
+
+.MuiListItemIcon-root {
+  color: var(--ms-fg-muted) !important;
+}
+
+.MuiDivider-root {
+  border-color: var(--ms-border-subtle) !important;
+}
+
+.MuiListSubheader-root {
+  color: var(--ms-fg-faint) !important;
+  font-size: var(--ms-text-xs) !important;
+  font-weight: 600 !important;
+}
+
+.MuiTooltip-tooltip {
+  background-color: var(--ms-surface-overlay) !important;
+  color: var(--ms-fg-primary) !important;
+  border: 1px solid var(--ms-border-default);
+  border-radius: var(--ms-radius-sm) !important;
+  font-size: var(--ms-text-xs) !important;
+  font-weight: 500 !important;
+}
+
+.MuiTooltip-arrow {
+  color: var(--ms-surface-overlay) !important;
+}
+
+.MuiSnackbarContent-root {
+  background-color: var(--ms-surface-overlay) !important;
+  color: var(--ms-fg-primary) !important;
+  border: 1px solid var(--ms-border-default);
+  border-radius: var(--ms-radius-md) !important;
+  box-shadow: var(--ms-shadow-popover) !important;
+}
+
+/* Alerts follow McHub's callout: tint + 2px left rule. */
+.MuiAlert-root {
+  border-radius: 0 var(--ms-radius-sm) var(--ms-radius-sm) 0 !important;
+  border-left: 2px solid var(--ms-accent);
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-body) !important;
+  box-shadow: none !important;
+}
+
+.MuiAlert-standardSuccess,
+.MuiAlert-filledSuccess,
+.MuiAlert-outlinedSuccess {
+  border-left-color: var(--ms-ok);
+  background-color: var(--ms-ok-tint) !important;
+}
+
+.MuiAlert-standardWarning,
+.MuiAlert-filledWarning,
+.MuiAlert-outlinedWarning {
+  border-left-color: var(--ms-warn);
+  background-color: var(--ms-warn-surface) !important;
+}
+
+.MuiAlert-standardError,
+.MuiAlert-filledError,
+.MuiAlert-outlinedError {
+  border-left-color: var(--ms-bad);
+  background-color: var(--ms-bad-tint) !important;
+}
+
+.MuiAlert-icon {
+  color: inherit;
+  opacity: 0.9;
+}
+
+.MuiAlert-standardSuccess .MuiAlert-icon {
+  color: var(--ms-ok) !important;
+}
+
+.MuiAlert-standardWarning .MuiAlert-icon {
+  color: var(--ms-warn) !important;
+}
+
+.MuiAlert-standardError .MuiAlert-icon {
+  color: var(--ms-bad) !important;
+}
+
+.MuiAlert-standardInfo .MuiAlert-icon {
+  color: var(--ms-accent) !important;
+}
+
+.MuiAccordion-root {
+  background-color: var(--ms-surface-1) !important;
+  border: 1px solid var(--ms-border-subtle);
+  box-shadow: none !important;
+}
+
+.MuiAccordion-root::before {
+  display: none;
+}
+
+.MuiAccordion-root:first-of-type {
+  border-top-left-radius: var(--ms-radius-md) !important;
+  border-top-right-radius: var(--ms-radius-md) !important;
+}
+
+.MuiAccordion-root:last-of-type {
+  border-bottom-left-radius: var(--ms-radius-md) !important;
+  border-bottom-right-radius: var(--ms-radius-md) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. MUI buttons
+   -------------------------------------------------------------------------- */
+.MuiButton-root {
+  min-height: var(--ms-control-height);
+  border-radius: var(--ms-radius-sm) !important;
+  box-shadow: none !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.MuiButton-contained,
+.MuiButton-containedPrimary {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.MuiButton-contained:hover,
+.MuiButton-containedPrimary:hover {
+  background-color: var(--ms-accent-strong-hover) !important;
+}
+
+.MuiButton-containedInherit,
+.MuiButton-containedSecondary {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.MuiButton-containedInherit:hover,
+.MuiButton-containedSecondary:hover {
+  background-color: var(--ms-surface-3) !important;
+}
+
+.MuiButton-containedError {
+  background-color: var(--ms-bad-tint) !important;
+  color: var(--ms-bad-fg) !important;
+}
+
+.MuiButton-outlined {
+  border-color: var(--ms-border-strong) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.MuiButton-outlined:hover {
+  background-color: var(--ms-surface-2) !important;
+}
+
+.MuiButton-textPrimary {
+  color: var(--ms-accent) !important;
+}
+
+.MuiButton-textPrimary:hover {
+  background-color: var(--ms-accent-soft) !important;
+}
+
+.MuiButton-textInherit:hover {
+  background-color: var(--ms-surface-2) !important;
+}
+
+.MuiButton-root.Mui-disabled {
+  opacity: 0.45;
+}
+
+.MuiIconButton-root {
+  border-radius: var(--ms-radius-sm) !important;
+}
+
+.MuiIconButton-root:hover {
+  background-color: var(--ms-surface-2) !important;
+}
+
+.MuiButtonBase-root.Mui-focusVisible,
+.MuiButton-root:focus-visible,
+.MuiIconButton-root:focus-visible {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+}
+
+.MuiTouchRipple-root {
+  display: none;
+}
+
+.MuiToggleButton-root {
+  border-color: var(--ms-border-default) !important;
+  color: var(--ms-fg-muted) !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+}
+
+.MuiToggleButton-root.Mui-selected {
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-accent-fg) !important;
+  font-weight: 600 !important;
+}
+
+.MuiChip-root {
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-secondary) !important;
+  font-size: var(--ms-text-xs) !important;
+  font-weight: 500 !important;
+}
+
+.MuiChip-colorPrimary {
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-accent-fg) !important;
+}
+
+.MuiChip-colorSuccess {
+  background-color: var(--ms-ok-tint) !important;
+  color: var(--ms-ok-fg) !important;
+}
+
+.MuiChip-colorWarning {
+  background-color: var(--ms-warn-tint) !important;
+  color: var(--ms-warn-fg) !important;
+}
+
+.MuiChip-colorError {
+  background-color: var(--ms-bad-tint) !important;
+  color: var(--ms-bad-fg) !important;
+}
+
+.MuiTab-root {
+  min-height: 44px !important;
+  color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+}
+
+.MuiTab-root.Mui-selected {
+  color: var(--ms-fg-primary) !important;
+  font-weight: 600 !important;
+}
+
+.MuiTabs-indicator {
+  height: 2px !important;
+  background-color: var(--ms-accent) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Text fields (legacy emby-input / emby-textarea / emby-select, MUI)
+   -------------------------------------------------------------------------- */
+.emby-input,
+.emby-textarea,
+.emby-select-withcolor,
+.emby-select-withcolor > option {
+  background-color: var(--ms-surface-sunken) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.emby-input,
+.emby-textarea,
+.emby-select-withcolor {
+  border: 1px solid var(--ms-border-control) !important;
+  border-radius: var(--ms-radius-sm) !important;
+  box-shadow: none !important;
+  font-size: var(--ms-text-base) !important;
+  line-height: 1.45;
+  transition: border-color var(--ms-duration) var(--ms-ease), background-color var(--ms-duration) var(--ms-ease);
+}
+
+.emby-input,
+.emby-select-withcolor {
+  min-height: 40px;
+  padding: 8px 11px !important;
+}
+
+[dir=ltr] .emby-select-withcolor {
+  padding-right: 2.2em !important;
+}
+
+[dir=rtl] .emby-select-withcolor {
+  padding-left: 2.2em !important;
+}
+
+.emby-textarea {
+  padding: 8px 11px !important;
+}
+
+.emby-input::placeholder,
+.emby-textarea::placeholder {
+  color: var(--ms-fg-faint);
+  opacity: 1;
+}
+
+.emby-input:hover:not(:disabled),
+.emby-textarea:hover:not(:disabled),
+.emby-select-withcolor:hover:not(:disabled) {
+  border-color: var(--ms-fg-faint) !important;
+}
+
+.emby-input:focus,
+.emby-textarea:focus,
+.emby-select-withcolor:focus {
+  border-color: var(--ms-accent) !important;
+  background-color: var(--ms-surface-1) !important;
+  outline: 2px solid var(--ms-accent) !important;
+  outline-offset: 1px;
+}
+
+.emby-select-tv-withcolor:focus {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.emby-input:disabled,
+.emby-textarea:disabled,
+.emby-select[disabled] {
+  opacity: 0.55;
+}
+
+.inputLabel,
+.inputLabelUnfocused,
+.selectLabel,
+.textareaLabelUnfocused,
+.checkboxListLabel,
+.paperListLabel {
+  color: var(--ms-fg-secondary) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 500 !important;
+}
+
+.inputLabelFocused,
+.selectLabelFocused,
+.textareaLabelFocused {
+  color: var(--ms-accent) !important;
+}
+
+/* Select chevron: drawn inside the field (fg-muted), so it stays centred
+   whatever the label, field description or layout scale. Jellyfin's own
+   arrow is placed by offset from the top of the container and lands above
+   the field once the field geometry changes. */
+.selectArrowContainer {
+  display: none !important;
+}
+
+.emby-select-withcolor {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23a2b1c6' d='M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-size: 1.35em !important;
+}
+
+[dir=ltr] .emby-select-withcolor {
+  background-position: right 0.6em center !important;
+}
+
+[dir=rtl] .emby-select-withcolor {
+  background-position: left 0.6em center !important;
+}
+
+.emby-select-withcolor[disabled] {
+  background-image: none !important;
+}
+
+/* Search page field. */
+.searchFieldsInner {
+  gap: 8px;
+}
+
+.searchfields-icon {
+  color: var(--ms-fg-muted) !important;
+}
+
+/* MUI text fields (Filled is Jellyfin's default variant). */
+.MuiFilledInput-root,
+.MuiOutlinedInput-root,
+.MuiInputBase-root.MuiFilledInput-root {
+  background-color: var(--ms-surface-sunken) !important;
+  border-radius: var(--ms-radius-sm) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.MuiFilledInput-root {
+  border: 1px solid var(--ms-border-control);
+}
+
+.MuiFilledInput-root::before,
+.MuiFilledInput-root::after {
+  display: none !important;
+}
+
+.MuiFilledInput-root:hover {
+  border-color: var(--ms-fg-faint);
+}
+
+.MuiFilledInput-root.Mui-focused {
+  border-color: var(--ms-accent);
+  background-color: var(--ms-surface-1) !important;
+  outline: 2px solid var(--ms-accent);
+  outline-offset: 1px;
+}
+
+.MuiOutlinedInput-notchedOutline {
+  border-color: var(--ms-border-control) !important;
+  border-radius: var(--ms-radius-sm) !important;
+}
+
+.MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: var(--ms-fg-faint) !important;
+}
+
+.MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--ms-accent) !important;
+  border-width: 2px !important;
+}
+
+.MuiInputLabel-root,
+.MuiFormLabel-root {
+  color: var(--ms-fg-secondary) !important;
+}
+
+.MuiInputLabel-root.Mui-focused,
+.MuiFormLabel-root.Mui-focused {
+  color: var(--ms-accent) !important;
+}
+
+.MuiFormHelperText-root {
+  color: var(--ms-fg-faint) !important;
+  font-size: var(--ms-text-xs) !important;
+}
+
+.MuiFormHelperText-root.Mui-error,
+.MuiFormLabel-root.Mui-error {
+  color: var(--ms-bad) !important;
+}
+
+.MuiSelect-icon {
+  color: var(--ms-fg-muted) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Checkboxes, radios, switches
+   -------------------------------------------------------------------------- */
+.checkboxOutline {
+  border: 1px solid var(--ms-border-control) !important;
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-surface-sunken);
+  transition: background-color var(--ms-duration) var(--ms-ease), border-color var(--ms-duration) var(--ms-ease);
+}
+
+.emby-checkbox:checked + span + .checkboxOutline {
+  background-color: var(--ms-accent-strong) !important;
+  border-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent);
+}
+
+.emby-checkbox:focus + span + .checkboxOutline,
+.emby-checkbox:focus:not(:checked) + span + .checkboxOutline {
+  border-color: var(--ms-accent) !important;
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+.emby-checkbox:checked[disabled] + span + .checkboxOutline > .checkboxIcon {
+  background-color: transparent !important;
+  opacity: 0.5;
+}
+
+.checkboxLabel,
+.emby-checkbox-label {
+  color: var(--ms-fg-body);
+}
+
+.mdl-radio__outer-circle {
+  color: var(--ms-border-control);
+}
+
+.mdl-radio__button:checked + .mdl-radio__circles .mdl-radio__outer-circle,
+.mdl-radio__inner-circle {
+  color: var(--ms-accent) !important;
+}
+
+.mdl-radio__focus-circle {
+  background-color: var(--ms-accent) !important;
+}
+
+.mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__outer-circle,
+.mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__inner-circle {
+  color: var(--ms-focus) !important;
+}
+
+.mdl-switch__track {
+  background-color: var(--ms-surface-3) !important;
+  border: 1px solid var(--ms-border-default);
+  box-sizing: border-box;
+}
+
+.mdl-switch__thumb {
+  background-color: var(--ms-fg-muted) !important;
+  box-shadow: none !important;
+}
+
+.mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__track {
+  background-color: var(--ms-accent-strong) !important;
+  border-color: var(--ms-accent-strong);
+}
+
+.mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__thumb {
+  background-color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.mdl-switch__input:focus + .mdl-switch__label + .mdl-switch__trackContainer .mdl-switch__focus-helper,
+.mdl-switch__input:checked:focus + .mdl-switch__label + .mdl-switch__trackContainer .mdl-switch__focus-helper {
+  box-shadow: none !important;
+  background-color: transparent !important;
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 6px;
+}
+
+.mdl-switch__input[disabled] + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__thumb {
+  background-color: var(--ms-border-strong) !important;
+}
+
+/* MUI selection controls. */
+.MuiCheckbox-root,
+.MuiRadio-root {
+  color: var(--ms-border-control) !important;
+}
+
+.MuiCheckbox-root.Mui-checked,
+.MuiRadio-root.Mui-checked,
+.MuiCheckbox-indeterminate {
+  color: var(--ms-accent) !important;
+}
+
+.MuiSwitch-track {
+  background-color: var(--ms-surface-3) !important;
+  opacity: 1 !important;
+}
+
+.MuiSwitch-thumb {
+  box-shadow: none !important;
+  background-color: var(--ms-fg-muted);
+}
+
+.MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track {
+  background-color: var(--ms-accent-strong) !important;
+}
+
+.MuiSwitch-switchBase.Mui-checked .MuiSwitch-thumb {
+  background-color: #ffffff;
+}
+
+.MuiSlider-root {
+  color: var(--ms-accent) !important;
+}
+
+.MuiSlider-rail {
+  background-color: var(--ms-track) !important;
+  opacity: 1 !important;
+}
+
+.MuiSlider-thumb {
+  box-shadow: none !important;
+}
+
+.MuiLinearProgress-root {
+  background-color: var(--ms-track) !important;
+  border-radius: var(--ms-radius-control);
+}
+
+.MuiLinearProgress-bar {
+  background-color: var(--ms-accent) !important;
+}
+
+.MuiCircularProgress-root {
+  color: var(--ms-accent) !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. Loading indicators
+   -------------------------------------------------------------------------- */
+.mdl-spinner__layer-1,
+.mdl-spinner__layer-2,
+.mdl-spinner__layer-3,
+.mdl-spinner__layer-4 {
+  border-color: var(--ms-accent) !important;
+}
+
+.progressring-spiner {
+  border-color: var(--ms-accent) !important;
+}
+
+.progressring-bg {
+  background-color: var(--ms-media-tag-bg) !important;
+  border-color: var(--ms-canvas) !important;
+}
+
+.progressring-text {
+  color: var(--ms-fg-primary) !important;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,76 @@
+# Design language
+
+[Overview](../README.md) · [Architecture](./architecture.md) · [Presets](./presets.md)
+
+Moonstone brings Jellyfin into the McHub v0.2.0 design language (AetherFlow UI v2, "Softened A"). The values on this page come from McHub v0.2.0's dark token set, and the build rejects any stylesheet that breaks the rules below (see [Testing](./verification.md#design-contract)).
+
+## Principles
+
+1. **Flat, fill-first depth.** Panels sit on a near-black canvas and get lighter one fill step at a time. Hairline borders separate them. Nothing glows, blurs or fades into a gradient.
+2. **One accent.** Indigo marks what's selected, focused, playing or primary. Everything else is slate.
+3. **One shadow, for overlays only.** Menus, dialogs and the player islands float above the page. Cards and buttons don't cast shadows.
+4. **Quiet type.** Inter with McHub's alternate digits and letterforms (`cv11`, `ss01`), weights from 400 to 600, and no text shadows.
+5. **Small, consistent corners.** 4px for chips, 6px for controls, 8px for menus and player islands, 12px for cards and dialogs.
+
+## Palette
+
+| Role | Token | Value |
+| :--- | :--- | :--- |
+| Canvas (page and chrome) | `--ms-canvas` | `#07090e` |
+| Sunken (fields, tracks) | `--ms-surface-sunken` | `#090c13` |
+| Surface 1 (cards, panels) | `--ms-surface-1` | `#0c1018` |
+| Surface 2 (buttons, chips) | `--ms-surface-2` | `#121826` |
+| Surface 3 (hover on surface 2) | `--ms-surface-3` | `#182032` |
+| Overlay (menus, dialogs) | `--ms-surface-overlay` | `#111624` |
+| Hairlines | `--ms-border-subtle` / `--ms-border-default` / `--ms-border-strong` | `#161d2b` / `#1f2839` / `#465775` |
+| Field outline (3:1 on the canvas) | `--ms-border-control` | `#5f7191` |
+| Text | `--ms-fg-primary` / `--ms-fg-body` / `--ms-fg-secondary` / `--ms-fg-muted` / `--ms-fg-faint` | `#f1f5f9` / `#d5dbe5` / `#cbd5e1` / `#a2b1c6` / `#8d9db3` |
+| Accent (text, indicators) | `--ms-accent` | `#818cf8` |
+| Accent fill (white text on it) | `--ms-accent-strong` | `#5856eb` |
+| Focus ring | `--ms-focus` | `#a5b4fc` |
+| Status | `--ms-ok` / `--ms-warn` / `--ms-bad` | `#34d399` / `#fbbf24` / `#fb7185` |
+| Player islands | `--ms-player-scrim` | `rgba(12, 16, 24, 0.94)` |
+| Overlay shadow | `--ms-shadow-popover` | `0 24px 60px -20px rgba(0, 0, 0, 0.9)` |
+
+## Type scale
+
+Jellyfin sets the root font size to 93% on desktop, 90% on mobile and 125% in the TV layout. Moonstone's sizes are in `rem`, so they land on McHub's pixel sizes on desktop and grow with the 10-foot layout. The smallest step never drops below 12px, and the build fails if any rule goes under that.
+
+| Token | Size | Desktop | Mobile | TV | Used for |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| `--ms-text-xs` | `0.84rem` | 12.5px | 12.1px | 16.8px | Meta lines, chips, sidebar headings |
+| `--ms-text-sm` | `0.9rem` | 13.4px | 13.0px | 18px | Buttons, sidebar rows, card titles |
+| `--ms-text-base` | `1rem` | 14.9px | 14.4px | 20px | Overviews, form fields, page title |
+| `--ms-text-md` | `1.075rem` | 16px | 15.5px | 21.5px | Section and dialog titles, `h3` |
+| `--ms-text-lg` | `1.275rem` | 19px | 18.4px | 25.5px | Sign-in title, `h2` |
+| `--ms-text-xl` | `1.68rem` | 25px | 24.2px | 33.6px | Item titles, `h1`, synced lyrics |
+
+## Components
+
+How McHub's components map onto Jellyfin 12.4. The modules are in [`src/`](../src).
+
+| McHub v0.2.0 | Jellyfin 12.4 | Module |
+| :--- | :--- | :--- |
+| App header: canvas chrome, bottom hairline, quiet nav, selected item in accent-soft | Default layout: `.MuiAppBar-root` library links, toolbar and icons. TV and legacy layouts: `.skinHeader`, `.pageTitle`, header buttons | `13-modern-shell`, `04-shell` |
+| Sidebar rows: 40px, 26px inset, 3px indigo selection bar | `.MuiDrawer-paper` list items (narrow screens); `.mainDrawer .navMenuOption` (TV and legacy layouts) | `13-modern-shell`, `04-shell` |
+| Underline tabs | `.emby-tab-button`, guide date tabs | `04-shell`, `11-live-tv` |
+| Buttons: surface 2, indigo primary, red "bad" tone | `.raised`, `.emby-button`, `.button-submit`, `.button-delete`, `.MuiButton-root` | `04-shell`, `08-dialogs-inputs` |
+| Media card: surface 1, hairline, 12px corners, flush artwork | `.cardBox`, `.visualCardBox`, card text, badges, progress | `05-cards` |
+| Title page: info band, chips, filled Play | `.detailRibbon`, `.mediaInfoText`, `.mainDetailButtons`, `.itemDetailsGroup` | `06-item-detail` |
+| Player: flat islands 16px inside the frame | `.videoOsd-appBar`, `.osdHeader .headerTop`, `.videoOsdBottom .osdControls`, `.iconOsd`, `.skip-button`, `.upNextContainer` | `07-player-osd` |
+| Menus and dialogs: overlay surface, hairline, one shadow | `.dialog`, `.actionSheet`, `.MuiPaper-root` popovers, menus and dialogs | `08-dialogs-inputs` |
+| Fields: sunken fill, `#5f7191` outline, indigo focus | `.emby-input`, `.emby-select-withcolor`, `.emby-textarea`, MUI inputs | `08-dialogs-inputs` |
+| Chips and segmented toggles | `.MuiChip-root`, `.MuiToggleButton-root` | `08-dialogs-inputs` |
+| Callout: 2px accent rule on a soft fill | `.infoBanner`, `.MuiAlert-root` | `04-shell`, `08-dialogs-inputs` |
+| Sign-in panel: 420px, 2px accent top rule | `#loginPage .manualLoginForm`, user picker | `09-login` |
+| Program guide: quiet tiles, airing program in accent | `.tvguide .programCell` | `11-live-tv` |
+| Audio dock | `.nowPlayingBar`, lyrics, readers, slideshow | `12-music-readers` |
+| Panels | `.MuiCard-root` and MUI `.MuiPaper-root` panels in user pages | `13-modern-shell` |
+
+## Where Moonstone differs from McHub
+
+- **Navigation stays where Jellyfin puts it.** McHub docks a sidebar on wide screens. Jellyfin 12.4's default layout puts library links in the app bar instead, and its drawers are positioned by script. Moonstone gives the app bar McHub's header treatment and the drawers McHub's sidebar rows, and leaves layout and behaviour alone.
+- **Sizes follow Jellyfin's root.** McHub uses fixed pixel sizes. Moonstone uses `rem` so Jellyfin's TV layout and browser zoom still scale text.
+- **Backdrops are veiled, not removed.** Jellyfin can show item artwork behind pages. Moonstone keeps the setting working and lays a 90% canvas veil over the artwork so pages stay flat and readable. See [Backdrop strength](./presets.md#backdrop-strength). On wide screens the band above an item's info ribbon shows the item's artwork under a lighter 50% veil, like McHub's title hero, and everything from the ribbon down stays opaque.
+- **Subtitle appearance is untouched.** Font, size, colour and position belong to Jellyfin's subtitle settings, so Moonstone never restyles captions. Because McHub's control dock is opaque where Jellyfin's fades out, subtitles move up above the dock while the player controls are showing and slide back when they hide. That works with Jellyfin's default subtitle styling in every browser and in Jellyfin Media Player; only Firefox with **Subtitle styling** set to Native keeps them in place. See [Subtitles at the top](./presets.md#subtitles-at-the-top) if you place yours at the top of the screen.
+- **The admin dashboard keeps Jellyfin's theme.** Jellyfin doesn't load Custom CSS into the dashboard or the metadata manager.

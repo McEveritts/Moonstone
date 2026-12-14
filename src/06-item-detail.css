@@ -1,0 +1,430 @@
+/**
+ * ============================================================================
+ * MOONSTONE - ITEM DETAIL PAGES
+ * File: 06-item-detail.css
+ *
+ * McHub's title page: artwork above, an opaque surface-1 info band with the
+ * 25px title, chips for ratings and media facts, a filled indigo Play next
+ * to quiet surface-2 actions, and a label/value fact grid for people and
+ * studios. The poster keeps Jellyfin's overlap and gains a 2px surface ring.
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. Backdrop and info band
+   -------------------------------------------------------------------------- */
+/* The band above the info ribbon is McHub's hero art. On phones it holds the
+   item's own banner image; on wide screens Jellyfin leaves it transparent
+   over the page backdrop and makes everything below the ribbon opaque
+   (.noBackdropTransparency), so the global veil can lift while an item page
+   is showing without putting artwork behind any text. */
+.itemBackdrop {
+  background-color: transparent;
+}
+
+html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer.withBackdrop {
+  background-color: var(--ms-backdrop-veil-hero) !important;
+}
+
+/* Upstream paints a gradient over the mobile backdrop; Moonstone stays flat. */
+.layout-mobile .itemBackdrop::before {
+  background: none !important;
+  background-color: transparent !important;
+}
+
+.detailRibbon,
+.layout-tv .detailRibbon {
+  background-color: var(--ms-surface-1) !important;
+  background-image: none !important;
+  border-top: 1px solid var(--ms-border-subtle);
+  border-bottom: 1px solid var(--ms-border-subtle);
+  color: var(--ms-fg-secondary);
+}
+
+.layout-desktop .detailRibbon {
+  box-sizing: border-box;
+}
+
+.detailPagePrimaryContainer {
+  color: var(--ms-fg-body);
+}
+
+/* Poster: Jellyfin's overlap, McHub's 2px surface ring. */
+.detailImageContainer .card .cardBox,
+.detailImageContainer .card .cardBox:not(.visualCardBox) {
+  border: 2px solid var(--ms-surface-1) !important;
+  border-radius: var(--ms-radius-lg) !important;
+  background-color: var(--ms-surface-2) !important;
+}
+
+.layout-mobile .detailImageContainer .card {
+  filter: none !important;
+}
+
+.itemDetailImage {
+  border-radius: var(--ms-radius-lg) !important;
+  box-shadow: none !important;
+}
+
+.detailImageProgressContainer .itemProgressBar {
+  height: 3px !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Title block
+   -------------------------------------------------------------------------- */
+.nameContainer .itemName,
+.nameContainer .parentNameLast,
+.nameContainer h1.parentName {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-xl) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.nameContainer .itemName.subtitle,
+.nameContainer .musicParentName,
+.nameContainer h3.parentName {
+  color: var(--ms-fg-secondary) !important;
+  font-size: var(--ms-text-md) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em;
+}
+
+.nameContainer .originalTitle {
+  color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 400 !important;
+}
+
+.itemMiscInfo,
+.itemMiscInfo-primary,
+.itemMiscInfo-secondary {
+  color: var(--ms-fg-secondary);
+  font-size: var(--ms-text-sm);
+  font-variant-numeric: tabular-nums;
+  align-items: center;
+}
+
+.itemMiscInfo .mediaInfoItem {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Chips: official rating, resolution, audio/subtitle facts. */
+.mediaInfoText,
+.mediaInfoOfficialRating,
+.mediaInfoProgramAttribute {
+  min-height: 22px;
+  box-sizing: border-box;
+  padding: 3px 8px !important;
+  border: 0 !important;
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-secondary) !important;
+  font-size: var(--ms-text-xs) !important;
+  font-weight: 500 !important;
+  line-height: 1.25;
+}
+
+.mediaInfoOfficialRating {
+  border: 1px solid var(--ms-border-default) !important;
+  background-color: transparent !important;
+}
+
+.closedCaptionMediaInfoText {
+  font-weight: 600 !important;
+}
+
+.starIcon {
+  color: var(--ms-warn) !important;
+}
+
+.mediaInfoCriticRating {
+  color: var(--ms-fg-secondary);
+}
+
+.mediaInfoItem .material-icons,
+.mediaInfoIconItem {
+  color: var(--ms-fg-muted);
+}
+
+/* Live TV program flags as McHub status chips. */
+.newTvProgram {
+  background-color: var(--ms-ok-tint) !important;
+  color: var(--ms-ok-fg) !important;
+}
+
+.liveTvProgram {
+  background-color: var(--ms-bad-tint) !important;
+  color: var(--ms-bad-fg) !important;
+}
+
+.premiereTvProgram {
+  background-color: var(--ms-warn-tint) !important;
+  color: var(--ms-warn-fg) !important;
+}
+
+.repeatTvProgram {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-secondary) !important;
+}
+
+.missingIndicator,
+.unairedIndicator {
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-bad-tint) !important;
+  color: var(--ms-bad-fg) !important;
+  font-weight: 500 !important;
+}
+
+.videoIndicator,
+.syncIndicator {
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-media-tag-bg) !important;
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Action row
+   -------------------------------------------------------------------------- */
+.mainDetailButtons {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mainDetailButtons .detailButton {
+  min-width: var(--ms-touch-target);
+  min-height: var(--ms-touch-target);
+  padding: 0 12px !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.mainDetailButtons .detailButton:hover:not(:disabled) {
+  background-color: var(--ms-surface-3) !important;
+}
+
+.mainDetailButtons .detailButton-icon {
+  font-size: 22px !important;
+}
+
+.mainDetailButtons .btnPlay {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.mainDetailButtons .btnPlay:hover:not(:disabled) {
+  background-color: var(--ms-accent-strong-hover) !important;
+}
+
+/* When Play is hidden, Replay becomes the primary action. */
+.mainDetailButtons .btnPlay.hide + .btnReplay {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.mainDetailButtons .btnPlaystate:has(.playstatebutton-icon-played) {
+  background-color: var(--ms-ok-tint) !important;
+  color: var(--ms-ok-fg) !important;
+}
+
+.mainDetailButtons .btnUserRating:has(.ratingbutton-icon-withrating) {
+  background-color: var(--ms-bad-tint) !important;
+  color: var(--ms-bad-fg) !important;
+}
+
+.mainDetailButtons .btnPlaystate .playstatebutton-icon-played,
+.mainDetailButtons .btnUserRating .ratingbutton-icon-withrating {
+  color: inherit !important;
+}
+
+.mainDetailButtons .detailButton.show-focus:focus,
+.mainDetailButtons .detailButton:focus-visible {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+  transform: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Overview, tagline, facts
+   -------------------------------------------------------------------------- */
+.detailPagePrimaryContent .tagline {
+  color: var(--ms-fg-secondary) !important;
+  font-size: var(--ms-text-base) !important;
+  font-style: italic;
+  font-weight: 400 !important;
+  letter-spacing: 0;
+}
+
+.detailPagePrimaryContent .overview,
+.detailSectionContent .overview {
+  max-width: 76ch;
+  color: var(--ms-fg-body);
+  font-size: var(--ms-text-base);
+  line-height: 1.6;
+}
+
+.overview-expand {
+  color: var(--ms-accent) !important;
+  font-size: var(--ms-text-sm);
+  font-weight: 500;
+}
+
+.itemDetailsGroup {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 12px 24px;
+  margin: 1.25rem 0;
+}
+
+.itemDetailsGroup .detailsGroupItem {
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.detailsGroupItem .label {
+  flex-basis: auto !important;
+  color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-xs) !important;
+  font-weight: 500 !important;
+}
+
+.detailsGroupItem .content,
+.detailsGroupItem .focuscontainer-x {
+  color: var(--ms-fg-primary);
+  font-size: var(--ms-text-base);
+}
+
+/* People, studios and genres read as values (McHub's fact grid), and turn
+   accent on hover like every other link. */
+.detailsGroupItem .content a,
+.detailsGroupItem .button-link {
+  color: var(--ms-fg-primary) !important;
+  font-weight: 500;
+}
+
+.detailsGroupItem .content a:hover,
+.detailsGroupItem .button-link:hover {
+  color: var(--ms-accent) !important;
+}
+
+/* React renders a wrapper per fact, empty when the item has none; empty
+   wrappers must not hold grid cells. */
+.itemDetailsGroup > div:empty,
+.itemDetailsGroup > div:not(:has(.detailsGroupItem)) {
+  display: none;
+}
+
+.itemTags,
+.itemExternalLinks,
+#itemBirthday,
+#itemBirthLocation,
+#itemDeathDate,
+#seriesAirTime {
+  color: var(--ms-fg-muted);
+}
+
+.itemTags .button-link,
+.itemExternalLinks .button-link {
+  color: var(--ms-accent) !important;
+}
+
+/* Audio / subtitle / version selectors use the McHub select field. */
+.trackSelections {
+  gap: 8px;
+}
+
+.trackSelections .selectContainer {
+  align-items: center;
+  margin: 0.3em 0 !important;
+}
+
+.trackSelections .selectLabel {
+  display: flex;
+  align-items: center;
+  color: var(--ms-fg-muted);
+}
+
+.trackSelections .emby-select,
+.detailTrackSelect {
+  min-height: var(--ms-control-height);
+  font-size: var(--ms-text-sm) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Secondary sections
+   -------------------------------------------------------------------------- */
+.detailVerticalSection {
+  margin-bottom: 1.75rem;
+}
+
+.detailPageSecondaryContainer .sectionTitle {
+  margin-bottom: 0.6em;
+}
+
+.layout-desktop .detailPagePrimaryContainer + .detailPageSecondaryContainer,
+.detailPageSecondaryContainer {
+  border-top: 0;
+}
+
+/* Media info table (version / codec details). */
+.detailTable {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--ms-border-subtle);
+  border-radius: var(--ms-radius-md);
+  overflow: hidden;
+}
+
+.detailTableHeaderCell {
+  color: var(--ms-fg-muted);
+  font-size: var(--ms-text-xs);
+  font-weight: 600 !important;
+  background-color: var(--ms-surface-1);
+}
+
+.detailTableBodyCell {
+  border-top: 1px solid var(--ms-border-subtle);
+  color: var(--ms-fg-body);
+}
+
+.detailTableBodyRow-shaded {
+  background-color: var(--ms-surface-1);
+}
+
+.mediaInfoStream {
+  border-radius: var(--ms-radius-md);
+}
+
+.mediaInfoStreamType {
+  color: var(--ms-fg-primary);
+  font-weight: 600;
+}
+
+.mediaInfoAttribute,
+.mediaInfoLabel {
+  color: var(--ms-fg-muted);
+}
+
+/* Chapter thumbnails: flat label instead of a text shadow. */
+.chapterThumbContainer {
+  box-shadow: none !important;
+  border-radius: var(--ms-radius-md);
+  overflow: hidden;
+}
+
+.chapterThumbTextContainer {
+  background-color: var(--ms-media-tag-bg) !important;
+}
+
+.chapterThumbText {
+  text-shadow: none !important;
+  color: var(--ms-fg-primary);
+}

@@ -1,0 +1,604 @@
+/**
+ * ============================================================================
+ * MOONSTONE - VIDEO PLAYER OSD
+ * File: 07-player-osd.css
+ *
+ * McHub's player chrome is a set of flat islands floating 16px inside the
+ * frame: a title island top-left and a control dock along the bottom, both
+ * rgba(12,16,24,.94) with a faint slate hairline and the one popover
+ * shadow. Nothing is blurred and nothing fades into a gradient.
+ *
+ * Behaviour contract (kept from Obsidian): Jellyfin hides the OSD, the
+ * volume / brightness pills, the skip-segment button and Up Next by waiting
+ * for an opacity `transitionend`. Every hidden state below therefore keeps
+ * an opacity transition with a real duration, and nothing here sets
+ * `transition: none` on those elements.
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. Top bar (React AppBar .osdHeader > .videoOsd-appBar) -> title island
+   -------------------------------------------------------------------------- */
+.skinHeader-withBackground.osdHeader,
+.skinHeader.osdHeader,
+.osdHeader {
+  height: auto !important;
+  padding: calc(var(--ms-player-inset) + env(safe-area-inset-top, 0px)) calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) 0 calc(var(--ms-player-inset) + env(safe-area-inset-left, 0px)) !important;
+  background: none !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--ms-fg-primary) !important;
+  pointer-events: none !important;
+}
+
+.osdHeader .videoOsd-appBar,
+.videoOsd-appBar {
+  align-self: flex-start;
+  box-sizing: border-box;
+  min-height: 52px !important;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 4px 14px 4px 4px !important;
+  gap: 8px;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md);
+  background-color: var(--ms-player-scrim) !important;
+  box-shadow: var(--ms-shadow-popover);
+  pointer-events: auto;
+}
+
+/* The classic and TV layouts build the player header from Jellyfin's classic
+   header: its row becomes one flat bar, so the title and clock never sit
+   straight on the video. Clicks on the bar's empty space still reach it. */
+.skinHeader.osdHeader .headerTop {
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 4px 14px 4px 4px;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md);
+  background-color: var(--ms-player-scrim);
+  box-shadow: var(--ms-shadow-popover);
+}
+
+.videoOsd-appBar .MuiTypography-root {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-base) !important;
+  font-weight: 600 !important;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.videoOsd-appBar .MuiIconButton-root,
+.osdHeader .headerButton {
+  width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  border-radius: var(--ms-radius-md) !important;
+  color: var(--ms-fg-primary) !important;
+  background-color: transparent !important;
+  transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
+}
+
+.videoOsd-appBar .MuiIconButton-root:hover,
+.osdHeader .headerButton:hover {
+  background-color: var(--ms-player-btn-hover) !important;
+}
+
+.videoOsd-appBar .MuiIconButton-root:active {
+  background-color: var(--ms-player-btn-active) !important;
+}
+
+.videoOsd-appBar .MuiIconButton-root.Mui-focusVisible,
+.videoOsd-appBar .MuiIconButton-root:focus-visible {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: -2px;
+}
+
+/* --------------------------------------------------------------------------
+   2. Bottom dock (.videoOsdBottom > .osdControls)
+   -------------------------------------------------------------------------- */
+.videoOsdBottom {
+  padding: 0 calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) calc(var(--ms-player-inset) + env(safe-area-inset-bottom, 0px)) calc(var(--ms-player-inset) + env(safe-area-inset-left, 0px)) !important;
+  background: none !important;
+  background-color: transparent !important;
+  color: var(--ms-fg-primary) !important;
+  transition: opacity 0.3s ease-out !important;
+}
+
+.videoOsdBottom-hidden {
+  opacity: 0 !important;
+}
+
+.videoOsdBottom .osdControls {
+  box-sizing: border-box;
+  padding: 10px 12px 8px !important;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md);
+  background-color: var(--ms-player-scrim);
+  box-shadow: var(--ms-shadow-popover);
+}
+
+.osdTextContainer {
+  margin-bottom: 6px !important;
+  padding-left: 4px !important;
+}
+
+.osdTitle,
+.osdMainTextContainer .osdTitle {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-base) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  margin: 0 0.75em 0 0 !important;
+}
+
+.osdSecondaryMediaInfo,
+.osdMediaStatus {
+  color: var(--ms-fg-secondary);
+  font-size: var(--ms-text-xs);
+}
+
+.osdPositionText,
+.osdDurationText,
+.startTimeText,
+.endTimeText,
+.osdTimeText,
+.endsAtText {
+  color: var(--ms-fg-primary);
+  font-size: var(--ms-text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.osdTimeText,
+.endsAtText {
+  color: var(--ms-fg-secondary);
+  font-weight: 400;
+}
+
+/* Transport and utility buttons: 44px, radius 8, ghost at rest. */
+.videoOsdBottom .buttons {
+  gap: 2px;
+  padding-top: 2px !important;
+}
+
+.videoOsdBottom .paper-icon-button-light {
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border-radius: var(--ms-radius-md) !important;
+  color: var(--ms-fg-primary) !important;
+  background-color: transparent !important;
+  transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease) !important;
+}
+
+.videoOsdBottom .paper-icon-button-light > .material-icons,
+.videoOsdBottom .xlargePaperIconButton,
+.videoOsdBottom .largePaperIconButton {
+  font-size: 24px !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .videoOsdBottom .paper-icon-button-light:hover:not(:disabled) {
+    background-color: var(--ms-player-btn-hover) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+.videoOsdBottom .paper-icon-button-light:active:not(:disabled) {
+  background-color: var(--ms-player-btn-active) !important;
+}
+
+.videoOsdBottom .paper-icon-button-light.show-focus:focus,
+.videoOsdBottom .paper-icon-button-light:focus-visible {
+  transform: none !important;
+  background-color: var(--ms-player-btn-active) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px;
+}
+
+/* Play / pause is the one filled control, like McHub's dock. */
+.videoOsdBottom .btnPause {
+  background-color: var(--ms-player-surface) !important;
+  border: 1px solid var(--ms-player-border);
+}
+
+.videoOsdBottom .btnRecord .material-icons,
+.videoOsdBottom .btnRecord {
+  color: var(--ms-player-live) !important;
+}
+
+.videoOsdBottom .btnUserRating .ratingbutton-icon-withrating {
+  color: var(--ms-bad) !important;
+}
+
+.volumeButtons {
+  gap: 4px;
+  margin: 0 0.5em 0 0 !important;
+}
+
+.osdVolumeSliderContainer {
+  width: 7em !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Sliders (emby-slider / .mdl-slider): 4px track that grows to 6px,
+      28% buffered, indigo progress, 12px white thumb
+   -------------------------------------------------------------------------- */
+.mdl-slider-background-flex {
+  height: 4px !important;
+  margin-top: -2px !important;
+  border-radius: var(--ms-radius-control);
+  background-color: var(--ms-player-track) !important;
+  transition: height 110ms var(--ms-ease), margin-top 110ms var(--ms-ease);
+}
+
+.mdl-slider-background-upper {
+  background-color: var(--ms-player-buffered) !important;
+}
+
+.mdl-slider-background-lower {
+  background-color: var(--ms-accent) !important;
+}
+
+.mdl-slider-background-lower-clear {
+  background-color: transparent !important;
+}
+
+.sliderContainer:hover .mdl-slider-background-flex,
+.mdl-slider-container:focus-within .mdl-slider-background-flex {
+  height: 6px !important;
+  margin-top: -3px !important;
+}
+
+.mdl-slider {
+  color: var(--ms-accent) !important;
+}
+
+.mdl-slider::-webkit-slider-thumb {
+  width: 12px !important;
+  height: 12px !important;
+  background: #ffffff !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.mdl-slider::-moz-range-thumb {
+  width: 12px !important;
+  height: 12px !important;
+  background: #ffffff !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.mdl-slider-hoverthumb:hover::-webkit-slider-thumb,
+.mdl-slider.show-focus:focus::-webkit-slider-thumb {
+  transform: scale(1.167) !important;
+}
+
+.mdl-slider-hoverthumb:hover::-moz-range-thumb,
+.mdl-slider.show-focus:focus::-moz-range-thumb {
+  transform: scale(1.167) !important;
+}
+
+.mdl-slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: 2px;
+}
+
+/* Chapter markers sit inside the track like McHub's notches. */
+.sliderMarker {
+  width: 2px !important;
+  height: 8px !important;
+  border-radius: 0;
+}
+
+.sliderMarker.unwatched {
+  background-color: rgba(241, 245, 249, 0.45) !important;
+}
+
+.sliderMarker.watched {
+  background-color: var(--ms-accent-fg) !important;
+}
+
+/* Time / chapter bubble above the seek bar. */
+.sliderBubble {
+  border: 1px solid var(--ms-player-border-strong);
+  border-radius: var(--ms-radius-md) !important;
+  background-color: var(--ms-player-scrim) !important;
+  box-shadow: var(--ms-shadow-popover) !important;
+  color: var(--ms-fg-primary) !important;
+  overflow: hidden;
+}
+
+.sliderBubbleText {
+  font-size: var(--ms-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chapterThumbContainer {
+  background-color: #000000;
+}
+
+/* --------------------------------------------------------------------------
+   4. Volume / brightness pills (.iconOsd) - transitionend preserved
+   -------------------------------------------------------------------------- */
+.iconOsd {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 13rem;
+  padding: 10px 14px !important;
+  top: calc(var(--ms-player-inset) + 72px + env(safe-area-inset-top, 0px)) !important;
+  right: calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) !important;
+  border: 1px solid var(--ms-player-border-strong);
+  border-radius: var(--ms-radius-md) !important;
+  background: var(--ms-player-scrim) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: var(--ms-shadow-popover) !important;
+  color: var(--ms-fg-primary) !important;
+  pointer-events: none;
+  transition: opacity 0.2s ease-out !important;
+}
+
+.iconOsd.hide {
+  display: none !important;
+}
+
+.iconOsd-hidden {
+  opacity: 0 !important;
+}
+
+.iconOsdIcon {
+  margin: 0 !important;
+  font-size: 22px !important;
+  line-height: 1;
+}
+
+.iconOsdProgressOuter {
+  flex: 1 1 auto;
+  height: 4px !important;
+  margin: 0 !important;
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-player-track) !important;
+  overflow: hidden;
+}
+
+.iconOsdProgressInner {
+  border-radius: 0 !important;
+  background-color: var(--ms-accent) !important;
+}
+
+.brightnessOsdProgressInner {
+  background-color: var(--ms-warn) !important;
+}
+
+[dir=rtl] .iconOsd {
+  right: auto !important;
+  left: calc(var(--ms-player-inset) + env(safe-area-inset-left, 0px)) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Skip intro / outro (.skip-button) - transitionend preserved
+   -------------------------------------------------------------------------- */
+.skip-button-container {
+  bottom: calc(var(--ms-player-inset) + 9.5rem + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.skip-button {
+  min-height: 44px;
+  margin-right: calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) !important;
+  padding: 0 16px !important;
+  gap: 8px !important;
+  border: 1px solid var(--ms-player-border-strong) !important;
+  border-radius: var(--ms-radius-md) !important;
+  background-color: var(--ms-player-scrim) !important;
+  box-shadow: var(--ms-shadow-popover) !important;
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 600 !important;
+  transition: opacity 0.2s ease-out, background-color 120ms var(--ms-ease) !important;
+}
+
+.skip-button.no-transition {
+  transition: none !important;
+}
+
+.skip-button:hover,
+.skip-button:focus {
+  background-color: var(--ms-accent-strong) !important;
+  border-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  transform: none !important;
+}
+
+.skip-button:focus-visible {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+}
+
+.skip-button-hidden {
+  opacity: 0 !important;
+}
+
+.skip-button .material-icons {
+  font-size: 20px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Up Next (.upNextContainer) - transitionend preserved
+   -------------------------------------------------------------------------- */
+.upNextContainer {
+  box-sizing: border-box;
+  width: min(27rem, calc(100vw - 2 * var(--ms-player-inset))) !important;
+  margin: 0 calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) calc(var(--ms-player-inset) + 9.5rem + env(safe-area-inset-bottom, 0px)) 0 !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--ms-player-border-strong);
+  border-radius: var(--ms-radius-lg) !important;
+  background-color: var(--ms-player-scrim) !important;
+  box-shadow: var(--ms-shadow-popover) !important;
+  color: var(--ms-fg-primary) !important;
+  transition: opacity 0.3s ease-out !important;
+}
+
+[dir=rtl] .upNextContainer {
+  margin: 0 0 calc(var(--ms-player-inset) + 9.5rem + env(safe-area-inset-bottom, 0px)) calc(var(--ms-player-inset) + env(safe-area-inset-left, 0px)) !important;
+}
+
+.upNextDialog-hidden {
+  opacity: 0 !important;
+}
+
+.upNextDialog-nextVideoText {
+  color: var(--ms-fg-secondary) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0;
+}
+
+.upNextDialog-countdownText {
+  color: var(--ms-accent) !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.upNextDialog-title {
+  width: auto !important;
+  max-width: 100%;
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-md) !important;
+  font-weight: 600 !important;
+}
+
+.upNextDialog-mediainfo {
+  color: var(--ms-fg-muted);
+  font-size: var(--ms-text-xs);
+}
+
+.upNextDialog-buttons {
+  width: auto !important;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.upNextDialog-button,
+.upNextDialog-button.raised {
+  min-height: 40px;
+  margin: 0 !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-player-surface) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.upNextDialog-button.btnStartNow {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.upNextDialog-button:hover,
+.upNextDialog-button:focus {
+  background-color: var(--ms-player-btn-active) !important;
+}
+
+.upNextDialog-button.btnStartNow:hover,
+.upNextDialog-button.btnStartNow:focus {
+  background-color: var(--ms-accent-strong-hover) !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. Playback info overlay & subtitle offset tool
+   -------------------------------------------------------------------------- */
+.playerStats {
+  top: calc(var(--ms-player-inset) + 72px + env(safe-area-inset-top, 0px)) !important;
+  border: 1px solid var(--ms-player-border-strong);
+  border-radius: var(--ms-radius-lg) !important;
+  background-color: var(--ms-player-scrim) !important;
+  box-shadow: var(--ms-shadow-popover);
+  color: var(--ms-fg-primary) !important;
+}
+
+[dir=ltr] .playerStats {
+  left: calc(var(--ms-player-inset) + env(safe-area-inset-left, 0px)) !important;
+}
+
+[dir=rtl] .playerStats {
+  right: calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) !important;
+}
+
+.playerStats-content {
+  font-size: var(--ms-text-xs) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.playerStats-stat-header {
+  color: var(--ms-fg-primary);
+  font-weight: 600 !important;
+}
+
+.playerStats-stat-label {
+  color: var(--ms-fg-muted);
+  font-weight: 500 !important;
+}
+
+.playerStats-stat-value {
+  color: var(--ms-fg-primary) !important;
+}
+
+.playerStats-closeButton {
+  color: var(--ms-fg-secondary) !important;
+}
+
+.subtitleSyncContainer {
+  border: 1px solid var(--ms-player-border-strong);
+  border-radius: var(--ms-radius-lg) !important;
+  background-color: var(--ms-player-scrim) !important;
+  box-shadow: var(--ms-shadow-popover);
+  color: var(--ms-fg-primary) !important;
+}
+
+.subtitleSyncTextField {
+  color: var(--ms-fg-primary) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   8. SyncPlay status pulse: keep the animation, drop its ring shadow
+   -------------------------------------------------------------------------- */
+.syncPlayIconCircle {
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. Subtitles clear of the dock
+   -------------------------------------------------------------------------- */
+/* Subtitle appearance stays Jellyfin's (Settings > Subtitles). Upstream lets
+   captions show through the dock's gradient; Moonstone's dock is opaque, so
+   while the controls are showing the subtitle layer moves up by the dock's
+   height and slides back as they fade. With Jellyfin's default subtitle
+   styling, Chromium-based clients (Chrome, Edge, Jellyfin Media Player) draw
+   native cues, moved through their WebKit cue container; Firefox and Safari
+   use Jellyfin's own .videoSubtitles layer. Firefox's native cues (styling set
+   to Native) can't be moved, so there they stay put.
+   --ms-subtitle-lift: 0px turns this off. */
+video::-webkit-media-text-track-container {
+  transition: transform var(--ms-duration) var(--ms-ease);
+}
+
+.videoSubtitles {
+  transition: transform var(--ms-duration) var(--ms-ease);
+}
+
+html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) video::-webkit-media-text-track-container {
+  transform: translateY(calc(-1 * var(--ms-subtitle-lift)));
+}
+
+html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles {
+  transform: translateY(calc(-1 * var(--ms-subtitle-lift)));
+}

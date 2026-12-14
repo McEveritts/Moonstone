@@ -1,0 +1,548 @@
+/**
+ * ============================================================================
+ * MOONSTONE - SHELL, NAVIGATION & BUTTONS
+ * File: 04-shell.css
+ *
+ * Jellyfin 12.4's user app runs the classic shell: a fixed .skinHeader
+ * (back / drawer / page title / action buttons + section tabs) and an
+ * off-canvas .mainDrawer. Moonstone keeps their behaviour and gives them
+ * McHub's chrome: a flat canvas header with a single bottom hairline, flush
+ * 40px sidebar rows with a 3px indigo selection bar, and underline tabs.
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. Header
+   -------------------------------------------------------------------------- */
+.skinHeader,
+.skinHeader-withBackground,
+.skinHeader.semiTransparent,
+.skinHeader-blurred,
+.layout-tv .skinHeader.semiTransparent {
+  background-color: var(--ms-canvas) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  color: var(--ms-fg-secondary) !important;
+}
+
+.skinHeader-withBackground:not(.osdHeader) {
+  border-bottom: 1px solid var(--ms-border-subtle) !important;
+}
+
+/* The header is see-through over detail-page backdrops in stock Jellyfin;
+   McHub keeps its chrome solid, so only the hairline relaxes there. */
+.skinHeader.semiTransparent {
+  border-bottom-color: transparent !important;
+}
+
+.headerTop {
+  min-height: calc(var(--ms-header-height) - 1px);
+  box-sizing: border-box;
+  padding-left: max(calc(var(--ms-gutter) - 0.5rem), env(safe-area-inset-left, 0px)) !important;
+  padding-right: max(calc(var(--ms-gutter) - 0.5rem), env(safe-area-inset-right, 0px)) !important;
+  gap: 0.5rem;
+}
+
+.pageTitle {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-base) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+/* Header icon buttons: McHub icon-button geometry, transparent at rest. */
+.skinHeader .headerButton,
+.skinHeader .paper-icon-button-light {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  margin: 0 2px !important;
+  padding: 0 !important;
+  border-radius: var(--ms-radius-sm) !important;
+  color: var(--ms-fg-secondary) !important;
+  background-color: transparent !important;
+  transition: background-color var(--ms-duration) var(--ms-ease), color var(--ms-duration) var(--ms-ease) !important;
+}
+
+.skinHeader .headerButton > .material-icons,
+.skinHeader .paper-icon-button-light > .material-icons {
+  font-size: 22px !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skinHeader .headerButton:hover:not(:disabled),
+  .skinHeader .paper-icon-button-light:hover:not(:disabled) {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+.skinHeader .headerButton:active:not(:disabled) {
+  background-color: var(--ms-surface-3) !important;
+}
+
+/* User avatar (legacy header): a 32px round image in a round button. Jellyfin
+   repeats .headerButton on the image div, so both need the higher specificity
+   to beat the icon-button radius above. */
+.headerUserButtonRound,
+.skinHeader .headerUserButton.headerUserButtonRound,
+.skinHeader .headerUserButton > div.headerUserButtonRound {
+  border-radius: 50% !important;
+}
+
+.skinHeader .headerUserButton.headerUserButtonRound {
+  padding: 4px !important;
+}
+
+.skinHeader div.headerUserButtonRound {
+  width: 32px !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  margin: 0 !important;
+  transform: none !important;
+  background-color: var(--ms-surface-2) !important;
+}
+
+.headerSelectedPlayer {
+  color: var(--ms-fg-muted);
+  font-size: var(--ms-text-sm);
+}
+
+.currentTimeText {
+  color: var(--ms-fg-secondary);
+  font-size: var(--ms-text-base);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   2. Section tabs (header tabs, guide date tabs, any .emby-tabs-slider)
+   -------------------------------------------------------------------------- */
+.headerTabs {
+  border-top: 0 !important;
+}
+
+.emby-tab-button {
+  color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 500 !important;
+  padding: 0.95em 1.1em !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  transition: color var(--ms-duration) var(--ms-ease), box-shadow var(--ms-duration) var(--ms-ease);
+}
+
+.emby-tab-button:hover {
+  color: var(--ms-fg-primary) !important;
+}
+
+.emby-tab-button-active,
+.emby-tab-button-active:hover {
+  color: var(--ms-fg-primary) !important;
+  font-weight: 600 !important;
+}
+
+/* 2px accent underline drawn inside the tab, so the row height never moves. */
+.emby-tab-button::after {
+  content: "";
+  position: absolute;
+  left: 0.9em;
+  right: 0.9em;
+  bottom: 0;
+  height: 2px;
+  border-radius: 0;
+  background-color: transparent;
+  transition: background-color var(--ms-duration) var(--ms-ease);
+}
+
+.emby-tab-button-active::after {
+  background-color: var(--ms-accent);
+}
+
+.emby-tab-button.show-focus:focus {
+  transform: none !important;
+  color: var(--ms-fg-primary) !important;
+  background-color: var(--ms-accent-soft) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px;
+}
+
+/* --------------------------------------------------------------------------
+   3. Drawer (.mainDrawer, off-canvas; navdrawer.js controls position)
+   -------------------------------------------------------------------------- */
+.mainDrawer,
+.mainDrawer.drawer-open,
+.drawer-open {
+  background-color: var(--ms-canvas) !important;
+  background-image: none !important;
+  color: var(--ms-fg-muted) !important;
+  border-right: 1px solid var(--ms-border-subtle);
+}
+
+.mainDrawer.drawer-open {
+  box-shadow: var(--ms-shadow-popover) !important;
+}
+
+.mainDrawer.touch-menu-la {
+  width: var(--ms-drawer-width) !important;
+}
+
+.tmla-mask.backdrop {
+  background-color: var(--ms-scrim) !important;
+  opacity: 1 !important;
+}
+
+.mainDrawer-scrollContainer {
+  padding-top: 8px;
+}
+
+.sidebarHeader {
+  margin: 1.25rem 0 0.35rem !important;
+  padding: 0 26px !important;
+  color: var(--ms-fg-faint) !important;
+  font-size: var(--ms-text-xs) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.navMenuOption {
+  position: relative;
+  gap: 14px;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 26px !important;
+  border-radius: 0 !important;
+  color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 500 !important;
+  transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
+}
+
+.navMenuOption:hover {
+  background-color: var(--ms-row-hover) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.navMenuOption-selected,
+.navMenuOption-selected:hover {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+  font-weight: 600 !important;
+}
+
+.navMenuOption-selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 var(--ms-radius-control) var(--ms-radius-control) 0;
+  background-color: var(--ms-accent);
+}
+
+.navMenuOption:focus-visible,
+.navMenuOption.show-focus:focus {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px;
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.navMenuOptionIcon {
+  width: 20px;
+  margin: 0 !important;
+  color: var(--ms-fg-muted);
+  font-size: 20px !important;
+  transition: color 120ms var(--ms-ease);
+}
+
+.navMenuOptionText {
+  font-size: inherit;
+}
+
+/* McHub colour-codes each destination's icon on hover and when active. */
+.navMenuOption:hover .navMenuOptionIcon,
+.navMenuOption-selected .navMenuOptionIcon {
+  color: var(--ms-accent);
+}
+
+.navMenuOption:hover .navMenuOptionIcon.movie,
+.navMenuOption:hover .navMenuOptionIcon.tv,
+.navMenuOption:hover .navMenuOptionIcon.video_library,
+.navMenuOption:hover .navMenuOptionIcon.folder,
+.navMenuOption-selected .navMenuOptionIcon.movie,
+.navMenuOption-selected .navMenuOptionIcon.tv,
+.navMenuOption-selected .navMenuOptionIcon.video_library,
+.navMenuOption-selected .navMenuOptionIcon.folder {
+  color: var(--ms-teal);
+}
+
+.navMenuOption:hover .navMenuOptionIcon.live_tv,
+.navMenuOption:hover .navMenuOptionIcon.dvr,
+.navMenuOption-selected .navMenuOptionIcon.live_tv,
+.navMenuOption-selected .navMenuOptionIcon.dvr {
+  color: var(--ms-sky);
+}
+
+.navMenuOption:hover .navMenuOptionIcon.music_note,
+.navMenuOption:hover .navMenuOptionIcon.library_music,
+.navMenuOption:hover .navMenuOptionIcon.photo_library,
+.navMenuOption:hover .navMenuOptionIcon.photo,
+.navMenuOption-selected .navMenuOptionIcon.music_note,
+.navMenuOption-selected .navMenuOptionIcon.library_music,
+.navMenuOption-selected .navMenuOptionIcon.photo_library,
+.navMenuOption-selected .navMenuOptionIcon.photo {
+  color: var(--ms-ok);
+}
+
+.navMenuOption:hover .navMenuOptionIcon.dashboard,
+.navMenuOption:hover .navMenuOptionIcon.mode_edit,
+.navMenuOption-selected .navMenuOptionIcon.dashboard,
+.navMenuOption-selected .navMenuOptionIcon.mode_edit {
+  color: var(--ms-warn);
+}
+
+.navMenuOption:hover .navMenuOptionIcon.settings,
+.navMenuOption:hover .navMenuOptionIcon.book,
+.navMenuOption:hover .navMenuOptionIcon.library_books,
+.navMenuOption-selected .navMenuOptionIcon.settings,
+.navMenuOption-selected .navMenuOptionIcon.book,
+.navMenuOption-selected .navMenuOptionIcon.library_books {
+  color: var(--ms-violet);
+}
+
+.navMenuOption:hover .navMenuOptionIcon.exit_to_app {
+  color: var(--ms-bad);
+}
+
+/* --------------------------------------------------------------------------
+   4. Buttons (legacy emby-button family)
+   -------------------------------------------------------------------------- */
+.emby-button {
+  border-radius: var(--ms-radius-sm) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0;
+  transition: background-color var(--ms-duration) var(--ms-ease), color var(--ms-duration) var(--ms-ease), border-color var(--ms-duration) var(--ms-ease), transform var(--ms-duration-fast) var(--ms-ease) !important;
+}
+
+.emby-button.raised,
+.raised,
+.fab,
+a[data-role=button] {
+  background-color: var(--ms-surface-2) !important;
+  background-image: none !important;
+  color: var(--ms-fg-primary) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.emby-button.raised,
+.raised {
+  min-height: var(--ms-control-height);
+  box-sizing: border-box;
+  padding: 0.6em 1em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .raised:hover:not(:disabled),
+  .fab:hover:not(:disabled),
+  a[data-role=button]:hover {
+    background-color: var(--ms-surface-3) !important;
+  }
+}
+
+.raised:active:not(:disabled),
+.fab:active:not(:disabled),
+.button-submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.raised:focus,
+.fab:focus,
+a[data-role=button]:focus {
+  background-color: var(--ms-surface-3) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+/* Primary action: accent-strong fill, white label. */
+.button-submit,
+.emby-button.button-submit,
+.raised.button-submit {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.button-submit:hover:not(:disabled),
+.button-submit:focus {
+  background-color: var(--ms-accent-strong-hover) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.button-delete,
+.emby-button.button-delete {
+  background-color: var(--ms-bad-tint) !important;
+  color: var(--ms-bad-fg) !important;
+}
+
+.button-delete:hover:not(:disabled),
+.button-delete:focus {
+  background-color: var(--ms-bad-tint-hover) !important;
+  color: var(--ms-bad-fg) !important;
+}
+
+.button-flat {
+  background-color: transparent !important;
+  color: var(--ms-fg-secondary) !important;
+}
+
+.button-flat:hover:not(:disabled) {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.emby-button:disabled,
+.raised:disabled {
+  opacity: 0.45;
+}
+
+/* TV / keyboard focus: filled accent + outline instead of a scale jump. */
+.emby-button.show-focus:focus {
+  transform: none !important;
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+}
+
+/* Icon buttons (paper-icon-button-light): McHub icon-btn, transparent at rest. */
+.paper-icon-button-light {
+  border-radius: var(--ms-radius-sm) !important;
+  transition: background-color var(--ms-duration) var(--ms-ease), color var(--ms-duration) var(--ms-ease) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .paper-icon-button-light:hover:not(:disabled) {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+.paper-icon-button-light:active:not(:disabled) {
+  background-color: var(--ms-surface-3) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.paper-icon-button-light.show-focus:focus {
+  transform: none !important;
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-fg-primary) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 0;
+}
+
+.buttonActive,
+.paper-icon-button-light.buttonActive {
+  color: var(--ms-accent) !important;
+}
+
+/* Played / favourite toggles: McHub's ok / bad tints instead of red-only. */
+.playstatebutton-icon-played {
+  color: var(--ms-ok) !important;
+}
+
+.ratingbutton-icon-withrating {
+  color: var(--ms-bad) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Library toolbars, paging and the alpha picker
+   -------------------------------------------------------------------------- */
+.listTopPaging,
+.paging {
+  color: var(--ms-fg-muted);
+  font-size: var(--ms-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.alphaPickerButton {
+  border-radius: var(--ms-radius-control) !important;
+  color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-xs) !important;
+  font-weight: 500 !important;
+  background-color: transparent !important;
+}
+
+.alphaPickerButton:hover {
+  color: var(--ms-fg-primary) !important;
+  background-color: var(--ms-surface-2) !important;
+}
+
+.alphaPickerButton-selected {
+  color: var(--ms-accent-fg) !important;
+  background-color: var(--ms-accent-tint) !important;
+  font-weight: 600 !important;
+}
+
+.alphaPickerButton-tv:focus {
+  color: var(--ms-fg-on-accent) !important;
+  background-color: var(--ms-accent-strong) !important;
+  outline: 2px solid var(--ms-focus) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Multi-select
+   -------------------------------------------------------------------------- */
+.selectionCommandsPanel {
+  background-color: var(--ms-surface-overlay) !important;
+  color: var(--ms-fg-primary) !important;
+  border-bottom: 1px solid var(--ms-accent-hairline);
+}
+
+.selectionCommandsPanel .paper-icon-button-light:not(:disabled) {
+  color: var(--ms-fg-secondary) !important;
+}
+
+.selectionCommandsPanel .paper-icon-button-light:not(:disabled):hover,
+.selectionCommandsPanel .paper-icon-button-light:not(:disabled):focus {
+  background-color: var(--ms-surface-3) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.itemSelectionCount {
+  color: var(--ms-fg-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.itemSelectionPanel {
+  border: 2px solid var(--ms-accent) !important;
+  border-radius: var(--ms-radius-lg);
+}
+
+/* --------------------------------------------------------------------------
+   7. Toasts & info banners
+   -------------------------------------------------------------------------- */
+.toast {
+  background-color: var(--ms-surface-overlay) !important;
+  color: var(--ms-fg-primary) !important;
+  border: 1px solid var(--ms-border-default);
+  border-radius: var(--ms-radius-md) !important;
+  box-shadow: var(--ms-shadow-popover) !important;
+  font-size: var(--ms-text-sm);
+}
+
+.infoBanner {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-body) !important;
+  border-left: 2px solid var(--ms-accent);
+  border-radius: 0 var(--ms-radius-sm) var(--ms-radius-sm) 0 !important;
+}
+
+.appfooter {
+  background-color: var(--ms-canvas) !important;
+  border-top: 1px solid var(--ms-border-subtle);
+}

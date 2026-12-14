@@ -1,0 +1,95 @@
+/**
+ * ============================================================================
+ * MOONSTONE - CANVAS
+ * File: 02-canvas.css
+ *
+ * One flat canvas everywhere. No aurora, no grain, no vignettes: McHub's
+ * depth comes from fill steps and hairlines, never from light effects.
+ * ============================================================================
+ */
+
+/* The canvas is painted on the root and on Jellyfin's fixed background layer.
+   The body and pages stay transparent, as upstream: item backdrops sit on a
+   z-index -1 layer that an opaque body would cover, and the video OSD page
+   must reveal the player underneath. */
+html,
+.backgroundContainer,
+.nowPlayingPlaylist,
+.noBackdropTransparency .detailPageWrapperContainer {
+  background-color: var(--ms-canvas) !important;
+  background-image: none !important;
+}
+
+html {
+  color: var(--ms-fg-body) !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  color: var(--ms-fg-body);
+}
+
+/* Item backdrops stay available (Settings > Display > Backdrops) but sit
+   under a flat veil so text always lands on a calm, even field. */
+.backgroundContainer.withBackdrop {
+  background-color: var(--ms-backdrop-veil) !important;
+  opacity: 1 !important;
+}
+
+/* Video surfaces stay pure black for correct letterboxing. */
+.videoPlayerContainer,
+.htmlvideoplayer,
+.videoPlayerContainer-onTop {
+  background-color: #000000 !important;
+}
+
+/* Text selection and caret in the accent. */
+::selection {
+  background-color: var(--ms-selection);
+  color: var(--ms-fg-primary);
+}
+
+input,
+textarea {
+  caret-color: var(--ms-accent);
+}
+
+/* Thin slate scrollbars (Firefox + Chromium). */
+* {
+  scrollbar-color: var(--ms-scroll-thumb) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-track-piece {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-thumb:horizontal,
+::-webkit-scrollbar-thumb:vertical {
+  background-color: var(--ms-scroll-thumb) !important;
+  border: 2px solid transparent;
+  border-radius: 8px !important;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ms-fg-faint) !important;
+}
+
+::-webkit-scrollbar-corner {
+  background-color: transparent;
+}
+
+/* Horizontal shelves keep their native hidden scrollbars. */
+.scrollX::-webkit-scrollbar,
+.emby-scroller::-webkit-scrollbar {
+  height: 0;
+}

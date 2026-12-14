@@ -1,0 +1,434 @@
+/**
+ * ============================================================================
+ * MOONSTONE - CARDS, SHELVES & LISTS
+ * File: 05-cards.css
+ *
+ * Jellyfin cards become McHub media cards: a surface-1 tile with a hairline
+ * border and 12px corners, the artwork flush at the top, then a padded text
+ * body (title 600 / meta muted). Badges are 24px media tags, progress is a
+ * 3px indigo meter, and the hover play control is McHub's indigo circle.
+ * ============================================================================
+ */
+
+/* --------------------------------------------------------------------------
+   1. Card container
+   -------------------------------------------------------------------------- */
+.cardBox:not(.visualCardBox),
+.visualCardBox {
+  background-color: var(--ms-surface-1) !important;
+  background-image: none !important;
+  border: 1px solid var(--ms-border-subtle) !important;
+  border-radius: var(--ms-radius-lg) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+  transition: background-color var(--ms-duration) var(--ms-ease), border-color var(--ms-duration) var(--ms-ease) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover > .cardBox:not(.visualCardBox),
+  .card:hover > .visualCardBox {
+    background-color: var(--ms-surface-2) !important;
+    border-color: var(--ms-border-default) !important;
+  }
+}
+
+/* Artwork sits flush inside the tile; the tile's corners do the rounding. */
+.cardBox .cardScalable,
+.cardBox .cardPadder,
+.cardBox .cardContent,
+.cardBox .cardImageContainer,
+.cardBox .blurhash-canvas,
+.cardBox .cardOverlayContainer {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.cardBox:not(.visualCardBox) .cardPadder,
+.cardContent-shadow {
+  background-color: var(--ms-surface-2) !important;
+  box-shadow: none !important;
+}
+
+/* Text body under the artwork. */
+.cardFooter,
+.cardBox:not(.visualCardBox) > .cardText {
+  padding: 10px 12px 11px !important;
+}
+
+.cardFooter .cardText,
+.cardText {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.cardBox > .cardText:not(:last-child) {
+  padding-bottom: 0 !important;
+}
+
+.cardBox > .cardText + .cardText {
+  padding-top: 2px !important;
+}
+
+.cardText,
+.cardTextCentered,
+.cardTextCentered > .textActionButton {
+  text-align: start !important;
+}
+
+.cardText-first,
+.cardText-first > bdi,
+.cardText-first .textActionButton {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 600 !important;
+  line-height: 1.35;
+}
+
+.cardText-secondary,
+.cardText-secondary .textActionButton,
+.cardFooter-vibrant .cardText-secondary {
+  color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-xs) !important;
+  font-weight: 400;
+  opacity: 1 !important;
+  line-height: 1.4;
+}
+
+.textActionButton {
+  color: inherit;
+}
+
+.textActionButton:hover {
+  color: var(--ms-fg-primary) !important;
+  text-decoration: underline;
+  text-decoration-color: var(--ms-accent-hairline);
+  text-underline-offset: 3px;
+}
+
+/* Overlay text (titles drawn over the artwork). */
+.innerCardFooter {
+  background-color: var(--ms-media-tag-bg) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.innerCardFooterClear,
+.innerCardFooter.innerCardFooterClear {
+  background-color: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Placeholder artwork (no image): McHub's tinted dark poster fields
+   -------------------------------------------------------------------------- */
+.defaultCardBackground,
+.defaultCardBackground1 {
+  background-color: #1a1f33 !important;
+  color: var(--ms-accent);
+}
+
+.defaultCardBackground2 {
+  background-color: #10282c !important;
+  color: var(--ms-teal);
+}
+
+.defaultCardBackground3 {
+  background-color: #112533 !important;
+  color: var(--ms-sky);
+}
+
+.defaultCardBackground4 {
+  background-color: #221e33 !important;
+  color: var(--ms-violet);
+}
+
+.defaultCardBackground5 {
+  background-color: #292519 !important;
+  color: var(--ms-warn);
+}
+
+.cardImageContainer .cardImageIcon,
+.cardPadder .cardImageIcon {
+  color: inherit !important;
+  opacity: 0.85;
+}
+
+.cardBox:not(.visualCardBox) .cardPadder .cardImageIcon {
+  color: var(--ms-fg-faint) !important;
+}
+
+.cardImageContainer > .cardDefaultText {
+  color: inherit;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+}
+
+/* --------------------------------------------------------------------------
+   3. Badges (indicators) and progress
+   -------------------------------------------------------------------------- */
+.cardIndicators {
+  top: 6px !important;
+  gap: 4px;
+}
+
+[dir=ltr] .cardIndicators {
+  right: 6px !important;
+}
+
+[dir=rtl] .cardIndicators {
+  left: 6px !important;
+}
+
+.indicator,
+.playedIndicator,
+.countIndicator,
+.mediaSourceIndicator,
+.fullSyncIndicator,
+.timerIndicator {
+  min-width: 24px;
+  height: 24px !important;
+  width: auto !important;
+  box-sizing: border-box;
+  padding: 0 6px;
+  margin: 0 !important;
+  border-radius: var(--ms-radius-control) !important;
+  border: 1px solid var(--ms-media-tag-border);
+  background-color: var(--ms-media-tag-bg) !important;
+  color: var(--ms-fg-primary) !important;
+  box-shadow: none !important;
+  font-size: var(--ms-text-xs) !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.indicator > .material-icons,
+.indicatorIcon {
+  font-size: 15px !important;
+}
+
+.playedIndicator {
+  padding: 0;
+  width: 24px !important;
+  color: var(--ms-ok) !important;
+}
+
+.playedIndicator > svg,
+.countIndicator > svg,
+.mediaSourceIndicator > svg,
+.fullSyncIndicator > svg {
+  fill: currentColor !important;
+}
+
+.countIndicator {
+  background-color: var(--ms-accent-strong) !important;
+  border-color: transparent;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.timerIndicator {
+  color: var(--ms-player-live) !important;
+}
+
+.itemProgressBar {
+  height: 3px !important;
+  background-color: var(--ms-track) !important;
+  border-radius: 0;
+}
+
+.itemProgressBarForeground {
+  background-color: var(--ms-accent) !important;
+  border-radius: 0;
+}
+
+.itemProgressBarForeground-recording {
+  background-color: var(--ms-player-live) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Hover overlay: a calm flat scrim + McHub's 40px indigo play circle
+   -------------------------------------------------------------------------- */
+.cardOverlayContainer {
+  background-color: rgba(7, 9, 14, 0.42) !important;
+  background-image: none !important;
+}
+
+.cardOverlayContainer > .cardOverlayFab-primary,
+.cardOverlayButton-centered {
+  width: 44px !important;
+  height: 44px !important;
+  margin: -22px 0 0 -22px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  font-size: 100% !important;
+  transition: background-color var(--ms-duration) var(--ms-ease), transform var(--ms-duration-fast) var(--ms-ease) !important;
+}
+
+.cardOverlayContainer > .cardOverlayFab-primary:hover,
+.cardOverlayButton-centered:hover {
+  background-color: var(--ms-accent-strong-hover) !important;
+  transform: none !important;
+}
+
+.cardOverlayContainer > .cardOverlayFab-primary:active {
+  transform: scale(0.96) !important;
+}
+
+.cardOverlayFab-primary .cardOverlayButtonIcon,
+.cardOverlayButton-centered .cardOverlayButtonIcon {
+  width: auto !important;
+  height: auto !important;
+  background-color: transparent !important;
+  font-size: 24px !important;
+}
+
+.cardOverlayButton,
+.cardOverlayButton.paper-icon-button-light {
+  color: var(--ms-fg-primary) !important;
+}
+
+.cardOverlayButtonIcon {
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-media-tag-bg) !important;
+}
+
+.cardOverlayButton-br .cardOverlayButton:hover .cardOverlayButtonIcon,
+.cardOverlayButton-br .cardOverlayButton:focus .cardOverlayButtonIcon {
+  background-color: var(--ms-surface-3) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Focus (keyboard, remote, controller)
+   -------------------------------------------------------------------------- */
+.card.show-focus:not(.show-animation) .cardBox.visualCardBox,
+.card.show-focus:not(.show-animation) .cardBox:not(.visualCardBox) .cardScalable {
+  border-width: 0 !important;
+  border-radius: 0 !important;
+}
+
+.card.show-focus:not(.show-animation) .cardBox.visualCardBox {
+  border-width: 1px !important;
+  border-radius: var(--ms-radius-lg) !important;
+}
+
+.card:focus > .cardBox,
+.card:focus-visible > .cardBox,
+.card:focus .cardBox.visualCardBox,
+.card:focus .cardBox:not(.visualCardBox) {
+  border-color: var(--ms-accent) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+}
+
+.card:focus .cardBox:not(.visualCardBox) .cardScalable {
+  border-color: transparent !important;
+}
+
+.layout-tv .card:focus > .cardBox {
+  outline-width: 3px !important;
+  background-color: var(--ms-surface-2) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Shelves and their scroll buttons
+   -------------------------------------------------------------------------- */
+.emby-scrollbuttons {
+  gap: 4px;
+  padding: 0 !important;
+}
+
+.emby-scrollbuttons-button,
+.emby-scrollbuttons .paper-icon-button-light {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: transparent !important;
+  color: var(--ms-fg-muted) !important;
+}
+
+.emby-scrollbuttons-button:hover:not(:disabled),
+.emby-scrollbuttons .paper-icon-button-light:hover:not(:disabled) {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.emby-scrollbuttons-button > .material-icons {
+  font-size: 20px !important;
+}
+
+.sectionTitleContainer {
+  gap: 8px;
+}
+
+.sectionTitleContainer .sectionTitleTextButton > .material-icons,
+.sectionTitleContainer .sectionTitleButton {
+  color: var(--ms-fg-muted) !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. List rows (episodes, tracks, settings lists) and paper lists
+   -------------------------------------------------------------------------- */
+.paperList,
+.paperList.paperList-clear {
+  background-color: var(--ms-surface-1) !important;
+  border: 1px solid var(--ms-border-subtle);
+  border-radius: var(--ms-radius-lg) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+.listItem {
+  border-radius: 0;
+  transition: background-color var(--ms-duration) var(--ms-ease);
+}
+
+.listItem-border,
+.listItem.listItem-border {
+  border-color: var(--ms-border-subtle) !important;
+}
+
+.listItem:hover {
+  background-color: var(--ms-row-hover) !important;
+}
+
+.listItem:focus,
+.listItem.show-focus:focus {
+  background-color: var(--ms-accent-soft) !important;
+  outline: 2px solid var(--ms-focus);
+  outline-offset: -2px;
+}
+
+.listItemImage,
+.listItemImage.listItemImage-large,
+.listItemImage .cardImageContainer {
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-surface-2);
+}
+
+.listItemBodyText:not(.secondary) {
+  color: var(--ms-fg-primary);
+}
+
+.listItemIndicators .indicator,
+.listItem .playedIndicator {
+  border-radius: var(--ms-radius-control) !important;
+}
+
+.listItemMediaInfo .mediaInfoItem,
+.listItem .secondary {
+  color: var(--ms-fg-muted) !important;
+}
+
+.listItemButton,
+.listItem .paper-icon-button-light {
+  color: var(--ms-fg-muted) !important;
+}
+
+.listItemButton:hover,
+.listItem .paper-icon-button-light:hover {
+  color: var(--ms-fg-primary) !important;
+}

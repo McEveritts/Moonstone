@@ -1,0 +1,43 @@
+name: Moonstone build & verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, contract & browser gates
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax, deterministic build and design contract
+        run: npm test
+
+      - name: Committed moonstone.css matches src/
+        run: git diff --exit-code moonstone.css
+
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Component tests (computed styles, transitionend contract)
+        run: npm run test:browser
+
+      - name: Controller companion tests
+        run: npm run test:xbox-nav
