@@ -55,7 +55,7 @@ Every step is idempotent: run `provision.js` again after a restart, or `capture.
 | --- | --- |
 | `generate-library.js` | Renders art and builds movies, shows, music, books (EPUB + CBZ), photos and Live TV clips |
 | `start-server.sh` / `stop-server.sh` | Start/stop the private Jellyfin instance and the static server (PID files in `run/`) |
-| `static-server.js` | 127.0.0.1-only server for the M3U playlist, XMLTV guide (generated per request for now-2h…now+24h), logos, programme art and endless MPEG-TS channel streams |
+| `static-server.js` | 127.0.0.1-only server for the M3U playlist, XMLTV guide (generated per request for now-2h…now+24h), logos, programme art and endless MPEG-TS channel streams (at most four at once) |
 | `provision.js` | Configures the instance over the HTTP API (endpoints taken from the server's own `/api-docs/openapi.json`) |
 | `capture.js` | Playwright screenshot runner; writes `<scenario>-<viewport>.png` and `manifest.json` |
 | `lib/catalog.js` | The fictional catalogue (titles, cast, channels, programmes, users, seeded user state) |

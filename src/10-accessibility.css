@@ -36,9 +36,11 @@ a[is=emby-linkbutton]:focus-visible,
   outline-offset: 2px !important;
 }
 
+/* Rows, tabs and the player's dock buttons draw the ring inside. */
 .emby-tab-button:focus-visible,
 .navMenuOption:focus-visible,
-.listItem:focus-visible {
+.listItem:focus-visible,
+.videoOsdBottom .paper-icon-button-light:focus-visible {
   outline-offset: -2px !important;
 }
 
@@ -77,6 +79,11 @@ a[is=emby-linkbutton]:focus-visible,
   min-height: 2.8em;
 }
 
+/* The glyph fills half the button, as on the desktop, not a fixed 22px. */
+.layout-tv .mainDetailButtons .detailButton-icon {
+  font-size: 1.4em !important;
+}
+
 /* --------------------------------------------------------------------------
    3. Touch: comfortable targets on coarse pointers
    -------------------------------------------------------------------------- */
@@ -102,6 +109,29 @@ a[is=emby-linkbutton]:focus-visible,
   .emby-scrollbuttons-button {
     width: 44px;
     height: 44px;
+  }
+}
+
+/* The theme's hover fills and colours follow a mouse only (each sits in a
+   (hover: hover) and (pointer: fine) block), because on a touch screen the
+   control you tapped keeps its hover look until you tap elsewhere. Jellyfin's
+   own hover rules apply everywhere; where the theme doesn't already outweigh
+   them, these put the tapped control back to its resting look. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .navMenuOption:hover,
+  .listItem:hover,
+  .selectionCommandsPanel .paper-icon-button-light:not(:disabled):hover {
+    background-color: transparent;
+  }
+
+  .button-link:hover,
+  .textActionButton:hover {
+    text-decoration: none;
+  }
+
+  .listItemImageButton:hover,
+  .cardOverlayContainer > .cardOverlayFab-primary:hover {
+    transform: none;
   }
 }
 
@@ -134,8 +164,7 @@ a[is=emby-linkbutton]:focus-visible,
   .raised:active:not(:disabled),
   .fab:active:not(:disabled),
   .button-submit:active:not(:disabled),
-  .cardOverlayContainer > .cardOverlayFab-primary:active,
-  .emby-select-focusscale:focus {
+  .cardOverlayContainer > .cardOverlayFab-primary:active {
     transform: none !important;
   }
 
@@ -188,7 +217,6 @@ a[is=emby-linkbutton]:focus-visible,
     border: 1px solid ButtonText !important;
   }
 
-  :focus-visible,
   .card:focus > .cardBox,
   .emby-button.show-focus:focus,
   .paper-icon-button-light.show-focus:focus,
@@ -197,9 +225,19 @@ a[is=emby-linkbutton]:focus-visible,
     outline: 2px solid Highlight !important;
   }
 
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+
   .navMenuOption-selected::before,
   .emby-tab-button-active::after,
-  .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
+  .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before,
+  .MuiTabs-indicator,
+  .tvguide .programCell-active .guideProgramName::before {
+    background-color: Highlight !important;
+  }
+
+  .listItem:has(> .playlistIndexIndicatorImage)::before {
     background-color: Highlight !important;
   }
 

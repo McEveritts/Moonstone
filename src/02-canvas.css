@@ -77,8 +77,10 @@ textarea {
   background-clip: padding-box;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ms-fg-faint) !important;
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ms-fg-faint) !important;
+  }
 }
 
 ::-webkit-scrollbar-corner {

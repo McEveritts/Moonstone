@@ -37,7 +37,21 @@ on_exit() {
 }
 trap on_exit EXIT
 die() { echo "start-server: $*" >&2; exit 1; }
-alive() { [[ -f "$1" ]] && kill -0 "$(cat "$1")" 2>/dev/null; }
+# A pid file counts only while its pid still runs the expected command, so a
+# stale file whose pid now belongs to something else isn't taken for the server.
+command_of() { # pid
+  if [[ -r "/proc/$1/cmdline" ]]; then
+    tr '\0' ' ' <"/proc/$1/cmdline"
+  else
+    ps -o command= -p "$1" 2>/dev/null || true
+  fi
+}
+alive() { # pidfile expected-substring
+  local pid
+  [[ -f "$1" ]] || return 1
+  pid="$(cat "$1")"
+  [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && [[ "$(command_of "$pid")" == *"$2"* ]]
+}
 listening() { ss -ltn "( sport = :$1 )" | grep -q LISTEN; }
 # A TCP port number from 1 to the given maximum, written without leading zeros.
 valid_port() { [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && (( $1 <= $2 )); }
@@ -91,7 +105,7 @@ cat > "$DIR/config/network.xml" <<XML
 XML
 
 # --- static Live TV server
-if alive "$DIR/run/static-server.pid"; then
+if alive "$DIR/run/static-server.pid" static-server.js; then
   echo "static server already running (pid $(cat "$DIR/run/static-server.pid"))"
 else
   if listening "$STATIC_PORT"; then die "port $STATIC_PORT is already in use by another process"; fi
@@ -100,7 +114,7 @@ else
   STARTED=1
   for _ in $(seq 1 20); do
     if curl -fsS -m 1 "http://127.0.0.1:$STATIC_PORT/healthz" >/dev/null 2>&1; then break; fi
-    alive "$DIR/run/static-server.pid" || die "static server exited during startup; see $DIR/log/static-server.log"
+    alive "$DIR/run/static-server.pid" static-server.js || die "static server exited during startup; see $DIR/log/static-server.log"
     sleep 0.25
   done
   curl -fsS -m 2 "http://127.0.0.1:$STATIC_PORT/healthz" >/dev/null || die "static server did not answer on 127.0.0.1:$STATIC_PORT"
@@ -108,7 +122,7 @@ else
 fi
 
 # --- Jellyfin
-if alive "$DIR/run/jellyfin.pid"; then
+if alive "$DIR/run/jellyfin.pid" "$DIR/data"; then
   echo "jellyfin already running (pid $(cat "$DIR/run/jellyfin.pid"))"
 else
   if listening "$PORT"; then die "port $PORT is already in use by another process"; fi

@@ -8,6 +8,7 @@
  *   GET /livetv/logos/<id>.png   channel logos      (media/livetv/logos)
  *   GET /livetv/art/<slug>.jpg   programme images   (media/livetv/art)
  *   GET /livetv/stream/<id>.ts   endless MPEG-TS: ffmpeg -re -stream_loop -1 over a 20 s clip
+ *                                (at most 4 at once; more get 503)
  *   GET /healthz
  *
  * Binds 127.0.0.1 only (MOONSTONE_STATIC_PORT, default 18097).
@@ -23,6 +24,9 @@ const { CHANNELS } = require('./lib/catalog');
 const LIVETV = path.join(C.paths.media, 'livetv');
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.xml': 'application/xml', '.m3u': 'audio/x-mpegurl' };
 const children = new Set();
+// Each stream is a live ffmpeg; a tuner rarely needs more than a few at once,
+// so further requests are turned away instead of starting more processes.
+const MAX_STREAMS = 4;
 
 function sendFile(res, file) {
   fs.stat(file, (err, st) => {
@@ -35,6 +39,10 @@ function sendFile(res, file) {
 function stream(req, res, id) {
   const clip = path.join(LIVETV, 'streams', `${id}.ts`);
   if (!CHANNELS.some((c) => c.id === id) || !fs.existsSync(clip)) { res.writeHead(404).end('no such channel'); return; }
+  if (req.method !== 'HEAD' && children.size >= MAX_STREAMS) {
+    res.writeHead(503, { 'Retry-After': '5' }).end('too many streams');
+    return;
+  }
   res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Cache-Control': 'no-store' });
   // A HEAD request only probes the stream; don't start an endless ffmpeg for it.
   if (req.method === 'HEAD') { res.end(); return; }

@@ -171,9 +171,14 @@
 
 /* Delete keeps its tone, like its icon, when hovered or focused (6:1 on
    either fill). */
-.actionSheetMenuItem[data-id="delete"]:hover,
 .actionSheetMenuItem[data-id="delete"]:focus {
   color: var(--ms-bad) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actionSheetMenuItem[data-id="delete"]:hover {
+    color: var(--ms-bad) !important;
+  }
 }
 
 .actionsheetMenuItemIcon {
@@ -242,7 +247,9 @@
 
 /* The library toolbar's filter, sort and view panels float 6px below their
    button, as McHub's dropdowns do, instead of touching it. (Menus keep
-   Jellyfin's placement.) */
+   Jellyfin's placement.) This assumes the panel opens below its button, as
+   Jellyfin anchors every such panel; one MUI flipped above its button would
+   sit 6px lower, over the button's edge. */
 .MuiPopover-paper:not(.MuiMenu-paper) {
   margin-top: 6px;
 }
@@ -302,10 +309,16 @@
   }
 }
 
-.MuiMenuItem-root.Mui-selected,
-.MuiMenuItem-root.Mui-selected:hover {
+.MuiMenuItem-root.Mui-selected {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiMenuItem-root.Mui-selected:hover {
+    background-color: var(--ms-accent-soft) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .MuiMenuItem-root.Mui-focusVisible,
@@ -517,8 +530,10 @@
   color: var(--ms-fg-primary) !important;
 }
 
-.MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):hover {
-  background-color: var(--ms-surface-3) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):hover {
+    background-color: var(--ms-surface-3) !important;
+  }
 }
 
 .MuiButton-contained,
@@ -527,9 +542,11 @@
   color: var(--ms-fg-on-accent) !important;
 }
 
-.MuiButton-contained:hover,
-.MuiButton-containedPrimary:hover {
-  background-color: var(--ms-accent-strong-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-contained:hover,
+  .MuiButton-containedPrimary:hover {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 .MuiButton-containedInherit,
@@ -538,9 +555,11 @@
   color: var(--ms-fg-primary) !important;
 }
 
-.MuiButton-containedInherit:hover,
-.MuiButton-containedSecondary:hover {
-  background-color: var(--ms-surface-3) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-containedInherit:hover,
+  .MuiButton-containedSecondary:hover {
+    background-color: var(--ms-surface-3) !important;
+  }
 }
 
 /* Status variants keep their tone, also on hover (the generic contained hover
@@ -550,8 +569,10 @@
   color: var(--ms-bad-fg) !important;
 }
 
-.MuiButton-containedError:hover {
-  background-color: var(--ms-bad-tint-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-containedError:hover {
+    background-color: var(--ms-bad-tint-hover) !important;
+  }
 }
 
 .MuiButton-containedSuccess {
@@ -569,16 +590,18 @@
   color: var(--ms-accent-fg) !important;
 }
 
-.MuiButton-containedSuccess:hover {
-  background-color: var(--ms-ok-tint-hover) !important;
-}
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-containedSuccess:hover {
+    background-color: var(--ms-ok-tint-hover) !important;
+  }
 
-.MuiButton-containedWarning:hover {
-  background-color: var(--ms-warn-tint-hover) !important;
-}
+  .MuiButton-containedWarning:hover {
+    background-color: var(--ms-warn-tint-hover) !important;
+  }
 
-.MuiButton-containedInfo:hover {
-  background-color: var(--ms-accent-soft-hover) !important;
+  .MuiButton-containedInfo:hover {
+    background-color: var(--ms-accent-soft-hover) !important;
+  }
 }
 
 .MuiButton-outlined {
@@ -586,20 +609,24 @@
   color: var(--ms-fg-primary) !important;
 }
 
-.MuiButton-outlined:hover {
-  background-color: var(--ms-surface-2) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-outlined:hover {
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 .MuiButton-textPrimary {
   color: var(--ms-accent) !important;
 }
 
-.MuiButton-textPrimary:hover {
-  background-color: var(--ms-accent-soft) !important;
-}
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-textPrimary:hover {
+    background-color: var(--ms-accent-soft) !important;
+  }
 
-.MuiButton-textInherit:hover {
-  background-color: var(--ms-surface-2) !important;
+  .MuiButton-textInherit:hover {
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 .MuiButton-root.Mui-disabled {
@@ -610,13 +637,21 @@
   border-radius: var(--ms-radius-sm) !important;
 }
 
-.MuiIconButton-root:hover {
-  background-color: var(--ms-surface-2) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiIconButton-root:hover {
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 /* Menu rows draw their ring inside the row (see above), so it doesn't spill
    over the rows next to them. */
-.MuiButtonBase-root.Mui-focusVisible:not(.MuiMenuItem-root),
+.MuiButtonBase-root.Mui-focusVisible:not(.MuiMenuItem-root) {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+}
+
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the remote-focus ring with it. */
 .MuiButton-root:focus-visible,
 .MuiIconButton-root:focus-visible {
   outline: 2px solid var(--ms-focus) !important;
@@ -740,10 +775,12 @@
   opacity: 1;
 }
 
-.emby-input:hover:not(:disabled),
-.emby-textarea:hover:not(:disabled),
-.emby-select-withcolor:hover:not(:disabled) {
-  border-color: var(--ms-fg-faint) !important;
+@media (hover: hover) and (pointer: fine) {
+  .emby-input:hover:not(:disabled),
+  .emby-textarea:hover:not(:disabled),
+  .emby-select-withcolor:hover:not(:disabled) {
+    border-color: var(--ms-fg-faint) !important;
+  }
 }
 
 .emby-input:focus,
@@ -758,6 +795,13 @@
 .emby-select-tv-withcolor:focus {
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
+}
+
+/* Jellyfin grows a focused select by 4% in the TV layout, past the fields
+   above and below it. The ring marks focus instead, as on every other
+   control. */
+.emby-select-focusscale:focus {
+  transform: none !important;
 }
 
 .emby-input:disabled,
@@ -849,8 +893,10 @@
   display: none !important;
 }
 
-.MuiFilledInput-root:hover {
-  border-color: var(--ms-fg-faint);
+@media (hover: hover) and (pointer: fine) {
+  .MuiFilledInput-root:hover {
+    border-color: var(--ms-fg-faint);
+  }
 }
 
 .MuiFilledInput-root.Mui-focused {
@@ -865,8 +911,10 @@
   border-radius: var(--ms-radius-sm) !important;
 }
 
-.MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
-  border-color: var(--ms-fg-faint) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+    border-color: var(--ms-fg-faint) !important;
+  }
 }
 
 .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
@@ -914,6 +962,19 @@
 
 .MuiSelect-icon {
   color: var(--ms-fg-muted) !important;
+}
+
+/* MUI selects (the React settings pages) draw a filled triangle. Stroking
+   its two sloped sides, and leaving out the top, turns it into the chevron
+   of Jellyfin's own selects, in the icon's colour (also in forced colours).
+   The sides are 7.07 units long and the top 10, so the dash pattern covers
+   the sides and stops just short of the corners at either end of the top. */
+.MuiSelect-icon[data-testid="ArrowDropDownIcon"] {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-dasharray: 14.1 10.042;
+  stroke-dashoffset: -0.02;
 }
 
 /* --------------------------------------------------------------------------
@@ -969,11 +1030,13 @@
 
 /* Radio rows in dialogs (sort and filter menus in the TV and classic
    layouts): remote and keyboard focus highlights the whole row, not only the
-   radio dot. The rows reach 8px past the text so the fill has room. Two
-   rules, so a browser without :has() still gets the TV one. */
+   radio dot. The rows reach 8px past the text and 4px above and below it so
+   the fill and ring have room; the margins give those 4px back, so the rows
+   keep Jellyfin's spacing. Two rules, so a browser without :has() still gets
+   the TV one. */
 .dialog .radio-label-block {
-  margin-inline: -8px;
-  padding: 2px 8px;
+  margin: calc(0.5em - 4px) -8px;
+  padding: 4px 8px;
   border-radius: var(--ms-radius-sm);
 }
 
@@ -985,6 +1048,15 @@
 .dialog .radio-label-block:has(> .mdl-radio__button:focus-visible) {
   background-color: var(--ms-accent-soft);
   outline: 2px solid var(--ms-focus);
+}
+
+/* 3px in the TV layout, as on its buttons and rows. */
+.layout-tv .dialog .radio-label-block.show-focus:focus-within {
+  outline-width: 3px;
+}
+
+.layout-tv .dialog .radio-label-block:has(> .mdl-radio__button:focus-visible) {
+  outline-width: 3px;
 }
 
 .mdl-switch__track {

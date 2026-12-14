@@ -82,6 +82,16 @@
   color: var(--ms-fg-primary) !important;
 }
 
+/* Phones: the column shows only the logo, so it takes 18% of the screen
+   instead of Jellyfin's 24%, and the programmes get the rest. Jellyfin's
+   own widths take over from 31.25em, where its rules start. */
+@media not all and (min-width: 31.25em) {
+  .tvguide .channelsContainer,
+  .tvguide .guide-channelTimeslotHeader {
+    width: 18vw;
+  }
+}
+
 .guideChannelNumber {
   color: var(--ms-fg-muted);
   font-variant-numeric: tabular-nums;
@@ -120,24 +130,26 @@
 }
 
 /* Airing now: accent-soft fill, an indigo hairline just inside the tile and
-   McHub's straight 3px indigo rule at its start. The rule is drawn inside the
-   tile, so it runs exactly the tile's height and stops at its corners, which
-   are square at the start to meet it. */
+   McHub's 3px indigo rule at its start, drawn inside the tile and clipped by
+   its corners. */
 .tvguide .programCell-active {
   background-color: var(--ms-guide-airing) !important;
-  border-start-start-radius: 0 !important;
-  border-end-start-radius: 0 !important;
   outline: 1px solid rgb(var(--ms-accent-rgb) / 0.35) !important;
   outline-offset: -3px;
   color: var(--ms-fg-primary) !important;
 }
 
-/* The rule is drawn on the programme's name block, which fills the tile.
-   When a programme began before the guide's visible start, Jellyfin slides
-   that block to the visible edge and shows a "<", so the rule moves with it
-   and still marks the tile where it begins on screen. */
+/* When a programme began before the guide's visible start, Jellyfin slides
+   the programme's name block by the share of the tile that is out of view,
+   measured as a share of the block's own width, and shows a "<". The block
+   reaches under the tile's 2px gutters, so its width is the tile's and the
+   slide brings it exactly to the visible edge. The rule moves with the
+   block, behind a 2px canvas strip like the gutter of a tile that starts on
+   screen, so every airing row's rule starts 2px from the edge. */
 .tvguide .programCell .guideProgramName {
   align-self: stretch;
+  margin-inline: -2px;
+  padding-inline: calc(0.7em + 2px);
 }
 
 .tvguide .programCell-active .guideProgramName::before {
@@ -146,16 +158,20 @@
   top: 0;
   bottom: 0;
   inset-inline-start: 0;
+  box-sizing: content-box;
   width: 3px;
+  border-inline-start: 2px solid var(--ms-canvas);
   background-color: var(--ms-accent);
+  background-clip: padding-box;
   pointer-events: none;
 }
 
 /* Jellyfin slides the name block without narrowing it, so a long title ran
    past the tile's end and was cut mid-letter. Where the browser can tie an
    animation to scrolling, the block's end padding grows by the part of the
-   tile scrolled out of view, so the title ends in an ellipsis inside the
-   tile. Elsewhere the title is clipped as in stock Jellyfin. */
+   tile scrolled out of view (the tile's width is 100% of the block's
+   containing box plus the two 2px gutters), so the title ends in an ellipsis
+   inside the tile. Elsewhere the title is clipped as in stock Jellyfin. */
 @supports (animation-timeline: view()) {
   html:not([dir=rtl]) .tvguide .programCell {
     view-timeline: --ms-guide-cell inline;
@@ -170,11 +186,11 @@
 
 @keyframes ms-guide-name-inset {
   from {
-    padding-inline-end: 0.7em;
+    padding-inline-end: calc(0.7em + 2px);
   }
 
   to {
-    padding-inline-end: calc(100% + 0.7em);
+    padding-inline-end: calc(100% + 0.7em + 6px);
   }
 }
 
@@ -237,15 +253,13 @@
 .tvguide .programCell:focus::after {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   border: 2px solid var(--ms-canvas);
   border-radius: var(--ms-radius-sm);
   pointer-events: none;
-}
-
-.tvguide .programCell-active:focus::after {
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
 }
 
 .tvguide .programCell-active:focus .guideProgramName::before {

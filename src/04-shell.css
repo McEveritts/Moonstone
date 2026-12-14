@@ -134,12 +134,15 @@
   transition: color var(--ms-duration) var(--ms-ease), box-shadow var(--ms-duration) var(--ms-ease);
 }
 
-.emby-tab-button:hover {
-  color: var(--ms-fg-primary) !important;
+/* Hover colours and fills follow a mouse only, here and throughout: on a
+   touch screen, the control you tapped would keep them after the tap. */
+@media (hover: hover) and (pointer: fine) {
+  .emby-tab-button:hover {
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
-.emby-tab-button-active,
-.emby-tab-button-active:hover {
+.emby-tab-button-active {
   color: var(--ms-fg-primary) !important;
   font-weight: 600 !important;
 }
@@ -254,16 +257,24 @@
   padding: 0 26px !important;
 }
 
-.navMenuOption:hover {
-  background-color: var(--ms-row-hover) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .navMenuOption:hover {
+    background-color: var(--ms-row-hover) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
-.navMenuOption-selected,
-.navMenuOption-selected:hover {
+.navMenuOption-selected {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
   font-weight: 600 !important;
+}
+
+/* The hover fill doesn't replace the selected row's. */
+@media (hover: hover) and (pointer: fine) {
+  .navMenuOption-selected:hover {
+    background-color: var(--ms-accent-soft) !important;
+  }
 }
 
 .navMenuOption-selected::before {
@@ -279,8 +290,16 @@
   background-color: var(--ms-accent);
 }
 
-.navMenuOption:focus-visible,
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the remote-focus ring with it. */
 .navMenuOption.show-focus:focus {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px;
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.navMenuOption:focus-visible {
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: -2px;
   background-color: var(--ms-accent-soft) !important;
@@ -299,16 +318,12 @@
   font-size: inherit;
 }
 
-/* McHub colour-codes each destination's icon on hover and when active. */
-.navMenuOption:hover .navMenuOptionIcon,
+/* McHub colour-codes each destination's icon when it is selected, and on
+   hover. */
 .navMenuOption-selected .navMenuOptionIcon {
   color: var(--ms-accent);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.movie,
-.navMenuOption:hover .navMenuOptionIcon.tv,
-.navMenuOption:hover .navMenuOptionIcon.video_library,
-.navMenuOption:hover .navMenuOptionIcon.folder,
 .navMenuOption-selected .navMenuOptionIcon.movie,
 .navMenuOption-selected .navMenuOptionIcon.tv,
 .navMenuOption-selected .navMenuOptionIcon.video_library,
@@ -316,17 +331,11 @@
   color: var(--ms-teal);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.live_tv,
-.navMenuOption:hover .navMenuOptionIcon.dvr,
 .navMenuOption-selected .navMenuOptionIcon.live_tv,
 .navMenuOption-selected .navMenuOptionIcon.dvr {
   color: var(--ms-sky);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.music_note,
-.navMenuOption:hover .navMenuOptionIcon.library_music,
-.navMenuOption:hover .navMenuOptionIcon.photo_library,
-.navMenuOption:hover .navMenuOptionIcon.photo,
 .navMenuOption-selected .navMenuOptionIcon.music_note,
 .navMenuOption-selected .navMenuOptionIcon.library_music,
 .navMenuOption-selected .navMenuOptionIcon.photo_library,
@@ -334,24 +343,55 @@
   color: var(--ms-ok);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.dashboard,
-.navMenuOption:hover .navMenuOptionIcon.mode_edit,
 .navMenuOption-selected .navMenuOptionIcon.dashboard,
 .navMenuOption-selected .navMenuOptionIcon.mode_edit {
   color: var(--ms-warn);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.settings,
-.navMenuOption:hover .navMenuOptionIcon.book,
-.navMenuOption:hover .navMenuOptionIcon.library_books,
 .navMenuOption-selected .navMenuOptionIcon.settings,
 .navMenuOption-selected .navMenuOptionIcon.book,
 .navMenuOption-selected .navMenuOptionIcon.library_books {
   color: var(--ms-violet);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.exit_to_app {
-  color: var(--ms-bad);
+@media (hover: hover) and (pointer: fine) {
+  .navMenuOption:hover .navMenuOptionIcon {
+    color: var(--ms-accent);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.movie,
+  .navMenuOption:hover .navMenuOptionIcon.tv,
+  .navMenuOption:hover .navMenuOptionIcon.video_library,
+  .navMenuOption:hover .navMenuOptionIcon.folder {
+    color: var(--ms-teal);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.live_tv,
+  .navMenuOption:hover .navMenuOptionIcon.dvr {
+    color: var(--ms-sky);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.music_note,
+  .navMenuOption:hover .navMenuOptionIcon.library_music,
+  .navMenuOption:hover .navMenuOptionIcon.photo_library,
+  .navMenuOption:hover .navMenuOptionIcon.photo {
+    color: var(--ms-ok);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.dashboard,
+  .navMenuOption:hover .navMenuOptionIcon.mode_edit {
+    color: var(--ms-warn);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.settings,
+  .navMenuOption:hover .navMenuOptionIcon.book,
+  .navMenuOption:hover .navMenuOptionIcon.library_books {
+    color: var(--ms-violet);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.exit_to_app {
+    color: var(--ms-bad);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -411,10 +451,16 @@ a[data-role=button]:focus {
   color: var(--ms-fg-on-accent) !important;
 }
 
-.button-submit:hover:not(:disabled),
 .button-submit:focus {
   background-color: var(--ms-accent-strong-hover) !important;
   color: var(--ms-fg-on-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-submit:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+    color: var(--ms-fg-on-accent) !important;
+  }
 }
 
 .button-delete,
@@ -423,10 +469,16 @@ a[data-role=button]:focus {
   color: var(--ms-bad-fg) !important;
 }
 
-.button-delete:hover:not(:disabled),
 .button-delete:focus {
   background-color: var(--ms-bad-tint-hover) !important;
   color: var(--ms-bad-fg) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-delete:hover:not(:disabled) {
+    background-color: var(--ms-bad-tint-hover) !important;
+    color: var(--ms-bad-fg) !important;
+  }
 }
 
 .button-flat {
@@ -434,9 +486,11 @@ a[data-role=button]:focus {
   color: var(--ms-fg-secondary) !important;
 }
 
-.button-flat:hover:not(:disabled) {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .button-flat:hover:not(:disabled) {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .emby-button:disabled,
@@ -500,6 +554,58 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   color: var(--ms-ok) !important;
 }
 
+/* The states differ in more than hue, for anyone who can't tell the tones
+   apart. A heart is drawn empty until it is a favourite: classic buttons take
+   the empty heart from the icon font, React ones stroke the filled heart's
+   outline. */
+[is="emby-ratingbutton"] .material-icons.favorite:not(.ratingbutton-icon-withrating)::before {
+  content: "\e87e";
+}
+
+button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.MuiSvgIcon-colorError) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+/* In a row, a played check and a favourite heart also sit on a fill of their
+   tone, as on the item page. Classic buttons carry the state as a class;
+   React ones only on the icon, so their rules use :has() and stand apart. */
+.listItemButton.playstatebutton-played {
+  background-color: var(--ms-ok-tint) !important;
+}
+
+.listItemButton.ratingbutton-withrating {
+  background-color: var(--ms-bad-tint) !important;
+}
+
+.listItemButton:has(> .MuiSvgIcon-colorError[data-testid="CheckIcon"]) {
+  background-color: var(--ms-ok-tint) !important;
+}
+
+.listItemButton:has(> .MuiSvgIcon-colorError[data-testid="FavoriteIcon"]) {
+  background-color: var(--ms-bad-tint) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .listItemButton.playstatebutton-played:hover:not(:disabled) {
+    background-color: var(--ms-ok-tint-hover) !important;
+  }
+
+  .listItemButton.ratingbutton-withrating:hover:not(:disabled) {
+    background-color: var(--ms-bad-tint-hover) !important;
+  }
+
+  .listItemButton:has(> .MuiSvgIcon-colorError[data-testid="CheckIcon"]):hover {
+    background-color: var(--ms-ok-tint-hover) !important;
+  }
+
+  .listItemButton:has(> .MuiSvgIcon-colorError[data-testid="FavoriteIcon"]):hover {
+    background-color: var(--ms-bad-tint-hover) !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    5. Library toolbars, paging and the alpha picker
    -------------------------------------------------------------------------- */
@@ -553,9 +659,11 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   background-color: transparent !important;
 }
 
-.alphaPickerButton:hover {
-  color: var(--ms-fg-primary) !important;
-  background-color: var(--ms-surface-2) !important;
+@media (hover: hover) and (pointer: fine) {
+  .alphaPickerButton:hover {
+    color: var(--ms-fg-primary) !important;
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 .alphaPickerButton-selected {
@@ -606,6 +714,21 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   }
 }
 
+/* Phones with a touch screen: each letter is a 24px-wide target and as tall
+   as the screen allows, up to 24px, while the rail ends at least 90px above
+   the bottom of the screen, where the now playing bar shows. The grid makes
+   4px more room for the wider rail. */
+@media (max-width: 599.98px) and (pointer: coarse) {
+  .alphaPicker-fixed-right .MuiToggleButton-root {
+    min-width: 24px;
+    min-height: clamp(20px, calc((100dvh - 230px) / 27), 24px);
+  }
+
+  .padded-bottom-page:has(> .alphaPicker-fixed-right) > .itemsContainer.padded-right {
+    padding-inline-end: 26px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    6. Multi-select
    -------------------------------------------------------------------------- */
@@ -619,10 +742,16 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   color: var(--ms-fg-secondary) !important;
 }
 
-.selectionCommandsPanel .paper-icon-button-light:not(:disabled):hover,
 .selectionCommandsPanel .paper-icon-button-light:not(:disabled):focus {
   background-color: var(--ms-surface-3) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .selectionCommandsPanel .paper-icon-button-light:not(:disabled):hover {
+    background-color: var(--ms-surface-3) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .itemSelectionCount {

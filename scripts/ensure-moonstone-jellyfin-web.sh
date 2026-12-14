@@ -5,6 +5,10 @@ set -euo pipefail
 # their owner only, whatever umask it was started with.
 umask 022
 
+# It also runs perl, python3 or node as root: none of them may load code named
+# by the caller's environment (python3 also runs isolated, with -I).
+unset PERL5OPT PERL5LIB PERLLIB PERL5DB NODE_OPTIONS NODE_PATH PYTHONSTARTUP PYTHONPATH PYTHONHOME PYTHONINSPECT
+
 SCRIPT_TAG='<script defer="defer" src="moonstone-xbox-nav.js"></script>'
 
 usage() {
@@ -29,12 +33,14 @@ Environment overrides:
                        then moonstone-xbox-nav.js next to this helper)
 
 Every file and folder the helper reads from or writes to must belong to root
-or to the user running it, and must not be writable by anyone else. The
-source, index.html and an installed moonstone-xbox-nav.js must be regular
-files, not symbolic links, and the web and backup folders must not be
-symbolic links either. Otherwise the helper exits with status 1 and changes
-nothing. (--remove deletes moonstone-xbox-nav.js whatever it is; a link is
-removed, never followed.)
+or to the user running it, and must not be writable by anyone else; so must
+every folder on the way to them, following each symbolic link as the system
+does, and every link on the way must belong to root or that user. The source,
+index.html and an installed moonstone-xbox-nav.js must be regular files, not
+symbolic links, and the web and backup folders must not be symbolic links
+either. Otherwise the helper exits with status 1 and changes nothing.
+(--remove deletes moonstone-xbox-nav.js whatever it is; a link is removed,
+never followed.)
 EOF
 }
 
@@ -141,12 +147,77 @@ check_owner_mode() {
     fi
 }
 
-# Checks a folder and every folder above it, through its physical path, and
-# prints that physical path. Everything after this uses the physical path, so
-# a link further up the path can't be swapped later. Trailing slashes are
-# dropped first: "[ -L link/ ]" follows the link and would let it through.
+# A path that goes through a symbolic link names folders it doesn't end up in,
+# and whoever can change one of those, or a link, chooses where it leads. So
+# this follows the path one name at a time, as the system does, link by link
+# (a link's target may hold more links): every folder it passes through must
+# pass the same check as the folders it ends up in, and every link it follows
+# must belong to root or to the user running the helper. It prints the
+# physical folder it reaches.
+check_path_walk() {
+    local rest="$1" cur="" part next target info owner links=0
+    case "$rest" in
+        /*) ;;
+        *) refuse "$1 is not an absolute path" ;;
+    esac
+    check_owner_mode / ancestor
+    while :; do
+        while [ "${rest#/}" != "$rest" ]; do
+            rest="${rest#/}"
+        done
+        if [ -z "$rest" ]; then
+            break
+        fi
+        part="${rest%%/*}"
+        if [ "$part" = "$rest" ]; then
+            rest=""
+        else
+            rest="${rest#*/}"
+        fi
+        case "$part" in
+            .) continue ;;
+            ..) cur="${cur%/*}"; continue ;;
+        esac
+        next="$cur/$part"
+        if [ -L "$next" ]; then
+            links=$((links + 1))
+            if [ "$links" -gt 40 ]; then
+                refuse "$1 goes through too many symbolic links"
+            fi
+            info="$(owner_and_mode "$next")" || info=""
+            owner="${info%% *}"
+            case "$owner" in
+                ''|*[!0-9]*) refuse "cannot read the owner of $next" ;;
+            esac
+            if [ "$owner" -ne 0 ] && [ "$owner" -ne "$RUN_UID" ]; then
+                refuse "$next is a symbolic link that belongs to uid $owner, not to root or uid $RUN_UID"
+            fi
+            target="$(readlink -- "$next")" || refuse "cannot read the symbolic link $next"
+            if [ -z "$target" ]; then
+                refuse "cannot read the symbolic link $next"
+            fi
+            case "$target" in
+                /*) cur="" ;;
+            esac
+            rest="$target${rest:+/$rest}"
+            continue
+        fi
+        if [ ! -d "$next" ]; then
+            refuse "$next is not a folder"
+        fi
+        check_owner_mode "$next" ancestor
+        cur="$next"
+    done
+    printf '%s\n' "${cur:-/}"
+}
+
+# Checks a folder, every folder and link on the way to it, and every folder
+# above its physical path, and prints that physical path. Everything after
+# this uses the physical path, so a link on the way can't be swapped later.
+# Trailing slashes are dropped first: "[ -L link/ ]" follows the link and
+# would let it through.
 trusted_dir() {
-    local dir physical walk
+    local dir physical walked walk
     dir="$(strip_slashes "$1")"
     if [ -z "$dir" ]; then
         refuse "an empty folder name"
@@ -154,7 +225,11 @@ trusted_dir() {
     if [ -L "$dir" ]; then
         refuse "$dir is a symbolic link"
     fi
+    walked="$(check_path_walk "$dir")" || exit 1
     physical="$(CDPATH='' cd -P -- "$dir" 2>/dev/null && pwd -P)" || refuse "cannot open $dir"
+    if [ "$walked" != "$physical" ]; then
+        refuse "$dir changed while it was being checked"
+    fi
     check_owner_mode "$physical" folder
     walk="$physical"
     while [ "$walk" != "/" ]; do
@@ -261,7 +336,7 @@ inject_script_tag() {
             open my $oh, ">:raw", $out or die "open $out: $!\n";
             print {$oh} $data or die "write $out: $!\n";
             close $oh or die "close $out: $!\n";
-        ' "$in_file" "$out_file" "$SCRIPT_TAG"
+        ' -- "$in_file" "$out_file" "$SCRIPT_TAG"
     elif command -v python3 >/dev/null 2>&1; then
         python3 -I - "$in_file" "$out_file" "$SCRIPT_TAG" <<'PYEOF'
 import pathlib, sys
@@ -312,7 +387,7 @@ strip_script_tag() {
             open my $oh, ">:raw", $out or die "open $out: $!\n";
             print {$oh} $data or die "write $out: $!\n";
             close $oh or die "close $out: $!\n";
-        ' "$in_file" "$out_file"
+        ' -- "$in_file" "$out_file"
     elif command -v python3 >/dev/null 2>&1; then
         python3 -I - "$in_file" "$out_file" <<'PYEOF'
 import pathlib, re, sys

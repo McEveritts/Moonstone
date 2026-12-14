@@ -696,6 +696,76 @@ test('6. Back/B waits for an animated MUI close, Escape reaches inner controls f
   }
 });
 
+test('6b. A menu or drawer MUI keeps mounted while closed is entered when it opens and gives focus back to whichever control opened it', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  try {
+    // Jellyfin's header menus and its drawer stay mounted while closed: MUI
+    // hides them with .MuiModal-hidden, and only adds aria-hidden once one
+    // has been open. Focus sits on another control when the page loads.
+    await page.setContent(buildPageHtml({
+      layoutClass: 'layout-tv',
+      bodyHtml: `
+        <style>.MuiModal-hidden { visibility: hidden; }</style>
+        <button id="other" type="button">Search</button>
+        <button id="user" type="button">User</button>
+        <button id="second" type="button">Account</button>
+        <button id="hamburger" type="button">Menu</button>
+        <div id="user-menu" class="MuiPopover-root MuiMenu-root MuiModal-root MuiModal-hidden" role="presentation">
+          <div class="MuiBackdrop-root"></div>
+          <div class="MuiPopover-paper MuiMenu-paper" tabindex="-1">
+            <ul role="menu"><li id="m-1" class="MuiMenuItem-root" role="menuitem" tabindex="-1">Profile</li><li id="m-2" class="MuiMenuItem-root" role="menuitem" tabindex="-1">Sign out</li></ul>
+          </div>
+        </div>
+        <div id="drawer" class="MuiDrawer-root MuiDrawer-modal MuiModal-root MuiModal-hidden" role="presentation">
+          <div class="MuiBackdrop-root"></div>
+          <div class="MuiDrawer-paper" style="position: fixed; top: 0; left: 0; width: 240px; height: 100%;"><button id="d-1" type="button">Home</button></div>
+        </div>`
+    }));
+    await page.evaluate(() => {
+      document.getElementById('other').focus();
+      // MUI closes on Escape and stops the event; the overlay stays mounted.
+      for (const id of ['user-menu', 'drawer']) {
+        const overlay = document.getElementById(id);
+        overlay.addEventListener('keydown', e => {
+          if (e.key !== 'Escape') return;
+          e.stopPropagation();
+          overlay.classList.add('MuiModal-hidden');
+          overlay.setAttribute('aria-hidden', 'true');
+        });
+      }
+      window.__open = (triggerId, overlayId) => {
+        document.getElementById(triggerId).focus();
+        const overlay = document.getElementById(overlayId);
+        overlay.classList.remove('MuiModal-hidden');
+        overlay.removeAttribute('aria-hidden');
+      };
+      window.__back = () => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'GamepadB', keyCode: 196, bubbles: true, cancelable: true }));
+    });
+    await page.addScriptTag({ content: xboxNavScript });
+    await page.waitForTimeout(50);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'other', 'a closed menu takes no focus at load');
+
+    for (const trigger of ['user', 'second', 'user']) {
+      await page.evaluate((id) => window.__open(id, 'user-menu'), trigger);
+      await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'm-1', null, { timeout: 2000 })
+        .catch(async () => assert.fail(`opened from #${trigger}: focus stayed on #${await page.evaluate(() => document.activeElement.id)}`));
+      await page.evaluate(() => window.__back());
+      await page.waitForFunction((id) => document.activeElement && document.activeElement.id === id, trigger, { timeout: 2000 })
+        .catch(async () => assert.fail(`opened from #${trigger}: Back gave focus to #${await page.evaluate(() => document.activeElement.id)}`));
+      assert.equal(await page.evaluate(() => document.getElementById('user-menu').classList.contains('MuiModal-hidden')), true, 'the menu closed');
+    }
+
+    await page.evaluate(() => window.__open('hamburger', 'drawer'));
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.evaluate(() => document.getElementById('d-1').focus());
+    await page.evaluate(() => window.__back());
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'hamburger', null, { timeout: 2000 })
+      .catch(async () => assert.fail(`drawer: Back gave focus to #${await page.evaluate(() => document.activeElement.id)}`));
+  } finally {
+    await page.close();
+  }
+});
+
 const helperTag = '<script defer="defer" src="moonstone-xbox-nav.js"></script>';
 const helperHtml = '<!doctype html><html><head><title>Jellyfin</title></head><body dir="ltr"><div id="reactRoot"><div class="splashLogo"></div></div></body></html>';
 
@@ -983,6 +1053,33 @@ test('8. ensure-moonstone-jellyfin-web.sh refuses sources and folders that anyon
       fs.rmSync(path.join(webDir, 'index.html'));
       makeDir(path.join(webDir, 'index.html'));
     });
+    // A link further up the path leads somewhere trusted, but it sits in a
+    // folder others can write to, so they could have pointed it anywhere.
+    expectRefusal('source reached through a link in a folder others can write to', ({ caseDir, env }) => {
+      const openDir = makeDir(path.join(caseDir, 'open-links'), 0o777);
+      fs.symlinkSync(tmpRoot, path.join(openDir, 'link'));
+      env.MOONSTONE_XBOX_JS = path.join(openDir, 'link', 'src', 'secret.txt');
+    }, [[]]);
+    expectRefusal('web folder reached through a link in a folder others can write to', ({ caseDir, env }) => {
+      const openDir = makeDir(path.join(caseDir, 'open-links'), 0o777);
+      fs.symlinkSync(caseDir, path.join(openDir, 'link'));
+      env.JELLYFIN_WEB_DIR = path.join(openDir, 'link', 'web');
+    });
+    // Here the link the path names is the user's own, in a folder only the
+    // user can write to, but it leads through a folder others can write to,
+    // where a second link chooses the rest of the way.
+    expectRefusal('source reached through a trusted link that leads through a folder others can write to', ({ caseDir, env }) => {
+      const openDir = makeDir(path.join(caseDir, 'open-hop'), 0o777);
+      fs.symlinkSync(tmpRoot, path.join(openDir, 'hop'));
+      fs.symlinkSync(path.join(openDir, 'hop'), path.join(caseDir, 'link'));
+      env.MOONSTONE_XBOX_JS = path.join(caseDir, 'link', 'src', 'secret.txt');
+    }, [[]]);
+    expectRefusal('web folder reached through a trusted relative link that leads through a folder others can write to', ({ caseDir, env }) => {
+      const openDir = makeDir(path.join(caseDir, 'open-hop'), 0o777);
+      fs.symlinkSync(caseDir, path.join(openDir, 'hop'));
+      fs.symlinkSync(path.join('open-hop', 'hop'), path.join(caseDir, 'link'));
+      env.JELLYFIN_WEB_DIR = path.join(caseDir, 'link', 'web');
+    });
     // An installed script that already matches the source still has to be
     // one nobody else can change.
     expectRefusal('installed script that is a symlink', ({ caseDir, webDir }) => {
@@ -1000,7 +1097,7 @@ test('8. ensure-moonstone-jellyfin-web.sh refuses sources and folders that anyon
   }
 });
 
-test('9. ensure-moonstone-jellyfin-web.sh keeps an existing backup folder as it is, takes trailing slashes on real folders, removes a linked script without following it, and creates 0755 folders whatever the umask', () => {
+test('9. ensure-moonstone-jellyfin-web.sh keeps an existing backup folder as it is, takes trailing slashes on real folders, removes a linked script without following it, creates 0755 folders whatever the umask, and follows links nobody else can change', () => {
   const tmpRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'moonstone-xbox-keep-')));
   try {
     fs.chmodSync(tmpRoot, 0o700);
@@ -1048,12 +1145,30 @@ test('9. ensure-moonstone-jellyfin-web.sh keeps an existing backup folder as it 
       assert.equal(fs.statSync(dir).mode & 0o7777, 0o755, `${dir} is created 0755`);
     }
     assert.equal(fs.readdirSync(nested).length, 1, 'one backup written');
+
+    // A link on the way is fine where nobody else can change it: here one the
+    // user owns, in a folder only the user can write to.
+    const links = makeDir(path.join(tmpRoot, 'links'));
+    fs.symlinkSync(tmpRoot, path.join(links, 'via'));
+    const via = path.join(links, 'via');
+    const throughLink = runHelper([], { ...process.env, JELLYFIN_WEB_DIR: path.join(via, 'web'),
+      JELLYFIN_BACKUP_DIR: path.join(via, 'private-backups'), MOONSTONE_XBOX_JS: path.join(via, 'src', 'moonstone-xbox-nav.js') });
+    assert.equal(throughLink.status, 0, throughLink.stderr);
+    // So is a chain of such links, a relative one among them, with a ".." on
+    // the way.
+    fs.symlinkSync('..', path.join(links, 'up'));
+    fs.symlinkSync('up', path.join(links, 'chain'));
+    const chain = path.join(links, 'chain');
+    const throughChain = runHelper([], { ...process.env, JELLYFIN_WEB_DIR: `${chain}/src/../web`,
+      JELLYFIN_BACKUP_DIR: path.join(chain, 'private-backups'), MOONSTONE_XBOX_JS: path.join(chain, 'src', 'moonstone-xbox-nav.js') });
+    assert.equal(throughChain.status, 0, throughChain.stderr);
+    assert.match(fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'), /moonstone-xbox-nav\.js/);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
 
-test('10. ensure-moonstone-jellyfin-web.sh edits index.html the same way with perl, python3 or node, without loading modules from the folder it was started in', () => {
+test('10. ensure-moonstone-jellyfin-web.sh edits index.html the same way with perl, python3 or node, without loading modules from the folder it was started in or code named by its environment', () => {
   const tmpRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'moonstone-xbox-tools-')));
   try {
     fs.chmodSync(tmpRoot, 0o700);
@@ -1065,6 +1180,10 @@ test('10. ensure-moonstone-jellyfin-web.sh edits index.html the same way with pe
     for (const mod of ['pathlib', 're', 'sys']) {
       makeFile(path.join(plantDir, `${mod}.py`), `open(${JSON.stringify(marker)}, "w").write("${mod}")\n`);
     }
+    // Code the caller's environment would have perl or node load.
+    makeFile(path.join(plantDir, 'moonstone_planted.pm'),
+      `package moonstone_planted; open(my $f, '>', ${JSON.stringify(marker)}); print $f 'perl'; close $f; 1;\n`);
+    makeFile(path.join(plantDir, 'planted.js'), `require('fs').writeFileSync(${JSON.stringify(marker)}, 'node');\n`);
     const variants = [
       { name: 'perl', exclude: [], needs: 'perl' },
       { name: 'python3', exclude: ['perl'], needs: 'python3' },
@@ -1083,7 +1202,11 @@ test('10. ensure-moonstone-jellyfin-web.sh edits index.html the same way with pe
         HOME: process.env.HOME || tmpRoot,
         JELLYFIN_WEB_DIR: webDir,
         JELLYFIN_BACKUP_DIR: path.join(tmpRoot, `backups-${variant.name}`),
-        MOONSTONE_XBOX_JS: srcJsPath
+        MOONSTONE_XBOX_JS: srcJsPath,
+        PERL5OPT: '-Mmoonstone_planted',
+        PERL5LIB: plantDir,
+        NODE_OPTIONS: `--require=${path.join(plantDir, 'planted.js')}`,
+        PYTHONPATH: plantDir
       };
       const install = runHelper([], env, { cwd: plantDir });
       assert.equal(install.status, 0, `${variant.name}: ${install.stderr}`);
@@ -1095,7 +1218,7 @@ test('10. ensure-moonstone-jellyfin-web.sh edits index.html the same way with pe
       const remove = runHelper(['--remove'], env, { cwd: plantDir });
       assert.equal(remove.status, 0, `${variant.name}: ${remove.stderr}`);
       assert.equal(fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'), html, `${variant.name} restores the bytes`);
-      assert.equal(fs.existsSync(marker), false, `${variant.name}: no module was loaded from the starting folder`);
+      assert.equal(fs.existsSync(marker), false, `${variant.name}: no planted code ran (${fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8') : ''})`);
       assert.equal(fs.existsSync(path.join(webDir, 'moonstone-xbox-nav.js')), false);
     }
     assert.ok(ran >= 2, 'at least the node path and one other editor were exercised');

@@ -4,13 +4,6 @@
   "private": true,
   "description": "Flat slate Custom CSS theme for Jellyfin Web 12.2+ and Jellyfin Media Player, in the McHub v0.2.0 design language",
   "main": "moonstone.css",
-  "files": [
-    "moonstone.css",
-    "scripts/moonstone-xbox-nav.js",
-    "scripts/ensure-moonstone-jellyfin-web.sh",
-    "assets/fonts/LICENSE-Inter.txt",
-    "LICENSE"
-  ],
   "scripts": {
     "build": "node build.js",
     "check:syntax": "node scripts/checkSyntax.js",

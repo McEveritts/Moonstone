@@ -138,7 +138,6 @@
      and the display theme's stylesheet sets them too. Source order can't be
      relied on against either, so they are !important here (see "Why the
      bridge uses !important" in docs/architecture.md). */
-  --jf-palette-mode: dark !important;
   --jf-palette-primary-main: var(--ms-accent-strong) !important;
   --jf-palette-primary-mainChannel: var(--ms-accent-strong-rgb) !important;
   --jf-palette-primary-light: var(--ms-accent) !important;
@@ -216,7 +215,6 @@
   --jf-palette-starIcon-main: #fbbf24 !important;
   --jf-shape-borderRadius: 6px !important;
   --jf-card-borderRadius: 12px !important;
-  --jf-font-family: var(--ms-font-ui) !important;
 }
 
 /* Jellyfin puts the regional Noto Sans family for the UI language first, so
@@ -247,17 +245,22 @@ html[lang|=zh-TW] {
 }
 
 /* Phones: the player islands sit 8px inside the frame, so the dock keeps its
-   buttons on one row (see 07-player-osd.css): 97px tall, 8px from the bottom. */
+   buttons on one row (see 07-player-osd.css): 97px tall, 8px from the bottom.
+   The TV layout keeps its own clearance on a narrow screen too. */
 @media (max-width: 30em) {
   :root {
     --ms-player-inset: 8px;
+  }
+
+  :root:not(.layout-tv) {
     --ms-player-dock-clearance: 105px;
   }
 }
 
-/* Touch screens: McHub's 48px coarse-pointer targets. */
+/* Touch screens: McHub's 48px coarse-pointer targets. The TV layout keeps
+   its 56px on a touch screen too. */
 @media (pointer: coarse) {
-  :root {
+  :root:not(.layout-tv) {
     --ms-touch-target: 48px;
   }
 }

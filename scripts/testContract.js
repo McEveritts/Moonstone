@@ -91,6 +91,13 @@ test('the contract gate really rejects forbidden styling', () => {
     // The radius tokens are held to the corner scale too.
     ':root { --ms-radius-lg: 20px; }',
     ':root { --ms-radius-sm: 5px !important; }',
+    // "! important" with a space is the same flag.
+    '.a { font-weight: 700 ! important; }',
+    '.a { border-radius: 10px ! important; }',
+    // The popover shadow token can't become another shadow.
+    ':root { --ms-shadow-popover: 0 0 40px #818cf8; }',
+    // A var() that is subtracted counts at its largest value.
+    ':root { --ms-gap: 2px; } .b { --ms-gap: 10px; } .a { font-size: calc(20px - var(--ms-gap)); }',
     // A string can't end a rule early or open a comment that hides the rest.
     '.a::after { content: "}"; box-shadow: 0 0 8px #000; }',
     '.a::after { content: "/*"; } .b { box-shadow: 0 0 8px #000; } /* */'
@@ -106,7 +113,11 @@ test('the contract gate really rejects forbidden styling', () => {
     '.a { font-size: var(--ms-nowhere, 13px); }',
     ':root { --ms-weight: 600; } .a { font-weight: var(--ms-weight) !important; }',
     ':root { --ms-radius-lg: 8px; --ms-radius-sm: 4px !important; }',
-    '.a::after { content: "font-size: 2px; box-shadow: 0 0 8px red"; }'
+    '.a { font-weight: 600 ! important; border-radius: 4px ! important; box-shadow: none ! important; font-size: 13px ! important; }',
+    '.a::after { content: "font-size: 2px; box-shadow: 0 0 8px red"; }',
+    ':root { --ms-shadow-popover: none; }',
+    ':root { --ms-shadow-popover: 0 24px 60px -20px rgba(0, 0, 0, 0.9) !important; }',
+    ':root { --ms-gap: 2px; } .b { --ms-gap: 4px; } .a { font-size: calc(18px - var(--ms-gap)); }'
   ];
   for (const css of good) {
     assert.doesNotThrow(() => build.validateContract(css), css);
@@ -123,7 +134,11 @@ test('the offline gate rejects every network reference but keeps inline data', (
     '.a { background: url("//cdn.example/x.png"); }',
     '.a { background-image: image-set("https://cdn.example/x.png" 1x); }',
     '.a { background-image: -webkit-image-set(url(http://cdn.example/x.png) 1x); }',
-    '@font-face { font-family: x; src: url(https://cdn.example/x.woff2); }'
+    '@font-face { font-family: x; src: url(https://cdn.example/x.woff2); }',
+    // A relative url() would load from the page that holds the Custom CSS.
+    '.a { background: url(x.png); }',
+    '.a { background: url("../assets/x.png"); }',
+    "@font-face { font-family: x; src: url('fonts/x.woff2'); }"
   ];
   for (const css of bad) {
     assert.throws(() => build.validateOffline(css), /Offline gate failed/, css);
@@ -205,6 +220,12 @@ test('the syntax gate rejects unbalanced braces, brackets, parentheses, strings 
     assert.throws(() => build.validateSyntax(css), /Syntax/, css);
   }
   assert.doesNotThrow(() => build.validateSyntax('.a[data-x="]"]:not(.b) { content: "{"; }'));
+  // The gates read flat rules, so a nested rule, which would hide the
+  // declarations before it from them, is refused; at-rules may hold rules.
+  assert.throws(() => build.validateSyntax('.a { font-weight: 700; .b { color: red; } }'), /nested rule/);
+  assert.throws(() => build.validateSyntax('@media (hover: hover) { .a { color: red; &:hover { color: blue; } } }'), /nested rule/);
+  assert.doesNotThrow(() => build.validateSyntax('@media (hover: hover) { @supports (display: grid) { .a { color: red; } } }'));
+  assert.doesNotThrow(() => build.validateSyntax('@keyframes k { from { opacity: 0; } to { opacity: 1; } } .a { content: "{ .b {"; }'));
 });
 
 test('every var(--ms-*) used is defined in 01-tokens.css, and every token is used', () => {
@@ -314,6 +335,91 @@ test('elements Jellyfin hides on transitionend keep a real opacity transition', 
   assert.ok(none.some((d) => /\.upNextContainer \*/.test(d.selector)), 'nothing inside Up Next transitions');
 });
 
+// An engine that doesn't know a pseudo-class drops the whole rule, not just
+// the selector that names it. `.x.show-focus:focus, .x:focus-visible` would
+// cost Chromium < 86 (older webOS and Tizen TVs) and Safari < 15.4 the
+// remote-focus ring, so each newer pseudo-class, and each engine's prefixed
+// pseudo-elements, gets a rule of its own.
+function mixedSelectorLists(css) {
+  const split = (selector) => {
+    const out = [];
+    let depth = 0;
+    let cur = '';
+    for (const ch of selector) {
+      if (ch === '(') depth++;
+      if (ch === ')') depth--;
+      if (ch === ',' && depth === 0) {
+        out.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  };
+  const features = [[':focus-visible', /:focus-visible/], [':has()', /:has\(/], [':is()', /:is\(/], [':where()', /:where\(/],
+    ['-webkit- pseudo', /::?-webkit-/], ['-moz- pseudo', /::?-moz-/], ['-ms- pseudo', /::?-ms-/]];
+  const seen = new Set();
+  const mixed = [];
+  for (const d of build.declarations(css)) {
+    if (seen.has(d.selector) || d.selector.startsWith('@')) continue;
+    seen.add(d.selector);
+    const parts = split(d.selector);
+    for (const [name, rx] of features) {
+      const using = parts.filter((p) => rx.test(p));
+      if (using.length && using.length < parts.length) mixed.push(`${name}: ${d.selector.replace(/\s+/g, ' ')}`);
+    }
+  }
+  return mixed;
+}
+
+test('no selector list mixes a newer pseudo-class or a prefixed pseudo-element with selectors that do without it', () => {
+  assert.deepEqual(mixedSelectorLists(built), []);
+  // The check itself catches each kind of mix, also inside @media.
+  assert.equal(mixedSelectorLists('.a.show-focus:focus, .a:focus-visible { outline: 0; }').length, 1);
+  assert.equal(mixedSelectorLists('@media (hover: hover) { .a:has(.b), .c { color: red; } }').length, 1);
+  assert.equal(mixedSelectorLists('.a::-webkit-slider-thumb, .a::-moz-range-thumb { opacity: 1; }').length, 2);
+  assert.deepEqual(mixedSelectorLists('.a:focus-visible, .b:focus-visible { outline: 0; } .c:not(:focus-visible) { color: red; }'), []);
+});
+
+// Rules whose selector names :hover outside a media block that tests hover.
+function ungatedHoverRules(css) {
+  const body = build.maskStrings(build.stripComments(css));
+  const stack = [];
+  const found = [];
+  let buf = '';
+  for (const ch of body) {
+    if (ch === '{') {
+      stack.push(buf.trim());
+      buf = '';
+    } else if (ch === '}') {
+      const selector = stack.pop() || '';
+      const gated = stack.some((at) => /^@media\b[^{]*\(\s*hover\s*:\s*hover\s*\)/.test(at));
+      if (!selector.startsWith('@') && /:hover\b/.test(selector) && !gated) found.push(selector.replace(/\s+/g, ' '));
+      buf = '';
+    } else if (ch === ';' && !stack.length) {
+      buf = '';
+    } else {
+      buf += ch;
+    }
+  }
+  return found;
+}
+
+test('hover looks follow a mouse: every :hover rule sits in a media block that tests for one', () => {
+  assert.deepEqual(ungatedHoverRules(built), []);
+  // The mouse block and its complement (Jellyfin's own hover rules put back
+  // to rest on touch screens) are both present.
+  assert.match(built, /@media \(hover: hover\) and \(pointer: fine\) \{/);
+  assert.match(built, /@media not all and \(hover: hover\) and \(pointer: fine\) \{/);
+  // The check itself finds a bare hover rule, also inside another block.
+  assert.deepEqual(ungatedHoverRules('.a:hover { color: red; }'), ['.a:hover']);
+  assert.deepEqual(ungatedHoverRules('@media (min-width: 600px) { .a, .b:hover { color: red; } }'), ['.a, .b:hover']);
+  assert.deepEqual(ungatedHoverRules('@media (hover: hover) and (pointer: fine) { .a:hover { color: red; } } .b { color: red; }'), []);
+  assert.deepEqual(ungatedHoverRules('.a::after { content: ":hover {"; }'), []);
+});
+
 test('reduced motion shortens transitions to 1ms instead of removing them', () => {
   const block = built.slice(built.indexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(block, /transition-duration:\s*1ms !important/);
@@ -323,6 +429,58 @@ test('reduced motion shortens transitions to 1ms instead of removing them', () =
   // An id's weight, so it beats class-level `transition: ... !important` rules.
   assert.match(block, /\*:not\(#ms-reduced-motion\)\s*,/);
   assert.doesNotMatch(block.slice(0, block.indexOf('@media (forced-colors')), /transition:\s*none/);
+});
+
+// Under reduced motion every element gets a 1ms transition, so any style
+// change fires a transitionend that bubbles (docs/architecture.md). This lists
+// every place Jellyfin Web 12.4 listens for one, so that a new listener is
+// noticed and checked against that rule. Jellyfin's own code is matched by a
+// string its file holds and by its number of whichTransitionEvent() calls;
+// the libraries it bundles by file name.
+const TRANSITIONEND_LISTENERS = [
+  // [what it is, marker, calls, why the 1ms rule is safe for it]
+  ['skip button', 'skip-button-hidden', 2, 'it fades opacity only and nothing inside it transitions'],
+  ['now-playing bar', 'nowPlayingBar-hidden', 2, 'it listens only while sliding away, so an early event just ends the slide'],
+  ['player controls', 'videoOsdBottom-hidden', 1, 'the handler checks the event target'],
+  ['brightness pill', 'brightness_high', 2, 'it fades opacity only'],
+  ['volume pill', 'iconOsd-hidden', 2, 'it fades opacity only'],
+  ['Up Next', 'upNextDialog', 1, 'it fades opacity only and nothing inside it transitions'],
+  ['photo viewer zoom', 'swiper-zoom-fakeimg-hidden', 1, 'it only shows the zoomed image again'],
+  ['React card images', 'LazyLoadImage', 0, 'an <img> has no children to send one']
+];
+const TRANSITIONEND_LIBRARIES = {
+  swiper: 'checks the event target',
+  'react-dom': 'event plumbing for onTransitionEnd',
+  'react-transition-group': 'MUI passes it timeouts',
+  'resize-observer-polyfill': 'used only where the browser has no ResizeObserver',
+  epubjs: "listens inside the book's frame, which Custom CSS doesn't reach"
+};
+const upstreamDir = process.env.MOONSTONE_UPSTREAM_DIR;
+const builtUpstream = Boolean(upstreamDir && fs.existsSync(path.join(upstreamDir, 'index.html')));
+
+test('every transitionend listener in Jellyfin Web is known to work with the reduced-motion rule', {
+  skip: !builtUpstream && 'set MOONSTONE_UPSTREAM_DIR to a built Jellyfin Web'
+}, () => {
+  const found = new Map();
+  const libraries = new Set();
+  for (const name of fs.readdirSync(upstreamDir).filter((f) => f.endsWith('.js'))) {
+    const js = fs.readFileSync(path.join(upstreamDir, name), 'utf8');
+    if (!/transitionend|whichTransitionEvent/i.test(js)) continue;
+    const library = /^node_modules\.(.+?)(?:\.[0-9a-f]{20})?(?:\.chunk|\.bundle)\.js$/.exec(name);
+    if (library) {
+      assert.ok(TRANSITIONEND_LIBRARIES[library[1]], `${name} handles transitionend: check it against the reduced-motion rule, then list it`);
+      libraries.add(library[1]);
+      continue;
+    }
+    const calls = (js.match(/whichTransitionEvent\(\)/g) || []).length;
+    const entry = TRANSITIONEND_LISTENERS.find(([, marker]) => js.includes(marker));
+    assert.ok(entry, `${name} listens for transitionend: check it against the reduced-motion rule, then list it`);
+    assert.ok(!found.has(entry[0]), `${entry[0]} is matched by two files`);
+    found.set(entry[0], calls);
+    assert.equal(calls, entry[2], `${entry[0]} (${name}) now calls whichTransitionEvent() ${calls} times: check the new use`);
+  }
+  assert.deepEqual([...found.keys()].sort(), TRANSITIONEND_LISTENERS.map(([what]) => what).sort(), 'every listed listener is still there');
+  assert.deepEqual([...libraries].sort(), Object.keys(TRANSITIONEND_LIBRARIES).sort(), 'every listed library is still there');
 });
 
 test('subtitles are never restyled, only lifted clear of the dock', () => {

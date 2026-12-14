@@ -109,6 +109,18 @@
   }
 }
 
+/* Shuffle, beside Play All, is an icon button like Filter, Sort and View,
+   and takes their square footprint instead of a wide pill. */
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton) {
+  min-width: 36px;
+  padding-inline: 8px !important;
+}
+
+/* Phones get the small toolbar, whose icon buttons are 5px from their edges. */
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped.MuiButton-sizeSmall:not(.MuiButtonGroup-firstButton) {
+  padding-inline: 5px !important;
+}
+
 /* A disabled paging arrow (everything fits on one page) drops its fill, so
    it reads as an arrow that can't be used rather than an empty dark box. */
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.Mui-disabled {
@@ -190,15 +202,23 @@
   }
 }
 
-.MuiDrawer-paper .MuiListItemButton-root:hover {
-  background-color: var(--ms-row-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiDrawer-paper .MuiListItemButton-root:hover {
+    background-color: var(--ms-row-hover) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected {
+  background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
 }
 
-.MuiDrawer-paper .MuiListItemButton-root.Mui-selected,
-.MuiDrawer-paper .MuiListItemButton-root.Mui-selected:hover {
-  background-color: var(--ms-accent-soft) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiDrawer-paper .MuiListItemButton-root.Mui-selected:hover {
+    background-color: var(--ms-accent-soft) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
@@ -250,16 +270,20 @@
   box-shadow: none !important;
 }
 
-.MuiCard-root:hover {
-  border-color: var(--ms-border-default);
+@media (hover: hover) and (pointer: fine) {
+  .MuiCard-root:hover {
+    border-color: var(--ms-border-default);
+  }
 }
 
 .MuiCardActions-root {
   border-top: 1px solid var(--ms-border-subtle);
 }
 
-.MuiCardActionArea-root:hover .MuiCardActionArea-focusHighlight {
-  opacity: 0.04 !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiCardActionArea-root:hover .MuiCardActionArea-focusHighlight {
+    opacity: 0.04 !important;
+  }
 }
 
 /* --------------------------------------------------------------------------

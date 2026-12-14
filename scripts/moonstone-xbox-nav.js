@@ -30,7 +30,12 @@
   window.__moonstoneXboxNavLoaded = true;
   window.__obsidianXboxNavLoaded = true;
 
-  var POPOVER_SELECTOR = '#filter-popover, #selectview-popover, #sort-popover, .MuiPopover-root:not([aria-hidden="true"])';
+  // MUI keeps some overlays mounted while they are closed (Jellyfin's header
+  // menus and the drawer): it hides them with .MuiModal-hidden, and adds
+  // aria-hidden only once one has been open.
+  var POPOVER_SELECTOR = '#filter-popover, #selectview-popover, #sort-popover, .MuiPopover-root:not([aria-hidden="true"]):not(.MuiModal-hidden)';
+  var CLOSED_OVERLAY_SELECTOR = '.MuiPopover-root[aria-hidden="true"], .MuiPopover-root.MuiModal-hidden, ' +
+    '.MuiModal-root[aria-hidden="true"], .MuiModal-root.MuiModal-hidden';
   var CONTROL_SELECTOR = [
     '.MuiAccordionSummary-root',
     'input:not(:disabled):not([type="hidden"])',
@@ -63,6 +68,10 @@
   function shouldAutoEnter() {
     if (isTvLayout()) return true;
     return lastKeyboardTime >= lastPointerTime || (Date.now() - lastPointerTime) > 800;
+  }
+
+  function isClosedOverlay(el) {
+    return el.getAttribute('aria-hidden') === 'true' || el.classList.contains('MuiModal-hidden');
   }
 
   function isElementVisible(el) {
@@ -136,7 +145,7 @@
 
   function focusFirstControlInPopover(popover) {
     if (!popover || !popover.isConnected) return;
-    if (popover.getAttribute('aria-hidden') === 'true') return;
+    if (isClosedOverlay(popover)) return;
     var paper = getPopoverPaper(popover);
     if (!paper) return;
 
@@ -194,7 +203,7 @@
 
   function isOverlayVisible(el) {
     if (!el || el.nodeType !== 1 || !el.isConnected) return false;
-    if (el.getAttribute('aria-hidden') === 'true') return false;
+    if (isClosedOverlay(el)) return false;
     var style = window.getComputedStyle(el);
     if (style.display === 'none' || style.visibility === 'hidden') return false;
     if (parseFloat(style.opacity) === 0) return false;
@@ -212,7 +221,7 @@
   }
 
   function getOpenOverlays() {
-    var nodes = document.querySelectorAll('.MuiPopover-root:not([aria-hidden="true"]), .MuiModal-root:not([aria-hidden="true"])');
+    var nodes = document.querySelectorAll('.MuiPopover-root:not([aria-hidden="true"]):not(.MuiModal-hidden), .MuiModal-root:not([aria-hidden="true"]):not(.MuiModal-hidden)');
     var open = [];
     for (var i = 0; i < nodes.length; i++) {
       if (isOverlayVisible(nodes[i])) {
@@ -370,15 +379,19 @@
   function processOpenOverlays() {
     if (!document.body) return;
 
-    var hiddenPopovers = document.querySelectorAll('.MuiPopover-root[aria-hidden="true"]');
-    for (var h = 0; h < hiddenPopovers.length; h++) {
-      autoEnteredPopovers.delete(hiddenPopovers[h]);
+    // A closed overlay forgets its trigger and its auto-entry, so the next
+    // time it opens, from whichever control, it is entered and gives focus
+    // back to that control.
+    var closed = document.querySelectorAll(CLOSED_OVERLAY_SELECTOR);
+    for (var h = 0; h < closed.length; h++) {
+      autoEnteredPopovers.delete(closed[h]);
+      modalTriggers.delete(closed[h]);
     }
 
     var popovers = document.querySelectorAll(POPOVER_SELECTOR);
     for (var i = 0; i < popovers.length; i++) {
       var popover = popovers[i];
-      if (popover.getAttribute('aria-hidden') === 'true') continue;
+      if (!isOverlayVisible(popover)) continue;
       recordTriggerForOverlay(popover);
       upgradePopoverMenuItems(popover);
 
@@ -391,9 +404,9 @@
       }
     }
 
-    var modals = document.querySelectorAll('.MuiModal-root:not([aria-hidden="true"])');
+    var modals = document.querySelectorAll('.MuiModal-root:not([aria-hidden="true"]):not(.MuiModal-hidden)');
     for (var m = 0; m < modals.length; m++) {
-      recordTriggerForOverlay(modals[m]);
+      if (isOverlayVisible(modals[m])) recordTriggerForOverlay(modals[m]);
     }
 
     var legacyDialogs = document.querySelectorAll('.dialog.filterDialog.opened');
@@ -434,7 +447,7 @@
     }
 
     var popover = target.closest(POPOVER_SELECTOR);
-    if (!popover || popover.getAttribute('aria-hidden') === 'true') return;
+    if (!popover || isClosedOverlay(popover)) return;
 
     recordTriggerForOverlay(popover);
     upgradePopoverMenuItems(popover);
@@ -544,7 +557,7 @@
     if (!contextEl || !contextEl.closest) return;
 
     var popover = contextEl.closest('#filter-popover, #sort-popover, #selectview-popover');
-    if (!popover || popover.getAttribute('aria-hidden') === 'true') return;
+    if (!popover || isClosedOverlay(popover)) return;
     if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return;
 
     var paper = getPopoverPaper(popover);

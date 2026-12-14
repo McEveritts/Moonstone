@@ -42,9 +42,11 @@
   color: inherit !important;
 }
 
-.nowPlayingBarText .button-link:hover,
-.nowPlayingBarText a:hover {
-  color: var(--ms-accent) !important;
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBarText .button-link:hover,
+  .nowPlayingBarText a:hover {
+    color: var(--ms-accent) !important;
+  }
 }
 
 .nowPlayingBarCurrentTime {
@@ -58,10 +60,12 @@
   color: var(--ms-fg-secondary) !important;
 }
 
-.nowPlayingBar .paper-icon-button-light:hover:not(:disabled),
-.nowPlayingBar .mediaButton:hover:not(:disabled) {
-  color: var(--ms-fg-primary) !important;
-  background-color: var(--ms-surface-2) !important;
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBar .paper-icon-button-light:hover:not(:disabled),
+  .nowPlayingBar .mediaButton:hover:not(:disabled) {
+    color: var(--ms-fg-primary) !important;
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 /* Play / pause is the dock's one filled control: a 36px accent disc inside a
@@ -81,8 +85,10 @@
   font-size: 24px;
 }
 
-.nowPlayingBar .playPauseButton:hover:not(:disabled) {
-  background-color: var(--ms-accent-strong-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBar .playPauseButton:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 .nowPlayingBarPositionContainer .mdl-slider-background-flex {
@@ -90,6 +96,13 @@
   margin-top: -1.5px !important;
   border-radius: 0;
   background-color: var(--ms-track) !important;
+}
+
+/* A song is buffered whole almost at once, so the buffered range would paint
+   the line's whole width in a pale tone. The line shows only the track and
+   the progress. */
+.nowPlayingBarPositionContainer .mdl-slider-background-upper {
+  background-color: transparent !important;
 }
 
 /* The progress line runs edge to edge, like the dock under it, instead of
@@ -110,15 +123,33 @@
   opacity: 0;
 }
 
-.nowPlayingBar:hover .nowPlayingBarPositionSlider::-webkit-slider-thumb,
-.nowPlayingBarPositionSlider:focus-visible::-webkit-slider-thumb,
 .nowPlayingBarPositionSlider:active::-webkit-slider-thumb {
   opacity: 1;
 }
 
-.nowPlayingBar:hover .nowPlayingBarPositionSlider::-moz-range-thumb,
-.nowPlayingBarPositionSlider:focus-visible::-moz-range-thumb,
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBar:hover .nowPlayingBarPositionSlider::-webkit-slider-thumb {
+    opacity: 1;
+  }
+}
+
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the hover and drag thumb with it. */
+.nowPlayingBarPositionSlider:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+
 .nowPlayingBarPositionSlider:active::-moz-range-thumb {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBar:hover .nowPlayingBarPositionSlider::-moz-range-thumb {
+    opacity: 1;
+  }
+}
+
+.nowPlayingBarPositionSlider:focus-visible::-moz-range-thumb {
   opacity: 1;
 }
 
@@ -165,8 +196,10 @@
   border-radius: 50% !important;
 }
 
-.nowPlayingInfoButtons .btnPlayPause:hover:not(:disabled) {
-  background-color: var(--ms-accent-strong-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingInfoButtons .btnPlayPause:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 /* With TV or keyboard focus, both play buttons keep their accent fill and add the
@@ -224,6 +257,12 @@
   background-color: var(--ms-accent-soft) !important;
 }
 
+/* Its equaliser sits on an indigo tint, part of the selected row, rather
+   than on a dark tile. */
+.playlistIndexIndicatorImage {
+  background-color: var(--ms-accent-tint) !important;
+}
+
 .listItem:has(> .playlistIndexIndicatorImage)::before {
   content: "";
   position: absolute;
@@ -237,8 +276,10 @@
   pointer-events: none;
 }
 
-.playlistSectionButton .paper-icon-button-light:hover:not(:disabled) {
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .playlistSectionButton .paper-icon-button-light:hover:not(:disabled) {
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 /* Remote navigation pad. */
@@ -381,9 +422,11 @@
   color: var(--ms-fg-secondary);
 }
 
-.bookplayerButton:hover {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary);
+@media (hover: hover) and (pointer: fine) {
+  .bookplayerButton:hover {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary);
+  }
 }
 
 #dialogToc {
@@ -405,10 +448,15 @@
   color: var(--ms-fg-secondary) !important;
 }
 
-#dialogToc .bookplayerButtonIcon:hover,
-#dialogToc .toc li a:hover,
 #dialogToc .toc li a:active {
   color: var(--ms-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #dialogToc .bookplayerButtonIcon:hover,
+  #dialogToc .toc li a:hover {
+    color: var(--ms-accent) !important;
+  }
 }
 
 #comicsPlayer .swiper-pagination {

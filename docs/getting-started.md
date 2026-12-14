@@ -83,7 +83,7 @@ On Debian and Ubuntu package installs (`/usr/share/jellyfin/web`), upgrading `je
    sudo /usr/local/sbin/ensure-moonstone-jellyfin-web
    ```
 
-   Don't keep the source in `/etc/jellyfin`: the Jellyfin service account can write to that folder. The helper runs as root, so it refuses a source that is a symbolic link, or that sits in a file or folder anyone but root can change. It also refuses a web or backup folder like that, a linked web or backup folder (with or without a trailing slash, and also when the link leads nowhere), and an `index.html` or installed `moonstone-xbox-nav.js` that is a link or that anyone but root can change. It checks everything before it writes anything, so it changes nothing when it refuses, and it never changes the mode or owner of a backup folder that already exists. It works from `/` with a `022` umask, whatever it was started with.
+   Don't keep the source in `/etc/jellyfin`: the Jellyfin service account can write to that folder. The helper runs as root, so every file and folder it reads or writes, every folder on the way to them (followed name by name, through every symbolic link and every link that link leads to, as the system follows them) and every symbolic link on the way must belong to root (or to the user running the helper) and be writable by nobody else. It refuses a source that is a symbolic link itself, a linked web or backup folder (with or without a trailing slash, and also when the link leads nowhere), and an `index.html` or installed `moonstone-xbox-nav.js` that is a link. It checks everything before it writes anything, so it changes nothing when it refuses, and it never changes the mode or owner of a backup folder that already exists. It works from `/` with a `022` umask, whatever it was started with, and the Perl, Python or Node it runs loads no code named by the environment (`PERL5OPT`, `NODE_OPTIONS`, `PYTHONPATH` and the like).
 
 2. Add the APT hook:
 
@@ -123,6 +123,7 @@ To remove a manual install, delete the `<script>` tag and `moonstone-xbox-nav.js
 | Nothing changes | Make sure the `@import` is the very first line of Custom CSS and hard refresh. If jsDelivr is blocked on your network, paste `moonstone.css` directly. |
 | Colours look wrong in places | Set **Theme** and **Server Dashboard theme** to **Dark** in **Settings → Display**, and remove other themes from Custom CSS. |
 | Text isn't in Inter | A reverse proxy may send a `Content-Security-Policy` whose `font-src` doesn't allow `data:` fonts. Allow `data:` in `font-src`, or keep the fallback (Jellyfin's Noto Sans). |
+| Drop-down fields have no arrow | The arrow is a small `data:` image, so a `Content-Security-Policy` from a reverse proxy needs `data:` in `img-src` too. |
 | Native mobile or TV app looks unchanged | Only clients that run Jellyfin Web load Custom CSS. |
 | Controller navigation didn't change | Check in DevTools that `moonstone-xbox-nav.js` loaded, and that a Jellyfin upgrade didn't remove the script tag. |
 

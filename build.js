@@ -62,6 +62,9 @@ const ALLOWED_RADIUS = new Set([
   'inherit', 'initial', 'unset'
 ]);
 
+// The token box-shadow may name is McHub's popover shadow, or none: it can't
+// be set to another shadow either (by a preset, say).
+const ALLOWED_POPOVER_SHADOW = new Set(['none', '0 24px 60px -20px rgba(0, 0, 0, 0.9)']);
 const ALLOWED_BOX_SHADOW = new Set([
   'none', 'var(--ms-shadow-popover)', 'inherit', 'initial', 'unset'
 ]);
@@ -117,6 +120,9 @@ function validateSyntax(css) {
   let inComment = false;
   let inString = null;
   let line = 1;
+  // One entry per open block: true for an at-rule, false for a style rule.
+  const blocks = [];
+  let prelude = '';
 
   for (let i = 0; i < css.length; i++) {
     const ch = css[i];
@@ -147,11 +153,24 @@ function validateSyntax(css) {
       inString = ch;
       continue;
     }
-    if (ch === '{') braces++;
+    if (ch === '{') {
+      // The gates read flat rules: a block inside a style rule (CSS nesting)
+      // would hide the declarations before it from them.
+      if (blocks.length && !blocks[blocks.length - 1]) {
+        throw new Error(`Syntax: nested rule at line ${line} (the gates read flat CSS; write it out in full)`);
+      }
+      blocks.push(prelude.trim().startsWith('@'));
+      prelude = '';
+      braces++;
+    }
     if (ch === '}') {
       braces--;
       if (braces < 0) throw new Error(`Syntax: unmatched '}' at line ${line}`);
+      blocks.pop();
+      prelude = '';
     }
+    if (ch === ';') prelude = '';
+    else if (ch !== '{' && ch !== '}') prelude += ch;
     if (ch === '[') brackets++;
     if (ch === ']') {
       brackets--;
@@ -238,6 +257,11 @@ function validateOffline(css) {
   for (const m of inline.matchAll(/(?:https?:)?\/\/[^\s"'()]+/gi)) {
     problems.push(`external reference ${m[0].slice(0, 80)}`);
   }
+  // A relative url() resolves against the page that holds the Custom CSS, so
+  // it would load from the Jellyfin server, or not at all.
+  for (const m of inline.matchAll(/url\(\s*(["']?)([^)"']*)\1\s*\)/gi)) {
+    if (m[2].trim() && !/^(?:https?:)?\/\//i.test(m[2].trim())) problems.push(`relative reference ${m[0].slice(0, 80)}`);
+  }
   if (problems.length) {
     throw new Error(`Offline gate failed:\n  ${problems.join('\n  ')}`);
   }
@@ -313,7 +337,7 @@ function customProperties(css) {
   const map = new Map();
   for (const d of declarations(css)) {
     if (!d.prop.startsWith('--')) continue;
-    const value = d.value.replace(/!important/gi, '').trim();
+    const value = d.value.replace(/!\s*important/gi, '').trim();
     if (!map.has(d.prop)) map.set(d.prop, []);
     map.get(d.prop).push(value);
   }
@@ -341,8 +365,10 @@ function tokenize(expr) {
   return tokens;
 }
 
-// Evaluate a length expression to { px } or a plain { n }. Each var() is
-// taken at the smallest value it is ever given, and its fallback counts too.
+// Evaluate a length expression to the range of values it can take:
+// { kind: 'px' or 'n', lo, hi }. A var() can be any value it is ever given,
+// or its fallback, and the arithmetic follows the whole range, so lo is the
+// smallest size the expression can reach, also where a var() is subtracted.
 function evaluateLength(expr, vars, depth = 0) {
   if (depth > 8) throw new Error('var() nests too deep');
   const tokens = tokenize(expr);
@@ -353,21 +379,20 @@ function evaluateLength(expr, vars, depth = 0) {
     if (!tok || (v && tok.v !== v)) throw new Error(`expected ${v || 'a value'}`);
     return tok;
   };
-  const scalar = (x) => x.n !== undefined;
+  const scalar = (x) => x.kind === 'n';
+  const exact = (kind, v) => ({ kind, lo: v, hi: v });
+  const span = (kind, values) => ({ kind, lo: Math.min(...values), hi: Math.max(...values) });
   const combine = (a, b, op) => {
     if (op === '+' || op === '-') {
       if (scalar(a) !== scalar(b)) throw new Error('adds a length and a number');
-      const k = scalar(a) ? 'n' : 'px';
-      return { [k]: op === '+' ? a[k] + b[k] : a[k] - b[k] };
+      return op === '+' ? { kind: a.kind, lo: a.lo + b.lo, hi: a.hi + b.hi } : { kind: a.kind, lo: a.lo - b.hi, hi: a.hi - b.lo };
     }
     if (op === '*') {
-      if (scalar(a) && scalar(b)) return { n: a.n * b.n };
-      if (scalar(a)) return { px: a.n * b.px };
-      if (scalar(b)) return { px: a.px * b.n };
-      throw new Error('multiplies two lengths');
+      if (!scalar(a) && !scalar(b)) throw new Error('multiplies two lengths');
+      return span(scalar(a) && scalar(b) ? 'n' : 'px', [a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi]);
     }
-    if (!scalar(b) || b.n === 0) throw new Error('divides by a length or zero');
-    return scalar(a) ? { n: a.n / b.n } : { px: a.px / b.n };
+    if (!scalar(b) || (b.lo <= 0 && b.hi >= 0)) throw new Error('divides by a length or zero');
+    return span(a.kind, [a.lo / b.lo, a.lo / b.hi, a.hi / b.lo, a.hi / b.hi]);
   };
   const args = () => {
     const list = [sum()];
@@ -377,18 +402,17 @@ function evaluateLength(expr, vars, depth = 0) {
   };
   const extreme = (list, pick) => {
     if (list.some(scalar) !== list.every(scalar)) throw new Error('mixes lengths and numbers');
-    const k = scalar(list[0]) ? 'n' : 'px';
-    return { [k]: pick(...list.map((x) => x[k])) };
+    return { kind: list[0].kind, lo: pick(...list.map((x) => x.lo)), hi: pick(...list.map((x) => x.hi)) };
   };
   function atom() {
     const tok = take();
     if (tok.t === 'num') {
-      if (!tok.unit) return { n: tok.n };
+      if (!tok.unit) return exact('n', tok.n);
       if (!(tok.unit in UNIT_PX)) throw new Error(`unit ${tok.unit} can't be checked against ${MIN_FONT_PX}px`);
-      return { px: tok.n * UNIT_PX[tok.unit] };
+      return exact('px', tok.n * UNIT_PX[tok.unit]);
     }
     if (tok.t === 'op' && tok.v === '(') { const v = sum(); take(')'); return v; }
-    if (tok.t === 'op' && tok.v === '-') { const v = atom(); return scalar(v) ? { n: -v.n } : { px: -v.px }; }
+    if (tok.t === 'op' && tok.v === '-') { const v = atom(); return { kind: v.kind, lo: -v.hi, hi: -v.lo }; }
     if (tok.t === 'fn' && tok.v === 'calc') { const v = sum(); take(')'); return v; }
     if (tok.t === 'fn' && tok.v === 'min') return extreme(args(), Math.min);
     if (tok.t === 'fn' && tok.v === 'max') return extreme(args(), Math.max);
@@ -414,7 +438,8 @@ function evaluateLength(expr, vars, depth = 0) {
       take(')');
       if (!candidates.length) throw new Error(`${name} is never set`);
       const values = candidates.map((c) => evaluateLength(c, vars, depth + 1));
-      return extreme(values, Math.min);
+      if (values.some(scalar) !== values.every(scalar)) throw new Error(`${name} is set to both lengths and numbers`);
+      return { kind: values[0].kind, lo: Math.min(...values.map((x) => x.lo)), hi: Math.max(...values.map((x) => x.hi)) };
     }
     throw new Error(`can't evaluate ${tok.v || tok.n}`);
   }
@@ -441,7 +466,7 @@ function evaluateLength(expr, vars, depth = 0) {
 
 // Why a font size breaks the 12px floor, or null when it doesn't.
 function fontSizeProblem(value, vars = new Map()) {
-  const v = value.replace(/!important/gi, '').trim().toLowerCase();
+  const v = value.replace(/!\s*important/gi, '').trim().toLowerCase();
   if (SAFE_FONT_KEYWORDS.has(v)) return null;
   if (/^(xx?-small|small|smaller|xxx-small)$/.test(v)) return `keyword ${v} can fall under ${MIN_FONT_PX}px`;
   let result;
@@ -450,9 +475,9 @@ function fontSizeProblem(value, vars = new Map()) {
   } catch (e) {
     return e.message;
   }
-  if (result.n !== undefined) return result.n === 0 ? 'zero' : 'a number with no unit';
+  if (result.kind === 'n') return result.lo === 0 && result.hi === 0 ? 'zero' : 'a number with no unit';
   // Tolerance for decimals such as 0.8333rem.
-  if (result.px < MIN_FONT_PX - 0.01) return `${Math.round(result.px * 100) / 100}px`;
+  if (result.lo < MIN_FONT_PX - 0.01) return `${Math.round(result.lo * 100) / 100}px`;
   return null;
 }
 
@@ -463,7 +488,7 @@ function fontSizeOk(value, vars) {
 // Why a font weight breaks the 600 ceiling, or null when it doesn't. var()
 // is resolved, and every value the property is ever given must pass.
 function fontWeightProblem(value, vars = new Map(), depth = 0) {
-  const v = value.replace(/!important/gi, '').trim().toLowerCase();
+  const v = value.replace(/!\s*important/gi, '').trim().toLowerCase();
   if (depth > 8) return 'var() nests too deep';
   if (/^(normal|lighter|inherit|initial|unset|revert|revert-layer)$/.test(v)) return null;
   if (/^(bold|bolder)$/.test(v)) return v;
@@ -488,7 +513,7 @@ function validateContract(css, { context = '' } = {}) {
 
   for (const d of declarations(css)) {
     if (d.selector.startsWith('@font-face')) continue;
-    const value = d.value.replace(/!important/gi, '').trim();
+    const value = d.value.replace(/!\s*important/gi, '').trim();
     const lower = value.toLowerCase();
 
     if (/gradient\(/.test(lower)) report(d, 'gradient');
@@ -501,6 +526,9 @@ function validateContract(css, { context = '' } = {}) {
     }
     if (/^(-(webkit|moz)-)?box-shadow$/.test(d.prop) && !ALLOWED_BOX_SHADOW.has(lower)) {
       report(d, 'box-shadow must be none or var(--ms-shadow-popover)');
+    }
+    if (d.prop === '--ms-shadow-popover' && !ALLOWED_POPOVER_SHADOW.has(lower.replace(/\s+/g, ' '))) {
+      report(d, "--ms-shadow-popover must be McHub's popover shadow or none");
     }
     // The radius tokens themselves are held to the scale too, so a token or a
     // preset can't bring in another corner size through var().

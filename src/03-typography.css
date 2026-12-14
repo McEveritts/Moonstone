@@ -137,12 +137,13 @@ a {
   color: var(--ms-accent);
 }
 
-a:hover {
-  color: var(--ms-accent-fg);
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--ms-accent-fg);
+  }
 }
 
-.button-link,
-.button-flat:hover {
+.button-link {
   color: var(--ms-accent) !important;
 }
 

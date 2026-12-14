@@ -109,11 +109,13 @@
   color: inherit;
 }
 
-.textActionButton:hover {
-  color: var(--ms-fg-primary) !important;
-  text-decoration: underline;
-  text-decoration-color: var(--ms-accent-hairline);
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .textActionButton:hover {
+    color: var(--ms-fg-primary) !important;
+    text-decoration: underline;
+    text-decoration-color: var(--ms-accent-hairline);
+    text-underline-offset: 3px;
+  }
 }
 
 /* Overlay text (titles drawn over the artwork). */
@@ -336,10 +338,12 @@
   transition: background-color var(--ms-duration) var(--ms-ease), transform var(--ms-duration-fast) var(--ms-ease) !important;
 }
 
-.cardOverlayContainer > .cardOverlayFab-primary:hover,
-.cardOverlayButton-centered:hover {
-  background-color: var(--ms-accent-strong-hover) !important;
-  transform: none !important;
+@media (hover: hover) and (pointer: fine) {
+  .cardOverlayContainer > .cardOverlayFab-primary:hover,
+  .cardOverlayButton-centered:hover {
+    background-color: var(--ms-accent-strong-hover) !important;
+    transform: none !important;
+  }
 }
 
 .cardOverlayContainer > .cardOverlayFab-primary:active {
@@ -382,9 +386,14 @@
   font-size: 20px !important;
 }
 
-.cardOverlayButton-br .cardOverlayButton:hover .cardOverlayButtonIcon,
 .cardOverlayButton-br .cardOverlayButton:focus .cardOverlayButtonIcon {
   background-color: var(--ms-surface-3) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cardOverlayButton-br .cardOverlayButton:hover .cardOverlayButtonIcon {
+    background-color: var(--ms-surface-3) !important;
+  }
 }
 
 /* The circle carries the hover and press states, so the 44px target around
@@ -402,9 +411,14 @@
   color: var(--ms-fg-on-accent) !important;
 }
 
-.cardOverlayButton-br[data-action="play"]:not(.cardOverlayButton-centered):hover .cardOverlayButtonIcon,
 .cardOverlayButton-br[data-action="play"]:not(.cardOverlayButton-centered):focus .cardOverlayButtonIcon {
   background-color: var(--ms-accent-strong-hover) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cardOverlayButton-br[data-action="play"]:not(.cardOverlayButton-centered):hover .cardOverlayButtonIcon {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 /* The library grid's React cards draw the poster play button as a plain icon
@@ -432,9 +446,14 @@
   color: var(--ms-fg-on-accent) !important;
 }
 
-.MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton[data-action="play"]:hover,
 .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton[data-action="play"]:focus {
   background-color: var(--ms-accent-strong-hover) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton[data-action="play"]:hover {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton svg {
@@ -456,10 +475,7 @@
 
 /* Keyboard focus and remote focus (Jellyfin adds .show-focus in the TV layout)
    get the ring; a mouse click on a card doesn't. */
-.card:focus-visible > .cardBox,
 .card.show-focus:focus > .cardBox,
-.card:focus-visible .cardBox.visualCardBox,
-.card:focus-visible .cardBox:not(.visualCardBox),
 .card.show-focus:focus .cardBox.visualCardBox,
 .card.show-focus:focus .cardBox:not(.visualCardBox) {
   border-color: var(--ms-accent) !important;
@@ -467,8 +483,21 @@
   outline-offset: 2px;
 }
 
-.card:focus-visible .cardBox:not(.visualCardBox) .cardScalable,
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the remote-focus ring with it. */
+.card:focus-visible > .cardBox,
+.card:focus-visible .cardBox.visualCardBox,
+.card:focus-visible .cardBox:not(.visualCardBox) {
+  border-color: var(--ms-accent) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+}
+
 .card.show-focus:focus .cardBox:not(.visualCardBox) .cardScalable {
+  border-color: transparent !important;
+}
+
+.card:focus-visible .cardBox:not(.visualCardBox) .cardScalable {
   border-color: transparent !important;
 }
 
@@ -490,8 +519,22 @@
 }
 
 .layout-tv .card:focus > .cardBox {
-  outline-width: 3px !important;
   background-color: var(--ms-surface-2) !important;
+}
+
+/* The TV layout draws the ring 3px wide, as on its buttons and rows. Each
+   selector is one class longer than its 2px counterpart above, so the wider
+   ring wins on every kind of card box. */
+.layout-tv .card.show-focus:focus > .cardBox,
+.layout-tv .card.show-focus:focus .cardBox.visualCardBox,
+.layout-tv .card.show-focus:focus .cardBox:not(.visualCardBox) {
+  outline-width: 3px !important;
+}
+
+.layout-tv .card:focus-visible > .cardBox,
+.layout-tv .card:focus-visible .cardBox.visualCardBox,
+.layout-tv .card:focus-visible .cardBox:not(.visualCardBox) {
+  outline-width: 3px !important;
 }
 
 /* Jellyfin zooms the focused card by 7% in the TV layout, which pushes it
@@ -530,10 +573,12 @@
   color: var(--ms-fg-muted) !important;
 }
 
-.emby-scrollbuttons-button:hover:not(:disabled),
-.emby-scrollbuttons .paper-icon-button-light:hover:not(:disabled) {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .emby-scrollbuttons-button:hover:not(:disabled),
+  .emby-scrollbuttons .paper-icon-button-light:hover:not(:disabled) {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .emby-scrollbuttons-button > .material-icons {
@@ -594,10 +639,20 @@
 /* Upstream sets .listItem { outline: none !important }, so the ring needs
    !important too. Remote focus (.show-focus) always shows it; a mouse click
    only fills the row. */
-.listItem:focus-visible,
 .listItem.show-focus:focus {
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: -2px !important;
+}
+
+.listItem:focus-visible {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px !important;
+}
+
+/* Jellyfin also grows a focused row by 2.5% in the TV layout, into the rows
+   around it; the fill and ring are enough. */
+.listItem-focusscale:focus {
+  transform: none !important;
 }
 
 .listItemImage,
@@ -631,12 +686,18 @@
 /* Episode stills are 16:9. Jellyfin's box is 3:2 (about 1.4:1 on narrow
    screens), which crops their sides, so the image keeps the still's shape.
    On phones it is a little wider, so the still stays readable beside its
-   play button and watched badge. */
+   play button and watched badge. An engine without aspect-ratio keeps
+   Jellyfin's height, and with it the crop. */
 .vertical-list > .listItem-largeImage .listItemImage-large {
-  height: auto !important;
-  aspect-ratio: 16 / 9;
   align-self: center;
   border-radius: var(--ms-radius-md) !important;
+}
+
+@supports (aspect-ratio: 16 / 9) {
+  .vertical-list > .listItem-largeImage .listItemImage-large {
+    height: auto !important;
+    aspect-ratio: 16 / 9;
+  }
 }
 
 @media (max-width: 30em) {
@@ -669,11 +730,18 @@
   transition: background-color var(--ms-duration) var(--ms-ease) !important;
 }
 
-.listItemImageButton:hover:not(:disabled),
 .listItemImageButton:active:not(:disabled) {
   background-color: var(--ms-accent-strong-hover) !important;
   color: var(--ms-fg-on-accent) !important;
   transform: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .listItemImageButton:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+    color: var(--ms-fg-on-accent) !important;
+    transform: none !important;
+  }
 }
 
 .listItemImage-large .listItemImageButton {
@@ -702,13 +770,17 @@
 }
 
 /* Phones: the image is about 86px wide, too small for a centred button beside
-   the watched badge. The button moves to the bottom-left corner, diagonally
-   across from the badge in the top-right one, and both shrink a step. */
+   the watched badge. The button moves to the bottom corner at the start of the
+   line (left, or right in a right-to-left language), diagonally across from
+   the badge at the top of the other side, and both shrink a step. The
+   physical values are for engines without logical properties. */
 @media (max-width: 30em) {
   .listItemImage-large .listItemImageButton {
     width: 28px;
     height: 28px;
     margin: auto auto 4px 4px;
+    margin-block: auto 4px;
+    margin-inline: 4px auto;
   }
 
   .listItemImage-large .listItemImageButton-icon {
@@ -718,13 +790,24 @@
   .listItemImage-large .listItemIndicators {
     top: 4px;
     right: 4px;
+    inset-inline-start: auto;
+    inset-inline-end: 4px;
   }
 
   .listItemImage-large .listItemIndicators .indicator,
   .listItemImage-large .listItemIndicators .playedIndicator {
     min-width: 20px;
-    width: 20px !important;
     height: 20px !important;
+  }
+
+  /* An unplayed count widens to fit its digits; the played tick is square. */
+  .listItemImage-large .listItemIndicators .indicator {
+    padding: 0 4px;
+  }
+
+  .listItemImage-large .listItemIndicators .playedIndicator {
+    width: 20px !important;
+    padding: 0;
   }
 
   .listItemImage-large .listItemIndicators .indicatorIcon,
@@ -747,6 +830,32 @@
   border-radius: var(--ms-radius-control) !important;
 }
 
+/* The 60px thumbnail of a list row carries 18px badges with 14px glyphs, not
+   the 24px ones of a poster. */
+.listItemImage:not(.listItemImage-large) .indicator,
+.listItemImage:not(.listItemImage-large) .mediaSourceIndicator {
+  min-width: 18px;
+  height: 18px !important;
+  padding: 0 4px;
+}
+
+.listItemImage:not(.listItemImage-large) .playedIndicator {
+  width: 18px !important;
+  padding: 0;
+}
+
+.listItemImage:not(.listItemImage-large) .indicator > .material-icons,
+.listItemImage:not(.listItemImage-large) .indicatorIcon {
+  font-size: 14px !important;
+}
+
+/* Jellyfin's SVG icons fill the badge (width: auto); these get 14px too. */
+.listItemImage:not(.listItemImage-large) .indicator > svg,
+.listItemImage:not(.listItemImage-large) .mediaSourceIndicator > svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
 .listItemMediaInfo .mediaInfoItem,
 .listItem .secondary {
   color: var(--ms-fg-muted) !important;
@@ -758,7 +867,9 @@
   color: var(--ms-fg-muted) !important;
 }
 
-.listItemButton:hover,
-.listItem .paper-icon-button-light:not(.listItemImageButton):hover {
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .listItemButton:hover,
+  .listItem .paper-icon-button-light:not(.listItemImageButton):hover {
+    color: var(--ms-fg-primary) !important;
+  }
 }

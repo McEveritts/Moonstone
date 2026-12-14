@@ -208,7 +208,6 @@
      and the display theme's stylesheet sets them too. Source order can't be
      relied on against either, so they are !important here (see "Why the
      bridge uses !important" in docs/architecture.md). */
-  --jf-palette-mode: dark !important;
   --jf-palette-primary-main: var(--ms-accent-strong) !important;
   --jf-palette-primary-mainChannel: var(--ms-accent-strong-rgb) !important;
   --jf-palette-primary-light: var(--ms-accent) !important;
@@ -286,7 +285,6 @@
   --jf-palette-starIcon-main: #fbbf24 !important;
   --jf-shape-borderRadius: 6px !important;
   --jf-card-borderRadius: 12px !important;
-  --jf-font-family: var(--ms-font-ui) !important;
 }
 
 /* Jellyfin puts the regional Noto Sans family for the UI language first, so
@@ -317,17 +315,22 @@ html[lang|=zh-TW] {
 }
 
 /* Phones: the player islands sit 8px inside the frame, so the dock keeps its
-   buttons on one row (see 07-player-osd.css): 97px tall, 8px from the bottom. */
+   buttons on one row (see 07-player-osd.css): 97px tall, 8px from the bottom.
+   The TV layout keeps its own clearance on a narrow screen too. */
 @media (max-width: 30em) {
   :root {
     --ms-player-inset: 8px;
+  }
+
+  :root:not(.layout-tv) {
     --ms-player-dock-clearance: 105px;
   }
 }
 
-/* Touch screens: McHub's 48px coarse-pointer targets. */
+/* Touch screens: McHub's 48px coarse-pointer targets. The TV layout keeps
+   its 56px on a touch screen too. */
 @media (pointer: coarse) {
-  :root {
+  :root:not(.layout-tv) {
     --ms-touch-target: 48px;
   }
 }
@@ -412,8 +415,10 @@ textarea {
   background-clip: padding-box;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background-color: var(--ms-fg-faint) !important;
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--ms-fg-faint) !important;
+  }
 }
 
 ::-webkit-scrollbar-corner {
@@ -566,12 +571,13 @@ a {
   color: var(--ms-accent);
 }
 
-a:hover {
-  color: var(--ms-accent-fg);
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--ms-accent-fg);
+  }
 }
 
-.button-link,
-.button-flat:hover {
+.button-link {
   color: var(--ms-accent) !important;
 }
 
@@ -761,12 +767,15 @@ kbd {
   transition: color var(--ms-duration) var(--ms-ease), box-shadow var(--ms-duration) var(--ms-ease);
 }
 
-.emby-tab-button:hover {
-  color: var(--ms-fg-primary) !important;
+/* Hover colours and fills follow a mouse only, here and throughout: on a
+   touch screen, the control you tapped would keep them after the tap. */
+@media (hover: hover) and (pointer: fine) {
+  .emby-tab-button:hover {
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
-.emby-tab-button-active,
-.emby-tab-button-active:hover {
+.emby-tab-button-active {
   color: var(--ms-fg-primary) !important;
   font-weight: 600 !important;
 }
@@ -881,16 +890,24 @@ kbd {
   padding: 0 26px !important;
 }
 
-.navMenuOption:hover {
-  background-color: var(--ms-row-hover) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .navMenuOption:hover {
+    background-color: var(--ms-row-hover) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
-.navMenuOption-selected,
-.navMenuOption-selected:hover {
+.navMenuOption-selected {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
   font-weight: 600 !important;
+}
+
+/* The hover fill doesn't replace the selected row's. */
+@media (hover: hover) and (pointer: fine) {
+  .navMenuOption-selected:hover {
+    background-color: var(--ms-accent-soft) !important;
+  }
 }
 
 .navMenuOption-selected::before {
@@ -906,8 +923,16 @@ kbd {
   background-color: var(--ms-accent);
 }
 
-.navMenuOption:focus-visible,
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the remote-focus ring with it. */
 .navMenuOption.show-focus:focus {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px;
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.navMenuOption:focus-visible {
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: -2px;
   background-color: var(--ms-accent-soft) !important;
@@ -926,16 +951,12 @@ kbd {
   font-size: inherit;
 }
 
-/* McHub colour-codes each destination's icon on hover and when active. */
-.navMenuOption:hover .navMenuOptionIcon,
+/* McHub colour-codes each destination's icon when it is selected, and on
+   hover. */
 .navMenuOption-selected .navMenuOptionIcon {
   color: var(--ms-accent);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.movie,
-.navMenuOption:hover .navMenuOptionIcon.tv,
-.navMenuOption:hover .navMenuOptionIcon.video_library,
-.navMenuOption:hover .navMenuOptionIcon.folder,
 .navMenuOption-selected .navMenuOptionIcon.movie,
 .navMenuOption-selected .navMenuOptionIcon.tv,
 .navMenuOption-selected .navMenuOptionIcon.video_library,
@@ -943,17 +964,11 @@ kbd {
   color: var(--ms-teal);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.live_tv,
-.navMenuOption:hover .navMenuOptionIcon.dvr,
 .navMenuOption-selected .navMenuOptionIcon.live_tv,
 .navMenuOption-selected .navMenuOptionIcon.dvr {
   color: var(--ms-sky);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.music_note,
-.navMenuOption:hover .navMenuOptionIcon.library_music,
-.navMenuOption:hover .navMenuOptionIcon.photo_library,
-.navMenuOption:hover .navMenuOptionIcon.photo,
 .navMenuOption-selected .navMenuOptionIcon.music_note,
 .navMenuOption-selected .navMenuOptionIcon.library_music,
 .navMenuOption-selected .navMenuOptionIcon.photo_library,
@@ -961,24 +976,55 @@ kbd {
   color: var(--ms-ok);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.dashboard,
-.navMenuOption:hover .navMenuOptionIcon.mode_edit,
 .navMenuOption-selected .navMenuOptionIcon.dashboard,
 .navMenuOption-selected .navMenuOptionIcon.mode_edit {
   color: var(--ms-warn);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.settings,
-.navMenuOption:hover .navMenuOptionIcon.book,
-.navMenuOption:hover .navMenuOptionIcon.library_books,
 .navMenuOption-selected .navMenuOptionIcon.settings,
 .navMenuOption-selected .navMenuOptionIcon.book,
 .navMenuOption-selected .navMenuOptionIcon.library_books {
   color: var(--ms-violet);
 }
 
-.navMenuOption:hover .navMenuOptionIcon.exit_to_app {
-  color: var(--ms-bad);
+@media (hover: hover) and (pointer: fine) {
+  .navMenuOption:hover .navMenuOptionIcon {
+    color: var(--ms-accent);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.movie,
+  .navMenuOption:hover .navMenuOptionIcon.tv,
+  .navMenuOption:hover .navMenuOptionIcon.video_library,
+  .navMenuOption:hover .navMenuOptionIcon.folder {
+    color: var(--ms-teal);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.live_tv,
+  .navMenuOption:hover .navMenuOptionIcon.dvr {
+    color: var(--ms-sky);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.music_note,
+  .navMenuOption:hover .navMenuOptionIcon.library_music,
+  .navMenuOption:hover .navMenuOptionIcon.photo_library,
+  .navMenuOption:hover .navMenuOptionIcon.photo {
+    color: var(--ms-ok);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.dashboard,
+  .navMenuOption:hover .navMenuOptionIcon.mode_edit {
+    color: var(--ms-warn);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.settings,
+  .navMenuOption:hover .navMenuOptionIcon.book,
+  .navMenuOption:hover .navMenuOptionIcon.library_books {
+    color: var(--ms-violet);
+  }
+
+  .navMenuOption:hover .navMenuOptionIcon.exit_to_app {
+    color: var(--ms-bad);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1038,10 +1084,16 @@ a[data-role=button]:focus {
   color: var(--ms-fg-on-accent) !important;
 }
 
-.button-submit:hover:not(:disabled),
 .button-submit:focus {
   background-color: var(--ms-accent-strong-hover) !important;
   color: var(--ms-fg-on-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-submit:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+    color: var(--ms-fg-on-accent) !important;
+  }
 }
 
 .button-delete,
@@ -1050,10 +1102,16 @@ a[data-role=button]:focus {
   color: var(--ms-bad-fg) !important;
 }
 
-.button-delete:hover:not(:disabled),
 .button-delete:focus {
   background-color: var(--ms-bad-tint-hover) !important;
   color: var(--ms-bad-fg) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button-delete:hover:not(:disabled) {
+    background-color: var(--ms-bad-tint-hover) !important;
+    color: var(--ms-bad-fg) !important;
+  }
 }
 
 .button-flat {
@@ -1061,9 +1119,11 @@ a[data-role=button]:focus {
   color: var(--ms-fg-secondary) !important;
 }
 
-.button-flat:hover:not(:disabled) {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .button-flat:hover:not(:disabled) {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .emby-button:disabled,
@@ -1127,6 +1187,58 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   color: var(--ms-ok) !important;
 }
 
+/* The states differ in more than hue, for anyone who can't tell the tones
+   apart. A heart is drawn empty until it is a favourite: classic buttons take
+   the empty heart from the icon font, React ones stroke the filled heart's
+   outline. */
+[is="emby-ratingbutton"] .material-icons.favorite:not(.ratingbutton-icon-withrating)::before {
+  content: "\e87e";
+}
+
+button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.MuiSvgIcon-colorError) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+/* In a row, a played check and a favourite heart also sit on a fill of their
+   tone, as on the item page. Classic buttons carry the state as a class;
+   React ones only on the icon, so their rules use :has() and stand apart. */
+.listItemButton.playstatebutton-played {
+  background-color: var(--ms-ok-tint) !important;
+}
+
+.listItemButton.ratingbutton-withrating {
+  background-color: var(--ms-bad-tint) !important;
+}
+
+.listItemButton:has(> .MuiSvgIcon-colorError[data-testid="CheckIcon"]) {
+  background-color: var(--ms-ok-tint) !important;
+}
+
+.listItemButton:has(> .MuiSvgIcon-colorError[data-testid="FavoriteIcon"]) {
+  background-color: var(--ms-bad-tint) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .listItemButton.playstatebutton-played:hover:not(:disabled) {
+    background-color: var(--ms-ok-tint-hover) !important;
+  }
+
+  .listItemButton.ratingbutton-withrating:hover:not(:disabled) {
+    background-color: var(--ms-bad-tint-hover) !important;
+  }
+
+  .listItemButton:has(> .MuiSvgIcon-colorError[data-testid="CheckIcon"]):hover {
+    background-color: var(--ms-ok-tint-hover) !important;
+  }
+
+  .listItemButton:has(> .MuiSvgIcon-colorError[data-testid="FavoriteIcon"]):hover {
+    background-color: var(--ms-bad-tint-hover) !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    5. Library toolbars, paging and the alpha picker
    -------------------------------------------------------------------------- */
@@ -1180,9 +1292,11 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   background-color: transparent !important;
 }
 
-.alphaPickerButton:hover {
-  color: var(--ms-fg-primary) !important;
-  background-color: var(--ms-surface-2) !important;
+@media (hover: hover) and (pointer: fine) {
+  .alphaPickerButton:hover {
+    color: var(--ms-fg-primary) !important;
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 .alphaPickerButton-selected {
@@ -1233,6 +1347,21 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   }
 }
 
+/* Phones with a touch screen: each letter is a 24px-wide target and as tall
+   as the screen allows, up to 24px, while the rail ends at least 90px above
+   the bottom of the screen, where the now playing bar shows. The grid makes
+   4px more room for the wider rail. */
+@media (max-width: 599.98px) and (pointer: coarse) {
+  .alphaPicker-fixed-right .MuiToggleButton-root {
+    min-width: 24px;
+    min-height: clamp(20px, calc((100dvh - 230px) / 27), 24px);
+  }
+
+  .padded-bottom-page:has(> .alphaPicker-fixed-right) > .itemsContainer.padded-right {
+    padding-inline-end: 26px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    6. Multi-select
    -------------------------------------------------------------------------- */
@@ -1246,10 +1375,16 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   color: var(--ms-fg-secondary) !important;
 }
 
-.selectionCommandsPanel .paper-icon-button-light:not(:disabled):hover,
 .selectionCommandsPanel .paper-icon-button-light:not(:disabled):focus {
   background-color: var(--ms-surface-3) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .selectionCommandsPanel .paper-icon-button-light:not(:disabled):hover {
+    background-color: var(--ms-surface-3) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .itemSelectionCount {
@@ -1409,11 +1544,13 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   color: inherit;
 }
 
-.textActionButton:hover {
-  color: var(--ms-fg-primary) !important;
-  text-decoration: underline;
-  text-decoration-color: var(--ms-accent-hairline);
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .textActionButton:hover {
+    color: var(--ms-fg-primary) !important;
+    text-decoration: underline;
+    text-decoration-color: var(--ms-accent-hairline);
+    text-underline-offset: 3px;
+  }
 }
 
 /* Overlay text (titles drawn over the artwork). */
@@ -1636,10 +1773,12 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   transition: background-color var(--ms-duration) var(--ms-ease), transform var(--ms-duration-fast) var(--ms-ease) !important;
 }
 
-.cardOverlayContainer > .cardOverlayFab-primary:hover,
-.cardOverlayButton-centered:hover {
-  background-color: var(--ms-accent-strong-hover) !important;
-  transform: none !important;
+@media (hover: hover) and (pointer: fine) {
+  .cardOverlayContainer > .cardOverlayFab-primary:hover,
+  .cardOverlayButton-centered:hover {
+    background-color: var(--ms-accent-strong-hover) !important;
+    transform: none !important;
+  }
 }
 
 .cardOverlayContainer > .cardOverlayFab-primary:active {
@@ -1682,9 +1821,14 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   font-size: 20px !important;
 }
 
-.cardOverlayButton-br .cardOverlayButton:hover .cardOverlayButtonIcon,
 .cardOverlayButton-br .cardOverlayButton:focus .cardOverlayButtonIcon {
   background-color: var(--ms-surface-3) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cardOverlayButton-br .cardOverlayButton:hover .cardOverlayButtonIcon {
+    background-color: var(--ms-surface-3) !important;
+  }
 }
 
 /* The circle carries the hover and press states, so the 44px target around
@@ -1702,9 +1846,14 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   color: var(--ms-fg-on-accent) !important;
 }
 
-.cardOverlayButton-br[data-action="play"]:not(.cardOverlayButton-centered):hover .cardOverlayButtonIcon,
 .cardOverlayButton-br[data-action="play"]:not(.cardOverlayButton-centered):focus .cardOverlayButtonIcon {
   background-color: var(--ms-accent-strong-hover) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cardOverlayButton-br[data-action="play"]:not(.cardOverlayButton-centered):hover .cardOverlayButtonIcon {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 /* The library grid's React cards draw the poster play button as a plain icon
@@ -1732,9 +1881,14 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   color: var(--ms-fg-on-accent) !important;
 }
 
-.MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton[data-action="play"]:hover,
 .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton[data-action="play"]:focus {
   background-color: var(--ms-accent-strong-hover) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton[data-action="play"]:hover {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton svg {
@@ -1756,10 +1910,7 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
 
 /* Keyboard focus and remote focus (Jellyfin adds .show-focus in the TV layout)
    get the ring; a mouse click on a card doesn't. */
-.card:focus-visible > .cardBox,
 .card.show-focus:focus > .cardBox,
-.card:focus-visible .cardBox.visualCardBox,
-.card:focus-visible .cardBox:not(.visualCardBox),
 .card.show-focus:focus .cardBox.visualCardBox,
 .card.show-focus:focus .cardBox:not(.visualCardBox) {
   border-color: var(--ms-accent) !important;
@@ -1767,8 +1918,21 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   outline-offset: 2px;
 }
 
-.card:focus-visible .cardBox:not(.visualCardBox) .cardScalable,
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the remote-focus ring with it. */
+.card:focus-visible > .cardBox,
+.card:focus-visible .cardBox.visualCardBox,
+.card:focus-visible .cardBox:not(.visualCardBox) {
+  border-color: var(--ms-accent) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+}
+
 .card.show-focus:focus .cardBox:not(.visualCardBox) .cardScalable {
+  border-color: transparent !important;
+}
+
+.card:focus-visible .cardBox:not(.visualCardBox) .cardScalable {
   border-color: transparent !important;
 }
 
@@ -1790,8 +1954,22 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
 }
 
 .layout-tv .card:focus > .cardBox {
-  outline-width: 3px !important;
   background-color: var(--ms-surface-2) !important;
+}
+
+/* The TV layout draws the ring 3px wide, as on its buttons and rows. Each
+   selector is one class longer than its 2px counterpart above, so the wider
+   ring wins on every kind of card box. */
+.layout-tv .card.show-focus:focus > .cardBox,
+.layout-tv .card.show-focus:focus .cardBox.visualCardBox,
+.layout-tv .card.show-focus:focus .cardBox:not(.visualCardBox) {
+  outline-width: 3px !important;
+}
+
+.layout-tv .card:focus-visible > .cardBox,
+.layout-tv .card:focus-visible .cardBox.visualCardBox,
+.layout-tv .card:focus-visible .cardBox:not(.visualCardBox) {
+  outline-width: 3px !important;
 }
 
 /* Jellyfin zooms the focused card by 7% in the TV layout, which pushes it
@@ -1830,10 +2008,12 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   color: var(--ms-fg-muted) !important;
 }
 
-.emby-scrollbuttons-button:hover:not(:disabled),
-.emby-scrollbuttons .paper-icon-button-light:hover:not(:disabled) {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .emby-scrollbuttons-button:hover:not(:disabled),
+  .emby-scrollbuttons .paper-icon-button-light:hover:not(:disabled) {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .emby-scrollbuttons-button > .material-icons {
@@ -1894,10 +2074,20 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
 /* Upstream sets .listItem { outline: none !important }, so the ring needs
    !important too. Remote focus (.show-focus) always shows it; a mouse click
    only fills the row. */
-.listItem:focus-visible,
 .listItem.show-focus:focus {
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: -2px !important;
+}
+
+.listItem:focus-visible {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px !important;
+}
+
+/* Jellyfin also grows a focused row by 2.5% in the TV layout, into the rows
+   around it; the fill and ring are enough. */
+.listItem-focusscale:focus {
+  transform: none !important;
 }
 
 .listItemImage,
@@ -1931,12 +2121,18 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
 /* Episode stills are 16:9. Jellyfin's box is 3:2 (about 1.4:1 on narrow
    screens), which crops their sides, so the image keeps the still's shape.
    On phones it is a little wider, so the still stays readable beside its
-   play button and watched badge. */
+   play button and watched badge. An engine without aspect-ratio keeps
+   Jellyfin's height, and with it the crop. */
 .vertical-list > .listItem-largeImage .listItemImage-large {
-  height: auto !important;
-  aspect-ratio: 16 / 9;
   align-self: center;
   border-radius: var(--ms-radius-md) !important;
+}
+
+@supports (aspect-ratio: 16 / 9) {
+  .vertical-list > .listItem-largeImage .listItemImage-large {
+    height: auto !important;
+    aspect-ratio: 16 / 9;
+  }
 }
 
 @media (max-width: 30em) {
@@ -1969,11 +2165,18 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   transition: background-color var(--ms-duration) var(--ms-ease) !important;
 }
 
-.listItemImageButton:hover:not(:disabled),
 .listItemImageButton:active:not(:disabled) {
   background-color: var(--ms-accent-strong-hover) !important;
   color: var(--ms-fg-on-accent) !important;
   transform: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .listItemImageButton:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+    color: var(--ms-fg-on-accent) !important;
+    transform: none !important;
+  }
 }
 
 .listItemImage-large .listItemImageButton {
@@ -2002,13 +2205,17 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
 }
 
 /* Phones: the image is about 86px wide, too small for a centred button beside
-   the watched badge. The button moves to the bottom-left corner, diagonally
-   across from the badge in the top-right one, and both shrink a step. */
+   the watched badge. The button moves to the bottom corner at the start of the
+   line (left, or right in a right-to-left language), diagonally across from
+   the badge at the top of the other side, and both shrink a step. The
+   physical values are for engines without logical properties. */
 @media (max-width: 30em) {
   .listItemImage-large .listItemImageButton {
     width: 28px;
     height: 28px;
     margin: auto auto 4px 4px;
+    margin-block: auto 4px;
+    margin-inline: 4px auto;
   }
 
   .listItemImage-large .listItemImageButton-icon {
@@ -2018,13 +2225,24 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   .listItemImage-large .listItemIndicators {
     top: 4px;
     right: 4px;
+    inset-inline-start: auto;
+    inset-inline-end: 4px;
   }
 
   .listItemImage-large .listItemIndicators .indicator,
   .listItemImage-large .listItemIndicators .playedIndicator {
     min-width: 20px;
-    width: 20px !important;
     height: 20px !important;
+  }
+
+  /* An unplayed count widens to fit its digits; the played tick is square. */
+  .listItemImage-large .listItemIndicators .indicator {
+    padding: 0 4px;
+  }
+
+  .listItemImage-large .listItemIndicators .playedIndicator {
+    width: 20px !important;
+    padding: 0;
   }
 
   .listItemImage-large .listItemIndicators .indicatorIcon,
@@ -2047,6 +2265,32 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   border-radius: var(--ms-radius-control) !important;
 }
 
+/* The 60px thumbnail of a list row carries 18px badges with 14px glyphs, not
+   the 24px ones of a poster. */
+.listItemImage:not(.listItemImage-large) .indicator,
+.listItemImage:not(.listItemImage-large) .mediaSourceIndicator {
+  min-width: 18px;
+  height: 18px !important;
+  padding: 0 4px;
+}
+
+.listItemImage:not(.listItemImage-large) .playedIndicator {
+  width: 18px !important;
+  padding: 0;
+}
+
+.listItemImage:not(.listItemImage-large) .indicator > .material-icons,
+.listItemImage:not(.listItemImage-large) .indicatorIcon {
+  font-size: 14px !important;
+}
+
+/* Jellyfin's SVG icons fill the badge (width: auto); these get 14px too. */
+.listItemImage:not(.listItemImage-large) .indicator > svg,
+.listItemImage:not(.listItemImage-large) .mediaSourceIndicator > svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+
 .listItemMediaInfo .mediaInfoItem,
 .listItem .secondary {
   color: var(--ms-fg-muted) !important;
@@ -2058,9 +2302,11 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
   color: var(--ms-fg-muted) !important;
 }
 
-.listItemButton:hover,
-.listItem .paper-icon-button-light:not(.listItemImageButton):hover {
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .listItemButton:hover,
+  .listItem .paper-icon-button-light:not(.listItemImageButton):hover {
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 /* >>> MODULE: 06-item-detail.css <<< */
@@ -2223,7 +2469,8 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   }
 }
 
-/* Chips: official rating, resolution, audio/subtitle facts. */
+/* Chips: official rating, resolution, audio/subtitle facts. All of them are
+   McHub's filled chip, the rating included. */
 .mediaInfoText,
 .mediaInfoOfficialRating,
 .mediaInfoProgramAttribute {
@@ -2237,11 +2484,6 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   font-size: var(--ms-text-xs) !important;
   font-weight: 500 !important;
   line-height: 1.25;
-}
-
-.mediaInfoOfficialRating {
-  border: 1px solid var(--ms-border-default) !important;
-  background-color: transparent !important;
 }
 
 .closedCaptionMediaInfoText {
@@ -2315,8 +2557,13 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-fg-primary) !important;
 }
 
-.mainDetailButtons .detailButton:hover:not(:disabled) {
-  background-color: var(--ms-surface-3) !important;
+/* Priority, lowest first: the hover fill, the Played and Favorite states, a
+   state's own hover tint, then focus (further down). The hover fill and the
+   states have the same weight, so a state wins by coming later. */
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .detailButton:hover {
+    background-color: var(--ms-surface-3) !important;
+  }
 }
 
 .mainDetailButtons .detailButton-icon {
@@ -2328,14 +2575,33 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-fg-on-accent) !important;
 }
 
-.mainDetailButtons .btnPlay:hover:not(:disabled) {
-  background-color: var(--ms-accent-strong-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .btnPlay:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+    color: var(--ms-fg-on-accent) !important;
+  }
 }
 
 /* When Play is hidden, Replay becomes the primary action. */
 .mainDetailButtons .btnPlay.hide + .btnReplay {
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .btnPlay.hide + .btnReplay:hover {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
+}
+
+/* The icons carry the Played and Favorite states in every engine, also on a
+   focused button; with :has() the whole button takes the state's tint. */
+.mainDetailButtons .btnPlaystate .playstatebutton-icon-played {
+  color: var(--ms-ok-fg) !important;
+}
+
+.mainDetailButtons .btnUserRating .ratingbutton-icon-withrating {
+  color: var(--ms-bad-fg) !important;
 }
 
 .mainDetailButtons .btnPlaystate:has(.playstatebutton-icon-played) {
@@ -2348,12 +2614,26 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-bad-fg) !important;
 }
 
-.mainDetailButtons .btnPlaystate .playstatebutton-icon-played,
-.mainDetailButtons .btnUserRating .ratingbutton-icon-withrating {
-  color: inherit !important;
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .btnPlaystate:has(.playstatebutton-icon-played):hover {
+    background-color: var(--ms-ok-tint-hover) !important;
+  }
+
+  .mainDetailButtons .btnUserRating:has(.ratingbutton-icon-withrating):hover {
+    background-color: var(--ms-bad-tint-hover) !important;
+  }
 }
 
-.mainDetailButtons .detailButton.show-focus:focus,
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the remote-focus ring with it. */
+.mainDetailButtons .detailButton.show-focus:focus {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+  transform: none !important;
+}
+
 .mainDetailButtons .detailButton:focus-visible {
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
@@ -2440,18 +2720,21 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   font-weight: 500;
 }
 
-.detailsGroupItem .button-link:hover {
-  color: var(--ms-accent) !important;
+@media (hover: hover) and (pointer: fine) {
+  .detailsGroupItem .button-link:hover {
+    color: var(--ms-accent) !important;
+  }
 }
 
 /* React renders a wrapper per fact, empty when the item has none; empty
    wrappers must not hold grid cells. Two rules, so an engine without :has()
-   still drops the empty ones. */
+   still drops the empty ones. A fact rendered straight into the group, with
+   no wrapper, stays. */
 .itemDetailsGroup > div:empty {
   display: none;
 }
 
-.itemDetailsGroup > div:not(:has(.detailsGroupItem)) {
+.itemDetailsGroup > div:not(.detailsGroupItem):not(:has(.detailsGroupItem)) {
   display: none;
 }
 
@@ -2640,6 +2923,21 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   text-overflow: ellipsis;
 }
 
+/* The SyncPlay and Cast buttons sit behind a hairline, apart from the
+   title. */
+.videoOsd-appBar > .MuiBox-root:not(:empty) {
+  align-items: center;
+  margin-inline-start: 4px;
+}
+
+.videoOsd-appBar > .MuiBox-root:not(:empty)::before {
+  content: "";
+  width: 1px;
+  height: 24px;
+  margin-inline-end: 8px;
+  background-color: var(--ms-player-border-strong);
+}
+
 .videoOsd-appBar .MuiIconButton-root,
 .osdHeader .headerButton {
   width: 44px;
@@ -2652,10 +2950,12 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 }
 
 /* .skinHeader.osdHeader outweighs the page header's own hover and press fills. */
-.videoOsd-appBar .MuiIconButton-root:hover,
-.osdHeader .headerButton:hover,
-.skinHeader.osdHeader .headerButton:hover:not(:disabled) {
-  background-color: var(--ms-player-btn-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .videoOsd-appBar .MuiIconButton-root:hover,
+  .osdHeader .headerButton:hover,
+  .skinHeader.osdHeader .headerButton:hover:not(:disabled) {
+    background-color: var(--ms-player-btn-hover) !important;
+  }
 }
 
 .videoOsd-appBar .MuiIconButton-root:active,
@@ -2663,7 +2963,13 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   background-color: var(--ms-player-btn-active) !important;
 }
 
-.videoOsd-appBar .MuiIconButton-root.Mui-focusVisible,
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the remote-focus ring with it. */
+.videoOsd-appBar .MuiIconButton-root.Mui-focusVisible {
+  outline: 2px solid var(--ms-focus);
+  outline-offset: -2px;
+}
+
 .videoOsd-appBar .MuiIconButton-root:focus-visible {
   outline: 2px solid var(--ms-focus);
   outline-offset: -2px;
@@ -2772,7 +3078,13 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   background-color: var(--ms-player-btn-active) !important;
 }
 
-.videoOsdBottom .paper-icon-button-light.show-focus:focus,
+.videoOsdBottom .paper-icon-button-light.show-focus:focus {
+  transform: none !important;
+  background-color: var(--ms-player-btn-active) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px;
+}
+
 .videoOsdBottom .paper-icon-button-light:focus-visible {
   transform: none !important;
   background-color: var(--ms-player-btn-active) !important;
@@ -2847,10 +3159,16 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   background-color: transparent !important;
 }
 
-.sliderContainer:hover .mdl-slider-background-flex,
 .mdl-slider-container:focus-within .mdl-slider-background-flex {
   height: 6px !important;
   margin-top: -3px !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sliderContainer:hover .mdl-slider-background-flex {
+    height: 6px !important;
+    margin-top: -3px !important;
+  }
 }
 
 .mdl-slider {
@@ -2873,14 +3191,24 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   box-shadow: none !important;
 }
 
-.mdl-slider-hoverthumb:hover::-webkit-slider-thumb,
 .mdl-slider.show-focus:focus::-webkit-slider-thumb {
   transform: scale(1.167) !important;
 }
 
-.mdl-slider-hoverthumb:hover::-moz-range-thumb,
+@media (hover: hover) and (pointer: fine) {
+  .mdl-slider-hoverthumb:hover::-webkit-slider-thumb {
+    transform: scale(1.167) !important;
+  }
+}
+
 .mdl-slider.show-focus:focus::-moz-range-thumb {
   transform: scale(1.167) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mdl-slider-hoverthumb:hover::-moz-range-thumb {
+    transform: scale(1.167) !important;
+  }
 }
 
 .mdl-slider:focus-visible::-webkit-slider-thumb {
@@ -3022,12 +3350,20 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   transition: none !important;
 }
 
-.skip-button:hover,
 .skip-button:focus {
   background-color: var(--ms-accent-strong) !important;
   border-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
   transform: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skip-button:hover {
+    background-color: var(--ms-accent-strong) !important;
+    border-color: var(--ms-accent-strong) !important;
+    color: var(--ms-fg-on-accent) !important;
+    transform: none !important;
+  }
 }
 
 .skip-button:focus-visible {
@@ -3128,14 +3464,24 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-fg-on-accent) !important;
 }
 
-.upNextDialog-button:hover,
 .upNextDialog-button:focus {
   background-color: var(--ms-player-btn-active) !important;
 }
 
-.upNextDialog-button.btnStartNow:hover,
+@media (hover: hover) and (pointer: fine) {
+  .upNextDialog-button:hover {
+    background-color: var(--ms-player-btn-active) !important;
+  }
+}
+
 .upNextDialog-button.btnStartNow:focus {
   background-color: var(--ms-accent-strong-hover) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .upNextDialog-button.btnStartNow:hover {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -3437,9 +3783,14 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 
 /* Delete keeps its tone, like its icon, when hovered or focused (6:1 on
    either fill). */
-.actionSheetMenuItem[data-id="delete"]:hover,
 .actionSheetMenuItem[data-id="delete"]:focus {
   color: var(--ms-bad) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .actionSheetMenuItem[data-id="delete"]:hover {
+    color: var(--ms-bad) !important;
+  }
 }
 
 .actionsheetMenuItemIcon {
@@ -3508,7 +3859,9 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 
 /* The library toolbar's filter, sort and view panels float 6px below their
    button, as McHub's dropdowns do, instead of touching it. (Menus keep
-   Jellyfin's placement.) */
+   Jellyfin's placement.) This assumes the panel opens below its button, as
+   Jellyfin anchors every such panel; one MUI flipped above its button would
+   sit 6px lower, over the button's edge. */
 .MuiPopover-paper:not(.MuiMenu-paper) {
   margin-top: 6px;
 }
@@ -3568,10 +3921,16 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   }
 }
 
-.MuiMenuItem-root.Mui-selected,
-.MuiMenuItem-root.Mui-selected:hover {
+.MuiMenuItem-root.Mui-selected {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiMenuItem-root.Mui-selected:hover {
+    background-color: var(--ms-accent-soft) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .MuiMenuItem-root.Mui-focusVisible,
@@ -3783,8 +4142,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   color: var(--ms-fg-primary) !important;
 }
 
-.MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):hover {
-  background-color: var(--ms-surface-3) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):hover {
+    background-color: var(--ms-surface-3) !important;
+  }
 }
 
 .MuiButton-contained,
@@ -3793,9 +4154,11 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   color: var(--ms-fg-on-accent) !important;
 }
 
-.MuiButton-contained:hover,
-.MuiButton-containedPrimary:hover {
-  background-color: var(--ms-accent-strong-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-contained:hover,
+  .MuiButton-containedPrimary:hover {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 .MuiButton-containedInherit,
@@ -3804,9 +4167,11 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   color: var(--ms-fg-primary) !important;
 }
 
-.MuiButton-containedInherit:hover,
-.MuiButton-containedSecondary:hover {
-  background-color: var(--ms-surface-3) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-containedInherit:hover,
+  .MuiButton-containedSecondary:hover {
+    background-color: var(--ms-surface-3) !important;
+  }
 }
 
 /* Status variants keep their tone, also on hover (the generic contained hover
@@ -3816,8 +4181,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   color: var(--ms-bad-fg) !important;
 }
 
-.MuiButton-containedError:hover {
-  background-color: var(--ms-bad-tint-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-containedError:hover {
+    background-color: var(--ms-bad-tint-hover) !important;
+  }
 }
 
 .MuiButton-containedSuccess {
@@ -3835,16 +4202,18 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   color: var(--ms-accent-fg) !important;
 }
 
-.MuiButton-containedSuccess:hover {
-  background-color: var(--ms-ok-tint-hover) !important;
-}
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-containedSuccess:hover {
+    background-color: var(--ms-ok-tint-hover) !important;
+  }
 
-.MuiButton-containedWarning:hover {
-  background-color: var(--ms-warn-tint-hover) !important;
-}
+  .MuiButton-containedWarning:hover {
+    background-color: var(--ms-warn-tint-hover) !important;
+  }
 
-.MuiButton-containedInfo:hover {
-  background-color: var(--ms-accent-soft-hover) !important;
+  .MuiButton-containedInfo:hover {
+    background-color: var(--ms-accent-soft-hover) !important;
+  }
 }
 
 .MuiButton-outlined {
@@ -3852,20 +4221,24 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   color: var(--ms-fg-primary) !important;
 }
 
-.MuiButton-outlined:hover {
-  background-color: var(--ms-surface-2) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-outlined:hover {
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 .MuiButton-textPrimary {
   color: var(--ms-accent) !important;
 }
 
-.MuiButton-textPrimary:hover {
-  background-color: var(--ms-accent-soft) !important;
-}
+@media (hover: hover) and (pointer: fine) {
+  .MuiButton-textPrimary:hover {
+    background-color: var(--ms-accent-soft) !important;
+  }
 
-.MuiButton-textInherit:hover {
-  background-color: var(--ms-surface-2) !important;
+  .MuiButton-textInherit:hover {
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 .MuiButton-root.Mui-disabled {
@@ -3876,13 +4249,21 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   border-radius: var(--ms-radius-sm) !important;
 }
 
-.MuiIconButton-root:hover {
-  background-color: var(--ms-surface-2) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiIconButton-root:hover {
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 /* Menu rows draw their ring inside the row (see above), so it doesn't spill
    over the rows next to them. */
-.MuiButtonBase-root.Mui-focusVisible:not(.MuiMenuItem-root),
+.MuiButtonBase-root.Mui-focusVisible:not(.MuiMenuItem-root) {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+}
+
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the remote-focus ring with it. */
 .MuiButton-root:focus-visible,
 .MuiIconButton-root:focus-visible {
   outline: 2px solid var(--ms-focus) !important;
@@ -4006,10 +4387,12 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   opacity: 1;
 }
 
-.emby-input:hover:not(:disabled),
-.emby-textarea:hover:not(:disabled),
-.emby-select-withcolor:hover:not(:disabled) {
-  border-color: var(--ms-fg-faint) !important;
+@media (hover: hover) and (pointer: fine) {
+  .emby-input:hover:not(:disabled),
+  .emby-textarea:hover:not(:disabled),
+  .emby-select-withcolor:hover:not(:disabled) {
+    border-color: var(--ms-fg-faint) !important;
+  }
 }
 
 .emby-input:focus,
@@ -4024,6 +4407,13 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 .emby-select-tv-withcolor:focus {
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
+}
+
+/* Jellyfin grows a focused select by 4% in the TV layout, past the fields
+   above and below it. The ring marks focus instead, as on every other
+   control. */
+.emby-select-focusscale:focus {
+  transform: none !important;
 }
 
 .emby-input:disabled,
@@ -4115,8 +4505,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   display: none !important;
 }
 
-.MuiFilledInput-root:hover {
-  border-color: var(--ms-fg-faint);
+@media (hover: hover) and (pointer: fine) {
+  .MuiFilledInput-root:hover {
+    border-color: var(--ms-fg-faint);
+  }
 }
 
 .MuiFilledInput-root.Mui-focused {
@@ -4131,8 +4523,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   border-radius: var(--ms-radius-sm) !important;
 }
 
-.MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
-  border-color: var(--ms-fg-faint) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+    border-color: var(--ms-fg-faint) !important;
+  }
 }
 
 .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
@@ -4180,6 +4574,19 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 
 .MuiSelect-icon {
   color: var(--ms-fg-muted) !important;
+}
+
+/* MUI selects (the React settings pages) draw a filled triangle. Stroking
+   its two sloped sides, and leaving out the top, turns it into the chevron
+   of Jellyfin's own selects, in the icon's colour (also in forced colours).
+   The sides are 7.07 units long and the top 10, so the dash pattern covers
+   the sides and stops just short of the corners at either end of the top. */
+.MuiSelect-icon[data-testid="ArrowDropDownIcon"] {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-dasharray: 14.1 10.042;
+  stroke-dashoffset: -0.02;
 }
 
 /* --------------------------------------------------------------------------
@@ -4235,11 +4642,13 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 
 /* Radio rows in dialogs (sort and filter menus in the TV and classic
    layouts): remote and keyboard focus highlights the whole row, not only the
-   radio dot. The rows reach 8px past the text so the fill has room. Two
-   rules, so a browser without :has() still gets the TV one. */
+   radio dot. The rows reach 8px past the text and 4px above and below it so
+   the fill and ring have room; the margins give those 4px back, so the rows
+   keep Jellyfin's spacing. Two rules, so a browser without :has() still gets
+   the TV one. */
 .dialog .radio-label-block {
-  margin-inline: -8px;
-  padding: 2px 8px;
+  margin: calc(0.5em - 4px) -8px;
+  padding: 4px 8px;
   border-radius: var(--ms-radius-sm);
 }
 
@@ -4251,6 +4660,15 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 .dialog .radio-label-block:has(> .mdl-radio__button:focus-visible) {
   background-color: var(--ms-accent-soft);
   outline: 2px solid var(--ms-focus);
+}
+
+/* 3px in the TV layout, as on its buttons and rows. */
+.layout-tv .dialog .radio-label-block.show-focus:focus-within {
+  outline-width: 3px;
+}
+
+.layout-tv .dialog .radio-label-block:has(> .mdl-radio__button:focus-visible) {
+  outline-width: 3px;
 }
 
 .mdl-switch__track {
@@ -4691,9 +5109,11 @@ a[is=emby-linkbutton]:focus-visible,
   outline-offset: 2px !important;
 }
 
+/* Rows, tabs and the player's dock buttons draw the ring inside. */
 .emby-tab-button:focus-visible,
 .navMenuOption:focus-visible,
-.listItem:focus-visible {
+.listItem:focus-visible,
+.videoOsdBottom .paper-icon-button-light:focus-visible {
   outline-offset: -2px !important;
 }
 
@@ -4732,6 +5152,11 @@ a[is=emby-linkbutton]:focus-visible,
   min-height: 2.8em;
 }
 
+/* The glyph fills half the button, as on the desktop, not a fixed 22px. */
+.layout-tv .mainDetailButtons .detailButton-icon {
+  font-size: 1.4em !important;
+}
+
 /* --------------------------------------------------------------------------
    3. Touch: comfortable targets on coarse pointers
    -------------------------------------------------------------------------- */
@@ -4757,6 +5182,29 @@ a[is=emby-linkbutton]:focus-visible,
   .emby-scrollbuttons-button {
     width: 44px;
     height: 44px;
+  }
+}
+
+/* The theme's hover fills and colours follow a mouse only (each sits in a
+   (hover: hover) and (pointer: fine) block), because on a touch screen the
+   control you tapped keeps its hover look until you tap elsewhere. Jellyfin's
+   own hover rules apply everywhere; where the theme doesn't already outweigh
+   them, these put the tapped control back to its resting look. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .navMenuOption:hover,
+  .listItem:hover,
+  .selectionCommandsPanel .paper-icon-button-light:not(:disabled):hover {
+    background-color: transparent;
+  }
+
+  .button-link:hover,
+  .textActionButton:hover {
+    text-decoration: none;
+  }
+
+  .listItemImageButton:hover,
+  .cardOverlayContainer > .cardOverlayFab-primary:hover {
+    transform: none;
   }
 }
 
@@ -4789,8 +5237,7 @@ a[is=emby-linkbutton]:focus-visible,
   .raised:active:not(:disabled),
   .fab:active:not(:disabled),
   .button-submit:active:not(:disabled),
-  .cardOverlayContainer > .cardOverlayFab-primary:active,
-  .emby-select-focusscale:focus {
+  .cardOverlayContainer > .cardOverlayFab-primary:active {
     transform: none !important;
   }
 
@@ -4843,7 +5290,6 @@ a[is=emby-linkbutton]:focus-visible,
     border: 1px solid ButtonText !important;
   }
 
-  :focus-visible,
   .card:focus > .cardBox,
   .emby-button.show-focus:focus,
   .paper-icon-button-light.show-focus:focus,
@@ -4852,9 +5298,19 @@ a[is=emby-linkbutton]:focus-visible,
     outline: 2px solid Highlight !important;
   }
 
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+  }
+
   .navMenuOption-selected::before,
   .emby-tab-button-active::after,
-  .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
+  .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before,
+  .MuiTabs-indicator,
+  .tvguide .programCell-active .guideProgramName::before {
+    background-color: Highlight !important;
+  }
+
+  .listItem:has(> .playlistIndexIndicatorImage)::before {
     background-color: Highlight !important;
   }
 
@@ -4951,6 +5407,16 @@ a[is=emby-linkbutton]:focus-visible,
   color: var(--ms-fg-primary) !important;
 }
 
+/* Phones: the column shows only the logo, so it takes 18% of the screen
+   instead of Jellyfin's 24%, and the programmes get the rest. Jellyfin's
+   own widths take over from 31.25em, where its rules start. */
+@media not all and (min-width: 31.25em) {
+  .tvguide .channelsContainer,
+  .tvguide .guide-channelTimeslotHeader {
+    width: 18vw;
+  }
+}
+
 .guideChannelNumber {
   color: var(--ms-fg-muted);
   font-variant-numeric: tabular-nums;
@@ -4989,24 +5455,26 @@ a[is=emby-linkbutton]:focus-visible,
 }
 
 /* Airing now: accent-soft fill, an indigo hairline just inside the tile and
-   McHub's straight 3px indigo rule at its start. The rule is drawn inside the
-   tile, so it runs exactly the tile's height and stops at its corners, which
-   are square at the start to meet it. */
+   McHub's 3px indigo rule at its start, drawn inside the tile and clipped by
+   its corners. */
 .tvguide .programCell-active {
   background-color: var(--ms-guide-airing) !important;
-  border-start-start-radius: 0 !important;
-  border-end-start-radius: 0 !important;
   outline: 1px solid rgb(var(--ms-accent-rgb) / 0.35) !important;
   outline-offset: -3px;
   color: var(--ms-fg-primary) !important;
 }
 
-/* The rule is drawn on the programme's name block, which fills the tile.
-   When a programme began before the guide's visible start, Jellyfin slides
-   that block to the visible edge and shows a "<", so the rule moves with it
-   and still marks the tile where it begins on screen. */
+/* When a programme began before the guide's visible start, Jellyfin slides
+   the programme's name block by the share of the tile that is out of view,
+   measured as a share of the block's own width, and shows a "<". The block
+   reaches under the tile's 2px gutters, so its width is the tile's and the
+   slide brings it exactly to the visible edge. The rule moves with the
+   block, behind a 2px canvas strip like the gutter of a tile that starts on
+   screen, so every airing row's rule starts 2px from the edge. */
 .tvguide .programCell .guideProgramName {
   align-self: stretch;
+  margin-inline: -2px;
+  padding-inline: calc(0.7em + 2px);
 }
 
 .tvguide .programCell-active .guideProgramName::before {
@@ -5015,16 +5483,20 @@ a[is=emby-linkbutton]:focus-visible,
   top: 0;
   bottom: 0;
   inset-inline-start: 0;
+  box-sizing: content-box;
   width: 3px;
+  border-inline-start: 2px solid var(--ms-canvas);
   background-color: var(--ms-accent);
+  background-clip: padding-box;
   pointer-events: none;
 }
 
 /* Jellyfin slides the name block without narrowing it, so a long title ran
    past the tile's end and was cut mid-letter. Where the browser can tie an
    animation to scrolling, the block's end padding grows by the part of the
-   tile scrolled out of view, so the title ends in an ellipsis inside the
-   tile. Elsewhere the title is clipped as in stock Jellyfin. */
+   tile scrolled out of view (the tile's width is 100% of the block's
+   containing box plus the two 2px gutters), so the title ends in an ellipsis
+   inside the tile. Elsewhere the title is clipped as in stock Jellyfin. */
 @supports (animation-timeline: view()) {
   html:not([dir=rtl]) .tvguide .programCell {
     view-timeline: --ms-guide-cell inline;
@@ -5039,11 +5511,11 @@ a[is=emby-linkbutton]:focus-visible,
 
 @keyframes ms-guide-name-inset {
   from {
-    padding-inline-end: 0.7em;
+    padding-inline-end: calc(0.7em + 2px);
   }
 
   to {
-    padding-inline-end: calc(100% + 0.7em);
+    padding-inline-end: calc(100% + 0.7em + 6px);
   }
 }
 
@@ -5106,15 +5578,13 @@ a[is=emby-linkbutton]:focus-visible,
 .tvguide .programCell:focus::after {
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   border: 2px solid var(--ms-canvas);
   border-radius: var(--ms-radius-sm);
   pointer-events: none;
-}
-
-.tvguide .programCell-active:focus::after {
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
 }
 
 .tvguide .programCell-active:focus .guideProgramName::before {
@@ -5307,9 +5777,11 @@ a[is=emby-linkbutton]:focus-visible,
   color: inherit !important;
 }
 
-.nowPlayingBarText .button-link:hover,
-.nowPlayingBarText a:hover {
-  color: var(--ms-accent) !important;
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBarText .button-link:hover,
+  .nowPlayingBarText a:hover {
+    color: var(--ms-accent) !important;
+  }
 }
 
 .nowPlayingBarCurrentTime {
@@ -5323,10 +5795,12 @@ a[is=emby-linkbutton]:focus-visible,
   color: var(--ms-fg-secondary) !important;
 }
 
-.nowPlayingBar .paper-icon-button-light:hover:not(:disabled),
-.nowPlayingBar .mediaButton:hover:not(:disabled) {
-  color: var(--ms-fg-primary) !important;
-  background-color: var(--ms-surface-2) !important;
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBar .paper-icon-button-light:hover:not(:disabled),
+  .nowPlayingBar .mediaButton:hover:not(:disabled) {
+    color: var(--ms-fg-primary) !important;
+    background-color: var(--ms-surface-2) !important;
+  }
 }
 
 /* Play / pause is the dock's one filled control: a 36px accent disc inside a
@@ -5346,8 +5820,10 @@ a[is=emby-linkbutton]:focus-visible,
   font-size: 24px;
 }
 
-.nowPlayingBar .playPauseButton:hover:not(:disabled) {
-  background-color: var(--ms-accent-strong-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBar .playPauseButton:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 .nowPlayingBarPositionContainer .mdl-slider-background-flex {
@@ -5355,6 +5831,13 @@ a[is=emby-linkbutton]:focus-visible,
   margin-top: -1.5px !important;
   border-radius: 0;
   background-color: var(--ms-track) !important;
+}
+
+/* A song is buffered whole almost at once, so the buffered range would paint
+   the line's whole width in a pale tone. The line shows only the track and
+   the progress. */
+.nowPlayingBarPositionContainer .mdl-slider-background-upper {
+  background-color: transparent !important;
 }
 
 /* The progress line runs edge to edge, like the dock under it, instead of
@@ -5375,15 +5858,33 @@ a[is=emby-linkbutton]:focus-visible,
   opacity: 0;
 }
 
-.nowPlayingBar:hover .nowPlayingBarPositionSlider::-webkit-slider-thumb,
-.nowPlayingBarPositionSlider:focus-visible::-webkit-slider-thumb,
 .nowPlayingBarPositionSlider:active::-webkit-slider-thumb {
   opacity: 1;
 }
 
-.nowPlayingBar:hover .nowPlayingBarPositionSlider::-moz-range-thumb,
-.nowPlayingBarPositionSlider:focus-visible::-moz-range-thumb,
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBar:hover .nowPlayingBarPositionSlider::-webkit-slider-thumb {
+    opacity: 1;
+  }
+}
+
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the hover and drag thumb with it. */
+.nowPlayingBarPositionSlider:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+
 .nowPlayingBarPositionSlider:active::-moz-range-thumb {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingBar:hover .nowPlayingBarPositionSlider::-moz-range-thumb {
+    opacity: 1;
+  }
+}
+
+.nowPlayingBarPositionSlider:focus-visible::-moz-range-thumb {
   opacity: 1;
 }
 
@@ -5430,8 +5931,10 @@ a[is=emby-linkbutton]:focus-visible,
   border-radius: 50% !important;
 }
 
-.nowPlayingInfoButtons .btnPlayPause:hover:not(:disabled) {
-  background-color: var(--ms-accent-strong-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .nowPlayingInfoButtons .btnPlayPause:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
 }
 
 /* With TV or keyboard focus, both play buttons keep their accent fill and add the
@@ -5489,6 +5992,12 @@ a[is=emby-linkbutton]:focus-visible,
   background-color: var(--ms-accent-soft) !important;
 }
 
+/* Its equaliser sits on an indigo tint, part of the selected row, rather
+   than on a dark tile. */
+.playlistIndexIndicatorImage {
+  background-color: var(--ms-accent-tint) !important;
+}
+
 .listItem:has(> .playlistIndexIndicatorImage)::before {
   content: "";
   position: absolute;
@@ -5502,8 +6011,10 @@ a[is=emby-linkbutton]:focus-visible,
   pointer-events: none;
 }
 
-.playlistSectionButton .paper-icon-button-light:hover:not(:disabled) {
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .playlistSectionButton .paper-icon-button-light:hover:not(:disabled) {
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 /* Remote navigation pad. */
@@ -5646,9 +6157,11 @@ a[is=emby-linkbutton]:focus-visible,
   color: var(--ms-fg-secondary);
 }
 
-.bookplayerButton:hover {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary);
+@media (hover: hover) and (pointer: fine) {
+  .bookplayerButton:hover {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary);
+  }
 }
 
 #dialogToc {
@@ -5670,10 +6183,15 @@ a[is=emby-linkbutton]:focus-visible,
   color: var(--ms-fg-secondary) !important;
 }
 
-#dialogToc .bookplayerButtonIcon:hover,
-#dialogToc .toc li a:hover,
 #dialogToc .toc li a:active {
   color: var(--ms-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #dialogToc .bookplayerButtonIcon:hover,
+  #dialogToc .toc li a:hover {
+    color: var(--ms-accent) !important;
+  }
 }
 
 #comicsPlayer .swiper-pagination {
@@ -5805,6 +6323,18 @@ a[is=emby-linkbutton]:focus-visible,
   }
 }
 
+/* Shuffle, beside Play All, is an icon button like Filter, Sort and View,
+   and takes their square footprint instead of a wide pill. */
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton) {
+  min-width: 36px;
+  padding-inline: 8px !important;
+}
+
+/* Phones get the small toolbar, whose icon buttons are 5px from their edges. */
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped.MuiButton-sizeSmall:not(.MuiButtonGroup-firstButton) {
+  padding-inline: 5px !important;
+}
+
 /* A disabled paging arrow (everything fits on one page) drops its fill, so
    it reads as an arrow that can't be used rather than an empty dark box. */
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.Mui-disabled {
@@ -5886,15 +6416,23 @@ a[is=emby-linkbutton]:focus-visible,
   }
 }
 
-.MuiDrawer-paper .MuiListItemButton-root:hover {
-  background-color: var(--ms-row-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiDrawer-paper .MuiListItemButton-root:hover {
+    background-color: var(--ms-row-hover) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected {
+  background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
 }
 
-.MuiDrawer-paper .MuiListItemButton-root.Mui-selected,
-.MuiDrawer-paper .MuiListItemButton-root.Mui-selected:hover {
-  background-color: var(--ms-accent-soft) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiDrawer-paper .MuiListItemButton-root.Mui-selected:hover {
+    background-color: var(--ms-accent-soft) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
@@ -5946,16 +6484,20 @@ a[is=emby-linkbutton]:focus-visible,
   box-shadow: none !important;
 }
 
-.MuiCard-root:hover {
-  border-color: var(--ms-border-default);
+@media (hover: hover) and (pointer: fine) {
+  .MuiCard-root:hover {
+    border-color: var(--ms-border-default);
+  }
 }
 
 .MuiCardActions-root {
   border-top: 1px solid var(--ms-border-subtle);
 }
 
-.MuiCardActionArea-root:hover .MuiCardActionArea-focusHighlight {
-  opacity: 0.04 !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiCardActionArea-root:hover .MuiCardActionArea-focusHighlight {
+    opacity: 0.04 !important;
+  }
 }
 
 /* --------------------------------------------------------------------------

@@ -157,7 +157,8 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   }
 }
 
-/* Chips: official rating, resolution, audio/subtitle facts. */
+/* Chips: official rating, resolution, audio/subtitle facts. All of them are
+   McHub's filled chip, the rating included. */
 .mediaInfoText,
 .mediaInfoOfficialRating,
 .mediaInfoProgramAttribute {
@@ -171,11 +172,6 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   font-size: var(--ms-text-xs) !important;
   font-weight: 500 !important;
   line-height: 1.25;
-}
-
-.mediaInfoOfficialRating {
-  border: 1px solid var(--ms-border-default) !important;
-  background-color: transparent !important;
 }
 
 .closedCaptionMediaInfoText {
@@ -249,8 +245,13 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-fg-primary) !important;
 }
 
-.mainDetailButtons .detailButton:hover:not(:disabled) {
-  background-color: var(--ms-surface-3) !important;
+/* Priority, lowest first: the hover fill, the Played and Favorite states, a
+   state's own hover tint, then focus (further down). The hover fill and the
+   states have the same weight, so a state wins by coming later. */
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .detailButton:hover {
+    background-color: var(--ms-surface-3) !important;
+  }
 }
 
 .mainDetailButtons .detailButton-icon {
@@ -262,14 +263,33 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-fg-on-accent) !important;
 }
 
-.mainDetailButtons .btnPlay:hover:not(:disabled) {
-  background-color: var(--ms-accent-strong-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .btnPlay:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+    color: var(--ms-fg-on-accent) !important;
+  }
 }
 
 /* When Play is hidden, Replay becomes the primary action. */
 .mainDetailButtons .btnPlay.hide + .btnReplay {
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .btnPlay.hide + .btnReplay:hover {
+    background-color: var(--ms-accent-strong-hover) !important;
+  }
+}
+
+/* The icons carry the Played and Favorite states in every engine, also on a
+   focused button; with :has() the whole button takes the state's tint. */
+.mainDetailButtons .btnPlaystate .playstatebutton-icon-played {
+  color: var(--ms-ok-fg) !important;
+}
+
+.mainDetailButtons .btnUserRating .ratingbutton-icon-withrating {
+  color: var(--ms-bad-fg) !important;
 }
 
 .mainDetailButtons .btnPlaystate:has(.playstatebutton-icon-played) {
@@ -282,12 +302,26 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-bad-fg) !important;
 }
 
-.mainDetailButtons .btnPlaystate .playstatebutton-icon-played,
-.mainDetailButtons .btnUserRating .ratingbutton-icon-withrating {
-  color: inherit !important;
+@media (hover: hover) and (pointer: fine) {
+  .mainDetailButtons .btnPlaystate:has(.playstatebutton-icon-played):hover {
+    background-color: var(--ms-ok-tint-hover) !important;
+  }
+
+  .mainDetailButtons .btnUserRating:has(.ratingbutton-icon-withrating):hover {
+    background-color: var(--ms-bad-tint-hover) !important;
+  }
 }
 
-.mainDetailButtons .detailButton.show-focus:focus,
+/* :focus-visible gets its own rule: an engine without it drops any selector
+   list that names it, and would lose the remote-focus ring with it. */
+.mainDetailButtons .detailButton.show-focus:focus {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 2px;
+  transform: none !important;
+}
+
 .mainDetailButtons .detailButton:focus-visible {
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
@@ -374,18 +408,21 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   font-weight: 500;
 }
 
-.detailsGroupItem .button-link:hover {
-  color: var(--ms-accent) !important;
+@media (hover: hover) and (pointer: fine) {
+  .detailsGroupItem .button-link:hover {
+    color: var(--ms-accent) !important;
+  }
 }
 
 /* React renders a wrapper per fact, empty when the item has none; empty
    wrappers must not hold grid cells. Two rules, so an engine without :has()
-   still drops the empty ones. */
+   still drops the empty ones. A fact rendered straight into the group, with
+   no wrapper, stays. */
 .itemDetailsGroup > div:empty {
   display: none;
 }
 
-.itemDetailsGroup > div:not(:has(.detailsGroupItem)) {
+.itemDetailsGroup > div:not(.detailsGroupItem):not(:has(.detailsGroupItem)) {
   display: none;
 }
 
