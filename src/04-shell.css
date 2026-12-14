@@ -240,12 +240,18 @@
   gap: 14px;
   min-height: 40px;
   box-sizing: border-box;
-  padding: 0 26px !important;
   border-radius: 0 !important;
   color: var(--ms-fg-muted) !important;
   font-size: var(--ms-text-sm) !important;
   font-weight: 500 !important;
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
+}
+
+/* Jellyfin pads drawer rows per direction ([dir=ltr] .navMenuOption, with
+   !important); [dir] matches that weight, so the 26px inset wins. */
+.navMenuOption,
+[dir] .navMenuOption {
+  padding: 0 26px !important;
 }
 
 .navMenuOption:hover {
@@ -533,9 +539,9 @@ a[data-role=button]:focus {
 
 /* Phones: Jellyfin pins the rail 144px from the top, 12px below its own
    header. Moonstone's touch-size toolbar buttons make that header 149px tall,
-   so the rail moves down to keep the gap. With only a few pixels between the
-   rail and the last card column, the letters stand on the canvas without a
-   panel around them. (:not(#ms-rail) weighs as much as an id, so this wins
+   so the rail moves down to keep the gap. With little room between the rail
+   and the last card column, the letters stand on the canvas without a panel
+   around them. (:not(#ms-rail) weighs as much as an id, so this wins
    over the panel treatment every in-page MUI Paper gets.) */
 @media (max-width: 599.98px) {
   .alphaPicker-fixed-right > .MuiPaper-root:not(#ms-rail) {
@@ -547,6 +553,14 @@ a[data-role=button]:focus {
 @media (max-width: 599.98px) and (pointer: coarse) {
   .alphaPicker-fixed-right {
     margin-top: 16px;
+  }
+}
+
+/* Phones: the rail floats over the grid's right gutter, which is only 3.3% of
+   the screen, so the grid makes room to keep its last column clear of it. */
+@media (max-width: 599.98px) {
+  .padded-bottom-page:has(> .alphaPicker-fixed-right) > .itemsContainer.padded-right {
+    padding-inline-end: 22px;
   }
 }
 
@@ -601,7 +615,15 @@ a[data-role=button]:focus {
   border-end-end-radius: var(--ms-radius-sm) !important;
 }
 
+/* The footer holds the audio dock. It stays on screen when nothing is playing
+   (and keeps the dock's box while the dock slides away), so it draws no fill
+   or hairline of its own: the dock has both. Only the safe-area strip under a
+   showing dock takes the dock's fill. */
 .appfooter {
-  background-color: var(--ms-canvas) !important;
-  border-top: 1px solid var(--ms-border-subtle);
+  background-color: transparent !important;
+  border-top: 0;
+}
+
+.appfooter:has(.nowPlayingBar:not(.nowPlayingBar-hidden)) {
+  background-color: var(--ms-surface-1) !important;
 }

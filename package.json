@@ -40,9 +40,9 @@
     "jellyfin-12"
   ],
   "author": "McEveritts",
-  "license": "MIT",
+  "license": "MIT AND OFL-1.1",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.11"
   },
   "devDependencies": {
     "playwright": "1.59.1"

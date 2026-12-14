@@ -83,7 +83,7 @@ On Debian and Ubuntu package installs (`/usr/share/jellyfin/web`), upgrading `je
    sudo /usr/local/sbin/ensure-moonstone-jellyfin-web
    ```
 
-   Don't keep the source in `/etc/jellyfin`: the Jellyfin service account can write to that folder. The helper runs as root, so it refuses a source that is a symbolic link, or that sits in a file or folder anyone but root can change. It also refuses a web or backup folder like that.
+   Don't keep the source in `/etc/jellyfin`: the Jellyfin service account can write to that folder. The helper runs as root, so it refuses a source that is a symbolic link, or that sits in a file or folder anyone but root can change. It also refuses a web or backup folder like that, a linked web or backup folder (with or without a trailing slash), and an `index.html` or installed `moonstone-xbox-nav.js` that is a link or that anyone but root can change. It changes nothing when it refuses, and it never changes the mode or owner of a backup folder that already exists.
 
 2. Add the APT hook:
 

@@ -72,12 +72,98 @@ test('the contract gate really rejects forbidden styling', () => {
     '.a { font-size: 8pt; }',
     '.a { font-size: 2vw; }',
     '.a { filter: drop-shadow(0 0 2px #000); }',
-    ':root { --ms-text-xs: 0.7rem; }'
+    ':root { --ms-text-xs: 0.7rem; }',
+    // Sizes are evaluated, not read number by number.
+    '.a { font-size: calc(1rem * 0.5); }',
+    '.a { font-size: calc(2em / 10); }',
+    '.a { font-size: max(11px, 0.5rem); }',
+    '.a { font-size: clamp(10px, 1rem, 11px); }',
+    '.a { font-size: small; }',
+    '.a { font-size: smaller; }',
+    '.a { font-size: 0; }',
+    '.a { font-size: var(--ms-nowhere); }',
+    ':root { --ms-tiny: 10px; } .a { font-size: var(--ms-tiny); }',
+    // Vendor box-shadows and weights hidden behind a custom property.
+    '.a { -webkit-box-shadow: 0 0 8px #000; }',
+    '.a { -moz-box-shadow: 0 0 8px #000; }',
+    ':root { --ms-heavy: 800; } .a { font-weight: var(--ms-heavy); }',
+    '.a { font-weight: calc(700); }',
+    // A string can't end a rule early or open a comment that hides the rest.
+    '.a::after { content: "}"; box-shadow: 0 0 8px #000; }',
+    '.a::after { content: "/*"; } .b { box-shadow: 0 0 8px #000; } /* */'
   ];
   for (const css of bad) {
     assert.throws(() => build.validateContract(css), undefined, css);
   }
-  assert.doesNotThrow(() => build.validateContract('.a { box-shadow: var(--ms-shadow-popover); border-radius: 0 4px 4px 0; }'));
+  const good = [
+    '.a { box-shadow: var(--ms-shadow-popover); border-radius: 0 4px 4px 0; }',
+    '.a { font-size: max(1rem, 16px); }',
+    '.a { font-size: calc(max(1rem, 16px) * 0.75); }',
+    '.a { font-size: calc(2em * 20 / 24); }',
+    '.a { font-size: var(--ms-nowhere, 13px); }',
+    ':root { --ms-weight: 600; } .a { font-weight: var(--ms-weight) !important; }',
+    '.a::after { content: "font-size: 2px; box-shadow: 0 0 8px red"; }'
+  ];
+  for (const css of good) {
+    assert.doesNotThrow(() => build.validateContract(css), css);
+  }
+  // A preset can use the theme's own text tokens.
+  assert.doesNotThrow(() => build.validateContract('.a { font-size: var(--ms-text-xs); }', { context: built }));
+});
+
+test('the offline gate rejects every network reference but keeps inline data', () => {
+  const bad = [
+    '@import "x.css";',
+    '@import url(x.css);',
+    '.a { background: url(https://cdn.example/x.png); }',
+    '.a { background: url("//cdn.example/x.png"); }',
+    '.a { background-image: image-set("https://cdn.example/x.png" 1x); }',
+    '.a { background-image: -webkit-image-set(url(http://cdn.example/x.png) 1x); }',
+    '@font-face { font-family: x; src: url(https://cdn.example/x.woff2); }'
+  ];
+  for (const css of bad) {
+    assert.throws(() => build.validateOffline(css), /Offline gate failed/, css);
+  }
+  const good = [
+    `.a { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'/>"); }`,
+    `.a { background-image: url(data:image/svg+xml;utf8,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27/%3E); }`,
+    '.a::after { content: "@import"; }',
+    '/* @import url(https://cdn.example/x.css); */ .a { color: red; }'
+  ];
+  for (const css of good) {
+    assert.doesNotThrow(() => build.validateOffline(css), css);
+  }
+});
+
+test('comment stripping and string masking respect quotes', () => {
+  assert.equal(build.stripComments('.a { content: "/* keep */"; } /* drop */'), '.a { content: "/* keep */"; } ');
+  assert.equal(build.stripComments(`.a { content: 'it\\'s /*'; }/**/`), `.a { content: 'it\\'s /*'; }`);
+  const masked = build.maskStrings('.a[title="}{;"] { content: "a;b"; }');
+  assert.equal(masked.length, '.a[title="}{;"] { content: "a;b"; }'.length);
+  assert.equal(masked, '.a[title="   "] { content: "   "; }');
+  const decls = [...build.declarations('.a[title="}"] { content: "x;y"; color: red; }')];
+  assert.deepEqual(decls.map((d) => d.prop), ['content', 'color']);
+});
+
+test('the selector gate tells ids from classes and other words', () => {
+  const { idExists, tokenExists } = require('./precise_audit');
+  const corpus = [
+    'const page = document.getElementById("itemDetailPage");',
+    '<div id="loginPage" class="page forgotPasswordPinPage">',
+    'template: `<div id=\\"videoOsdPage\\">`',
+    'el.querySelector("#btnSave")',
+    '.forgotPasswordPage{}'
+  ].join('\n');
+  for (const id of ['itemDetailPage', 'loginPage', 'videoOsdPage', 'btnSave']) {
+    assert.ok(idExists(id, corpus), `${id} is an id upstream`);
+  }
+  // A class or a bare word is not an id.
+  assert.ok(!idExists('forgotPasswordPinPage', corpus), 'a class name is not an id');
+  assert.ok(!idExists('forgotPasswordPage', corpus), 'a CSS class selector is not an id');
+  assert.ok(!idExists('loginPag', corpus), 'a prefix is not a match');
+  assert.ok(idExists('ms-anything', corpus), 'Moonstone hooks are its own');
+  assert.ok(tokenExists('forgotPasswordPinPage', corpus));
+  assert.ok(!tokenExists('forgotPassword', corpus));
 });
 
 test('the syntax gate rejects unbalanced braces, brackets, parentheses, strings and comments', () => {
@@ -164,14 +250,39 @@ test('elements Jellyfin hides on transitionend keep a real opacity transition', 
       .filter((d) => d.prop.startsWith('transition'));
     assert.deepEqual(own, [], `${sel} keeps Jellyfin's transition`);
   }
-  // The only `transition: none` allowed mirrors upstream's own .no-transition hook.
+  // Longhands count too: nothing anywhere zeroes a duration or drops every
+  // property, which would stop transitionend just as `transition: none` does.
+  for (const d of build.declarations(built)) {
+    const v = d.value.replace(/!important/i, '').trim();
+    if (d.prop === 'transition-duration') assert.ok(!/(^|,)\s*0m?s\s*(,|$)/.test(v), `${d.selector} { transition-duration: ${v} }`);
+    if (d.prop === 'transition-property') assert.notEqual(v, 'none', `${d.selector} { transition-property: none }`);
+  }
+  // Jellyfin hides Up Next and the skip button on the first transitionend that
+  // reaches them (Up Next hides the event's target), so they fade opacity and
+  // nothing else...
+  for (const sel of ['.skip-button', '.upNextContainer']) {
+    for (const t of rulesFor(built, (s) => s.split(',').map((x) => x.trim()).includes(sel)).filter((d) => d.prop === 'transition')) {
+      const props = t.value.replace(/!important/i, '').split(',').map((part) => part.trim().split(/\s+/)[0]);
+      assert.deepEqual([...new Set(props)], ['opacity'], `${sel} transitions only opacity: ${t.value}`);
+    }
+  }
+  // ...and `transition: none` is allowed only for upstream's own .no-transition
+  // hook and for what sits inside those two.
   const none = [...build.declarations(built)].filter((d) => d.prop === 'transition' && /^none\b/.test(d.value));
-  assert.deepEqual(none.map((d) => d.selector), ['.skip-button.no-transition']);
+  for (const d of none) {
+    const parts = d.selector.split(',').map((x) => x.trim());
+    assert.ok(parts.every((x) => x === '.skip-button.no-transition' || /^\.(skip-button|upNextContainer) \*/.test(x)), d.selector);
+  }
+  assert.ok(none.some((d) => d.selector === '.skip-button.no-transition'), 'the .no-transition hook');
+  assert.ok(none.some((d) => /\.upNextContainer \*/.test(d.selector)), 'nothing inside Up Next transitions');
 });
 
 test('reduced motion shortens transitions to 1ms instead of removing them', () => {
   const block = built.slice(built.indexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(block, /transition-duration:\s*1ms !important/);
+  // The backdrop fade ends rather than stops: Jellyfin waits for its animationend.
+  assert.match(block, /\.backdropImageFadeIn\s*\{\s*animation-duration:\s*1ms !important/);
+  assert.doesNotMatch(block.slice(0, block.indexOf('@media (forced-colors')), /animation:\s*none|animation-duration:\s*0m?s/);
   // An id's weight, so it beats class-level `transition: ... !important` rules.
   assert.match(block, /\*:not\(#ms-reduced-motion\)\s*,/);
   assert.doesNotMatch(block.slice(0, block.indexOf('@media (forced-colors')), /transition:\s*none/);

@@ -31,8 +31,8 @@ jobs:
       - name: Syntax, design contract and moonstone.css freshness
         run: npm test
 
-      - name: Committed moonstone.css matches src/
-        run: git diff --exit-code moonstone.css
+      - name: Committed moonstone.css matches a fresh build of src/
+        run: npm run build && git diff --exit-code moonstone.css
 
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium

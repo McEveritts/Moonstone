@@ -150,9 +150,10 @@
   --ms-media-tag-border: rgba(241, 245, 249, 0.14);
   --ms-track: #182032;
   --ms-scroll-thumb: #56657f;
-  --ms-scrim: rgba(2, 6, 23, 0.72);
+  --ms-scrim: rgba(7, 9, 14, 0.7); /* the canvas, so a dimmed page keeps its hue */
   --ms-backdrop-veil: rgba(7, 9, 14, 0.9);
   --ms-backdrop-veil-hero: rgba(7, 9, 14, 0.5); /* item-page hero band only */
+  --ms-backdrop-veil-login: rgba(7, 9, 14, 0.97); /* a server's splash screen behind sign-in */
 
   /* --- Player (flat islands over video) --- */
   --ms-player-scrim: rgba(12, 16, 24, 0.94);
@@ -161,8 +162,8 @@
   --ms-player-btn-hover: var(--ms-surface-3);    /* the islands are surface 1, so controls step up the slate ramp */
   --ms-player-btn-active: var(--ms-border-default);
   --ms-player-surface: var(--ms-surface-2);
-  --ms-player-track: var(--ms-border-default);
-  --ms-player-buffered: var(--ms-border-strong);
+  --ms-player-track: var(--ms-border-strong);    /* 2.6:1 on the dock */
+  --ms-player-buffered: var(--ms-border-control); /* 3.9:1 on the dock */
   --ms-player-inset: 16px;
   --ms-player-live: #fb7185;
   --ms-player-dock-clearance: 118px; /* the dock's height plus its inset from the bottom */
@@ -200,8 +201,10 @@
   --ms-ease: ease;
 
   /* --- Jellyfin MUI palette bridge (cssVarPrefix "jf") ---
-     MUI writes these per colour scheme as [data-theme="..."] rules at runtime;
-     !important lets the Custom CSS (which loads first) win over all of them. */
+     MUI writes these per colour scheme as [data-theme="..."] rules at runtime,
+     and the display theme's stylesheet sets them too. Source order can't be
+     relied on against either, so they are !important here (see "Why the
+     bridge uses !important" in docs/architecture.md). */
   --jf-palette-mode: dark !important;
   --jf-palette-primary-main: var(--ms-accent-strong) !important;
   --jf-palette-primary-mainChannel: var(--ms-accent-strong-rgb) !important;
@@ -848,12 +851,18 @@ kbd {
   gap: 14px;
   min-height: 40px;
   box-sizing: border-box;
-  padding: 0 26px !important;
   border-radius: 0 !important;
   color: var(--ms-fg-muted) !important;
   font-size: var(--ms-text-sm) !important;
   font-weight: 500 !important;
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
+}
+
+/* Jellyfin pads drawer rows per direction ([dir=ltr] .navMenuOption, with
+   !important); [dir] matches that weight, so the 26px inset wins. */
+.navMenuOption,
+[dir] .navMenuOption {
+  padding: 0 26px !important;
 }
 
 .navMenuOption:hover {
@@ -1141,9 +1150,9 @@ a[data-role=button]:focus {
 
 /* Phones: Jellyfin pins the rail 144px from the top, 12px below its own
    header. Moonstone's touch-size toolbar buttons make that header 149px tall,
-   so the rail moves down to keep the gap. With only a few pixels between the
-   rail and the last card column, the letters stand on the canvas without a
-   panel around them. (:not(#ms-rail) weighs as much as an id, so this wins
+   so the rail moves down to keep the gap. With little room between the rail
+   and the last card column, the letters stand on the canvas without a panel
+   around them. (:not(#ms-rail) weighs as much as an id, so this wins
    over the panel treatment every in-page MUI Paper gets.) */
 @media (max-width: 599.98px) {
   .alphaPicker-fixed-right > .MuiPaper-root:not(#ms-rail) {
@@ -1155,6 +1164,14 @@ a[data-role=button]:focus {
 @media (max-width: 599.98px) and (pointer: coarse) {
   .alphaPicker-fixed-right {
     margin-top: 16px;
+  }
+}
+
+/* Phones: the rail floats over the grid's right gutter, which is only 3.3% of
+   the screen, so the grid makes room to keep its last column clear of it. */
+@media (max-width: 599.98px) {
+  .padded-bottom-page:has(> .alphaPicker-fixed-right) > .itemsContainer.padded-right {
+    padding-inline-end: 22px;
   }
 }
 
@@ -1209,9 +1226,17 @@ a[data-role=button]:focus {
   border-end-end-radius: var(--ms-radius-sm) !important;
 }
 
+/* The footer holds the audio dock. It stays on screen when nothing is playing
+   (and keeps the dock's box while the dock slides away), so it draws no fill
+   or hairline of its own: the dock has both. Only the safe-area strip under a
+   showing dock takes the dock's fill. */
 .appfooter {
-  background-color: var(--ms-canvas) !important;
-  border-top: 1px solid var(--ms-border-subtle);
+  background-color: transparent !important;
+  border-top: 0;
+}
+
+.appfooter:has(.nowPlayingBar:not(.nowPlayingBar-hidden)) {
+  background-color: var(--ms-surface-1) !important;
 }
 
 /* >>> MODULE: 05-cards.css <<< */
@@ -1344,13 +1369,16 @@ a[data-role=button]:focus {
   background-color: transparent !important;
 }
 
-/* Chapter cards: the chapter name and its start time sit in a full-width strip
-   along the bottom of the image. */
+/* Chapter cards: the chapter name and its start time sit in an opaque
+   surface-1 strip along the bottom of the image, under a hairline, so they
+   read like every other card's caption and no artwork shows through. */
 .chapterCardImageContainer ~ .innerCardFooter {
   right: 0;
   margin: 0 !important;
   padding: 7px 12px 8px;
+  border-top: 1px solid var(--ms-border-subtle);
   border-radius: 0 !important;
+  background-color: var(--ms-surface-1) !important;
 }
 
 .chapterCardImageContainer ~ .innerCardFooter > .cardText {
@@ -1522,7 +1550,7 @@ a[data-role=button]:focus {
 }
 
 /* --------------------------------------------------------------------------
-   4. Hover overlay: a calm flat scrim + McHub's 40px indigo play circle
+   4. Hover overlay: a calm flat scrim + McHub's 44px indigo play circle
    -------------------------------------------------------------------------- */
 .cardOverlayContainer {
   background-color: rgba(7, 9, 14, 0.42) !important;
@@ -1571,28 +1599,54 @@ a[data-role=button]:focus {
   background-color: var(--ms-media-tag-bg) !important;
 }
 
+/* Touch layouts put a play button in a card's bottom corner. It is a small
+   player island: a 32px circle in the islands' fill and hairline, inside a
+   44px target. */
+.cardOverlayButton-br > .cardOverlayButton {
+  padding: 6px !important;
+}
+
+.cardOverlayButton-br .cardOverlayButtonIcon {
+  box-sizing: border-box;
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid var(--ms-player-border);
+  border-radius: 50% !important;
+  background-color: var(--ms-player-scrim) !important;
+  font-size: 20px !important;
+}
+
 .cardOverlayButton-br .cardOverlayButton:hover .cardOverlayButtonIcon,
 .cardOverlayButton-br .cardOverlayButton:focus .cardOverlayButtonIcon {
   background-color: var(--ms-surface-3) !important;
 }
 
 /* The library grid's React cards draw the poster play button as a plain icon
-   button with no icon box, so the backing goes on the button itself, and it
-   sits just inside the corner like the badges at the top. */
+   button with no icon box, so the circle is the button itself, 6px inside the
+   corner. */
 .MuiButtonGroup-root.cardOverlayButton-br {
-  margin: 4px;
+  margin: 6px;
 }
 
 .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton {
-  border-radius: var(--ms-radius-sm) !important;
-  background-color: var(--ms-media-tag-bg) !important;
+  box-sizing: border-box;
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 !important;
+  border: 1px solid var(--ms-player-border) !important;
+  border-radius: 50% !important;
+  background-color: var(--ms-player-scrim) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+.MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton svg {
+  font-size: 20px;
 }
 
 /* --------------------------------------------------------------------------
    5. Focus (keyboard, remote, controller)
    -------------------------------------------------------------------------- */
-.card.show-focus:not(.show-animation) .cardBox.visualCardBox,
 .card.show-focus:not(.show-animation) .cardBox:not(.visualCardBox) .cardScalable {
   border-width: 0 !important;
   border-radius: 0 !important;
@@ -1621,9 +1675,33 @@ a[data-role=button]:focus {
   border-color: transparent !important;
 }
 
+/* Jellyfin's dark theme gives a focused card an accent border with
+   !important, after a mouse click too. Only keyboard and remote focus change
+   the border here. */
+.card:focus:not(:focus-visible):not(.show-focus) .cardBox.visualCardBox {
+  border-color: var(--ms-border-subtle) !important;
+}
+
+.card:focus:not(:focus-visible):not(.show-focus) .cardBox:not(.visualCardBox) .cardScalable {
+  border-color: transparent !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:focus:not(:focus-visible):not(.show-focus):hover > .visualCardBox {
+    border-color: var(--ms-border-default) !important;
+  }
+}
+
 .layout-tv .card:focus > .cardBox {
   outline-width: 3px !important;
   background-color: var(--ms-surface-2) !important;
+}
+
+/* Jellyfin zooms the focused card by 7% in the TV layout, which pushes it
+   into its neighbours and the panel around it. The ring and the lighter fill
+   mark focus instead, as they do for buttons. */
+.card.show-animation:focus > .cardBox {
+  transform: none !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -1710,7 +1788,9 @@ a[data-role=button]:focus {
   }
 }
 
+/* Jellyfin rounds a focused row (.2em); rows stay square here. */
 .listItem:focus {
+  border-radius: 0;
   background-color: var(--ms-accent-soft) !important;
 }
 
@@ -1767,11 +1847,14 @@ a[data-role=button]:focus {
   margin-bottom: 0;
 }
 
-/* The play button on a row's image: a media-tag box that turns accent on
-   hover, instead of upstream's cyan tint and zoom. */
+/* The play button on a row's image: a round player island, like the corner
+   play button on touch cards, that turns accent on hover, instead of
+   upstream's cyan tint and zoom. */
 .listItemImageButton {
-  border-radius: var(--ms-radius-sm) !important;
-  background-color: var(--ms-media-tag-bg) !important;
+  box-sizing: border-box;
+  border: 1px solid var(--ms-player-border);
+  border-radius: 50% !important;
+  background-color: var(--ms-player-scrim) !important;
   color: var(--ms-fg-primary) !important;
   transition: background-color var(--ms-duration) var(--ms-ease) !important;
 }
@@ -1804,6 +1887,38 @@ a[data-role=button]:focus {
 
   .listItemImage-large .listItemImageButton-icon {
     font-size: 20px !important;
+  }
+}
+
+/* Phones: the image is about 86px wide, too small for a centred button beside
+   the watched badge. The button moves to the bottom-left corner, diagonally
+   across from the badge in the top-right one, and both shrink a step. */
+@media (max-width: 30em) {
+  .listItemImage-large .listItemImageButton {
+    width: 28px;
+    height: 28px;
+    margin: auto auto 4px 4px;
+  }
+
+  .listItemImage-large .listItemImageButton-icon {
+    font-size: 18px !important;
+  }
+
+  .listItemImage-large .listItemIndicators {
+    top: 4px;
+    right: 4px;
+  }
+
+  .listItemImage-large .listItemIndicators .indicator,
+  .listItemImage-large .listItemIndicators .playedIndicator {
+    min-width: 20px;
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .listItemImage-large .listItemIndicators .indicatorIcon,
+  .listItemImage-large .listItemIndicators .indicator > .material-icons {
+    font-size: 13px !important;
   }
 }
 
@@ -1865,10 +1980,11 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   background-color: var(--ms-backdrop-veil-hero) !important;
 }
 
-/* Upstream paints a gradient over the mobile backdrop; Moonstone stays flat. */
+/* Upstream paints a gradient over the mobile backdrop. Moonstone lays the same
+   flat 50% canvas veil over it as over the hero band on wide screens. */
 .layout-mobile .itemBackdrop::before {
   background: none !important;
-  background-color: transparent !important;
+  background-color: var(--ms-backdrop-veil-hero) !important;
 }
 
 .detailRibbon,
@@ -1888,6 +2004,12 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
    title needs room from the band's top edge. */
 .layout-tv .detailRibbon {
   padding-top: 1em;
+}
+
+/* With no backdrop band in the TV layout, the image would start right under
+   the header; it lines up with the top of the title instead. */
+.layout-tv .detailImageContainer .card {
+  top: 1em;
 }
 
 .detailPagePrimaryContainer {
@@ -2158,8 +2280,16 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .itemDetailsGroup {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: 12px 24px;
+  gap: 1rem 1.5rem;
   margin: 1.25rem 0;
+}
+
+/* A season page has no people or studios, and an item may have no genres. An
+   empty fact grid or genre line would still hold its margins open above the
+   episode list. */
+.itemDetailsGroup:not(:has(.detailsGroupItem)),
+.itemGenres:empty {
+  display: none;
 }
 
 .itemDetailsGroup .detailsGroupItem {
@@ -2573,8 +2703,9 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 }
 
 /* --------------------------------------------------------------------------
-   3. Sliders (emby-slider / .mdl-slider): 4px track that grows to 6px,
-      28% buffered, indigo progress, 12px white thumb
+   3. Sliders (emby-slider / .mdl-slider): a 4px track that grows to 6px,
+      strong-hairline track, lighter buffered range, indigo progress, 12px
+      white thumb
    -------------------------------------------------------------------------- */
 .mdl-slider-background-flex {
   height: 4px !important;
@@ -2637,11 +2768,18 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   outline-offset: 2px;
 }
 
-/* Chapter markers sit inside the track like McHub's notches. */
+/* Chapter markers are McHub's notches, centred on the track: the marker row
+   moves to the slider's middle, where the track runs, and each marker centres
+   on that line (upstream hangs them a little above it). */
+.sliderMarkerContainer {
+  top: 50% !important;
+}
+
 .sliderMarker {
   width: 2px !important;
   height: 8px !important;
   border-radius: 0;
+  transform: translateY(-50%) !important;
 }
 
 .sliderMarker.unwatched {
@@ -2757,7 +2895,7 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-fg-primary) !important;
   font-size: var(--ms-text-sm) !important;
   font-weight: 600 !important;
-  transition: opacity 0.2s ease-out, background-color 120ms var(--ms-ease) !important;
+  transition: opacity 0.2s ease-out !important;
 }
 
 .skip-button.no-transition {
@@ -2807,6 +2945,21 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 
 .upNextDialog-hidden {
   opacity: 0 !important;
+}
+
+/* Jellyfin hides the skip button and Up Next on the first transitionend that
+   reaches them, and Up Next adds .hide to whatever element that event came
+   from. A button's hover, focus or press transition ending first would hide
+   the button and leave the card invisible but still covering the corner. So
+   these two fade their opacity and nothing else, and nothing inside them
+   transitions at all. */
+.skip-button *:not(#ms-transitionend),
+.skip-button *:not(#ms-transitionend)::before,
+.skip-button *:not(#ms-transitionend)::after,
+.upNextContainer *:not(#ms-transitionend),
+.upNextContainer *:not(#ms-transitionend)::before,
+.upNextContainer *:not(#ms-transitionend)::after {
+  transition: none !important;
 }
 
 .upNextDialog-nextVideoText {
@@ -2934,8 +3087,9 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 /* Jellyfin opens the player's settings, audio and subtitle menus over the
    button that opened them, which puts them across the dock. While the player
    page is showing, they open upwards from just above it instead; Jellyfin's
-   horizontal placement is kept. */
-html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen) {
+   horizontal placement is kept. The SyncPlay menu opens from the top bar, so
+   it stays by its button. */
+html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen):not(.syncPlayGroupMenu) {
   box-sizing: border-box;
   top: auto !important;
   bottom: calc(var(--ms-player-dock-clearance) + 8px) !important;
@@ -2956,7 +3110,11 @@ html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen) {
    pages in the DOM and hides the others with .hide, and a cached player page
    can still hold a dock that never got .videoOsdBottom-hidden. A .videoSubtitles
    layer anchored to the top (Vertical position 0 or above sets an inline top)
-   stays where it is. --ms-subtitle-lift: 0px turns this off. */
+   stays where it is. Chrome's native cues give no such signal (the line is set
+   in script) and are clipped to the video box, so a cue anchored to the top
+   moves out of view while the controls show. Nothing in CSS can avoid that;
+   docs/presets.md sends those users to Subtitle styling: Custom or the preset
+   that sets --ms-subtitle-lift: 0px, which turns the lift off. */
 video::-webkit-media-text-track-container {
   transition: transform var(--ms-duration) var(--ms-ease);
 }
@@ -3003,6 +3161,14 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   background-color: var(--ms-scrim) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+/* A menu opened from a button sits beside it (Jellyfin writes its position
+   into the sheet's style) and leaves the page undimmed, like Jellyfin's MUI
+   menus and McHub's player menu. Dialogs and full-screen sheets keep the
+   scrim. */
+.dialogBackdrop:has(+ .dialogContainer > .actionSheet[style*="left:"]) {
+  background-color: transparent !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -3065,9 +3231,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   min-height: 40px;
 }
 
-/* Action sheets (context menus, track pickers). */
+/* Action sheets (context menus, track pickers): 8px corners, like every
+   menu. */
 .actionSheet {
-  border-radius: var(--ms-radius-lg) !important;
+  border-radius: var(--ms-radius-md) !important;
   padding: 0 !important;
 }
 
@@ -3229,11 +3396,18 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   padding: 6px !important;
 }
 
+/* One row spec for every menu, as for action sheets: 40px rows of 13.4px
+   text (MUI's list text would otherwise set its own 1rem). */
 .MuiMenuItem-root {
-  min-height: 36px !important;
+  min-height: 40px !important;
   border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-body) !important;
   font-size: var(--ms-text-sm) !important;
+}
+
+.MuiMenuItem-root .MuiTypography-root,
+.MuiMenuItem-root .MuiListItemText-primary {
+  font-size: inherit !important;
 }
 
 .MuiMenuItem-root.Mui-focusVisible {
@@ -3377,16 +3551,25 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 }
 
 /* The library's filter menu is a stack of accordions inside a popover. There
-   they read as McHub menu rows: no boxes, a hairline between rows, and, with
-   a mouse, 40px rows, so all of them fit in the menu's height. */
+   they read as McHub menu rows: no boxes, 13.4px text, and, with a mouse,
+   40px rows, so all of them fit in the menu's height. As in other menus, a
+   hairline separates groups only: an open section from the rows around it. */
 .MuiPopover-paper .MuiAccordion-root {
   border: 0;
   border-radius: 0 !important;
   background-color: transparent !important;
 }
 
-.MuiPopover-paper .MuiAccordion-root + .MuiAccordion-root {
+.MuiPopover-paper .MuiAccordion-root.Mui-expanded:not(:first-of-type) {
   border-top: 1px solid var(--ms-border-subtle);
+}
+
+.MuiPopover-paper .MuiAccordion-root.Mui-expanded:not(:last-of-type) {
+  border-bottom: 1px solid var(--ms-border-subtle);
+}
+
+.MuiPopover-paper .MuiAccordionSummary-content .MuiTypography-root {
+  font-size: var(--ms-text-sm) !important;
 }
 
 .MuiPopover-paper .MuiAccordionSummary-root {
@@ -3736,13 +3919,26 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   background-image: none !important;
 }
 
-/* Search page field. */
+/* Search page field: the magnifier sits inside the field at its start, as in
+   McHub's search box. The field is the last thing in its row, so the icon is
+   placed from the row's bottom edge. */
 .searchFieldsInner {
-  gap: 8px;
+  position: relative;
 }
 
-.searchfields-icon {
+.searchFieldsInner > .searchfields-icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  bottom: 10px;
+  z-index: 1;
+  margin: 0 !important;
   color: var(--ms-fg-muted) !important;
+  font-size: 20px !important;
+  pointer-events: none;
+}
+
+.searchFieldsInner .searchfields-txtSearch {
+  padding-inline-start: 40px !important;
 }
 
 /* MUI text fields (Filled is Jellyfin's default variant). */
@@ -3796,6 +3992,18 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 .MuiInputLabel-root.Mui-focused,
 .MuiFormLabel-root.Mui-focused {
   color: var(--ms-accent) !important;
+}
+
+/* MUI shrinks a field's floating label to 75% of 1rem, about 11px at
+   Jellyfin's desktop size. Moonstone sets no text below 12px, so the shrunk
+   label starts from at least 16px. The outlined variant's notch is sized by
+   hidden legend text, which has to match the shrunk label. */
+.MuiInputLabel-root.MuiInputLabel-shrink {
+  font-size: max(1rem, 16px) !important;
+}
+
+.MuiOutlinedInput-notchedOutline > legend {
+  font-size: calc(max(1rem, 16px) * 0.75) !important;
 }
 
 .MuiFormHelperText-root {
@@ -4004,11 +4212,11 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
  *
  * McHub's sign-in panel: max 420px, surface-1, hairline border with a 2px
  * accent-strong top rule, 12px corners, 32/32/24 padding, a 19px title,
- * sunken fields and one full-width indigo button. Secondary actions (Quick
- * Connect, forgot password, change server) sit below as secondary buttons
- * as wide as the panel's own, and the server's login disclaimer reads as
- * McHub footer copy. The user picker shares the panel's width, three avatars
- * to a row.
+ * sunken fields and one full-width indigo button. Jellyfin draws the
+ * secondary actions (manual sign-in, Quick Connect, forgotten password,
+ * change server) outside its form, so the panel continues under them as its
+ * footer, and the server's login disclaimer reads as McHub footer copy. The
+ * user picker shares the panel's width, three avatars to a row.
  * ============================================================================
  */
 
@@ -4026,6 +4234,12 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   width: 100%;
   margin-top: auto;
   margin-bottom: auto;
+}
+
+/* A server's splash screen shows behind the sign-in page. A deeper veil
+   there keeps it from competing with the panel. */
+html:has(#loginPage:not(.hide)) .backgroundContainer.withBackdrop {
+  background-color: var(--ms-backdrop-veil-login) !important;
 }
 
 /* McHub's sign-in has no header. Jellyfin's header there holds only the logo,
@@ -4046,7 +4260,7 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   background-color: var(--ms-surface-1) !important;
   border: 1px solid var(--ms-border-subtle) !important;
   border-top: 2px solid var(--ms-accent-strong) !important;
-  border-radius: var(--ms-radius-lg) !important;
+  border-radius: var(--ms-radius-lg) var(--ms-radius-lg) 0 0 !important;
   box-shadow: none !important;
 }
 
@@ -4073,9 +4287,11 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   margin-bottom: 20px;
 }
 
+/* The title starts at the panel's left edge in both views, as in McHub. */
 #loginPage .manualLoginForm .sectionTitle,
 #loginPage .visualLoginForm > h1 {
   margin: 0 !important;
+  text-align: start !important;
   color: var(--ms-fg-primary) !important;
   font-size: var(--ms-text-lg) !important;
   font-weight: 600 !important;
@@ -4115,15 +4331,21 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
 
 /* --------------------------------------------------------------------------
    2. Secondary actions and disclaimer
-   They sit under the panel, inset by its border and padding, so they line
-   up with the buttons inside it, and use the same secondary style as Cancel.
+   The panel's footer: the form's bottom hairline separates them from it, and
+   the panel's sides, bottom corners and padding continue around them, so
+   they line up with the buttons inside the form. They use the same
+   secondary style as Cancel.
    -------------------------------------------------------------------------- */
 #loginPage .readOnlyContent {
   box-sizing: border-box;
   width: 100%;
   max-width: 420px !important;
-  margin: 12px auto 0 !important;
-  padding-inline: 33px;
+  margin: 0 auto !important;
+  padding: 16px 32px 24px;
+  border: 1px solid var(--ms-border-subtle);
+  border-top: 0;
+  border-radius: 0 0 var(--ms-radius-lg) var(--ms-radius-lg);
+  background-color: var(--ms-surface-1);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -4157,10 +4379,9 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   border-top: 1px solid var(--ms-border-subtle);
 }
 
-/* No disclaimer set: no orphan footer rule. */
+/* No disclaimer set: no orphan footer rule or space. */
 .loginDisclaimerContainer:has(> .loginDisclaimer:empty) {
-  padding-top: 0;
-  border-top: 0;
+  display: none;
 }
 
 .loginDisclaimer {
@@ -4243,13 +4464,14 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   }
 
   #loginPage .readOnlyContent {
-    padding-inline: 21px;
+    padding: 14px 20px 18px;
   }
 }
 
-/* Forgot-password / PIN pages reuse the same panel. */
+/* Forgot-password / PIN pages reuse the same panel. (The PIN page carries its
+   name as a class, not an id.) */
 #forgotPasswordPage form,
-#forgotPasswordPinPage form {
+.forgotPasswordPinPage form {
   box-sizing: border-box;
   max-width: 420px;
   margin-left: auto;
@@ -4378,8 +4600,15 @@ a[is=emby-linkbutton]:focus-visible,
     --ms-duration-fast: 1ms;
   }
 
-  /* :not(#ms-reduced-motion) matches every element but weighs as much as an
-     id, so this wins over class-level `transition: ... !important` rules. */
+  /* Every transition takes 1ms instead of none at all. Jellyfin and the
+     libraries it ships wait for transitionend in places a theme can't list:
+     the player's dock and top bar, the now-playing bar, the volume pill, the
+     skip button, Up Next, the photo viewer's slides and the fade-in of the
+     library's card images. A 0s transition never fires that event, so they
+     would stick. :not(#ms-reduced-motion) matches every element but weighs as
+     much as an id, so this wins over class-level `transition: ... !important`
+     rules. (Up Next and the skip button keep their insides still; see
+     07-player-osd.css.) */
   *:not(#ms-reduced-motion),
   *:not(#ms-reduced-motion)::before,
   *:not(#ms-reduced-motion)::after {
@@ -4388,17 +4617,28 @@ a[is=emby-linkbutton]:focus-visible,
     scroll-behavior: auto !important;
   }
 
-  .card.show-animation:focus > .cardBox,
   .raised:active:not(:disabled),
   .fab:active:not(:disabled),
   .button-submit:active:not(:disabled),
-  .cardOverlayContainer > .cardOverlayFab-primary:active {
+  .cardOverlayContainer > .cardOverlayFab-primary:active,
+  .emby-select-focusscale:focus {
     transform: none !important;
   }
 
+  /* Fade-ins finish at once; Jellyfin waits for the backdrop's animationend
+     before it tidies up, so these end rather than stop. */
   .lazy-image-fadein,
-  .lazy-image-fadein-fast {
+  .lazy-image-fadein-fast,
+  .backdropImageFadeIn {
     animation-duration: 1ms !important;
+  }
+
+  /* The SyncPlay status icon pulses, and its sync arrows spin, for as long as
+     it shows. It holds still on its first frame instead; Jellyfin hides it on
+     a timer, not on an animation event. */
+  .syncPlayIconCircle,
+  .syncPlayIconCircle .material-icons {
+    animation-play-state: paused !important;
   }
 }
 
@@ -4447,6 +4687,13 @@ a[is=emby-linkbutton]:focus-visible,
   .emby-tab-button-active::after,
   .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
     background-color: Highlight !important;
+  }
+
+  /* The select chevron is an SVG, which forced colours can't recolour, so
+     selects show the browser's own arrow, drawn in the system colours. */
+  .emby-select-withcolor:not(#ms-forced-colors) {
+    appearance: auto !important;
+    background-image: none !important;
   }
 }
 
@@ -4515,7 +4762,9 @@ a[is=emby-linkbutton]:focus-visible,
   background-color: transparent;
 }
 
+/* Jellyfin's own rule here sets a .15em radius with !important. */
 .guide-date-tab-button.show-focus:focus {
+  border-radius: var(--ms-radius-control) !important;
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
 }
@@ -4571,13 +4820,12 @@ a[is=emby-linkbutton]:focus-visible,
 }
 
 /* Airing now: accent-soft fill, an indigo hairline just inside the tile and
-   McHub's straight 2px indigo rule at its start, so the starting corners are
-   square. A program that began earlier can have its start scrolled under
-   the channel column; the hairline still marks it. Focus replaces the
-   hairline with the focus ring. */
+   McHub's straight 3px indigo rule at its start. The rule is drawn inside the
+   tile, so it runs exactly the tile's height and stops at its corners, which
+   are square at the start to meet it. A program that began earlier can have
+   its start scrolled under the channel column; the hairline still marks it. */
 .tvguide .programCell-active {
   background-color: var(--ms-guide-airing) !important;
-  border-inline-start-color: var(--ms-accent) !important;
   border-start-start-radius: 0 !important;
   border-end-start-radius: 0 !important;
   outline: 1px solid rgb(var(--ms-accent-rgb) / 0.35) !important;
@@ -4585,14 +4833,32 @@ a[is=emby-linkbutton]:focus-visible,
   color: var(--ms-fg-primary) !important;
 }
 
+.tvguide .programCell-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background-color: var(--ms-accent);
+  pointer-events: none;
+}
+
 .guideProgramNameText {
   color: var(--ms-fg-primary);
   font-weight: 600 !important;
 }
 
+/* The episode line under a programme's name is muted and regular weight (it
+   sits inside the 600-weight name). */
 .guideProgramSecondaryInfo,
+.guideProgramSecondaryInfo .programSecondaryTitle,
 .guide-programNameCaret {
   color: var(--ms-fg-muted) !important;
+}
+
+.guideProgramSecondaryInfo {
+  font-weight: 400 !important;
 }
 
 .guide-programTextIcon {
@@ -4615,6 +4881,10 @@ a[is=emby-linkbutton]:focus-visible,
   }
 }
 
+/* Focus: the accent fill and Moonstone's double ring. The 2px ring takes the
+   tile's canvas gutter, and a 2px canvas frame inside it parts the ring from
+   the fill, so the ring reads on its own without spilling into the next
+   tile. */
 .tvguide .programCell:focus,
 .tvguide .guide-channelHeaderCell:focus {
   background-color: var(--ms-accent-strong) !important;
@@ -4623,7 +4893,26 @@ a[is=emby-linkbutton]:focus-visible,
   outline-offset: -2px;
 }
 
+.tvguide .programCell:focus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ms-canvas);
+  border-radius: var(--ms-radius-sm);
+  pointer-events: none;
+}
+
+.tvguide .programCell-active:focus::after {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.tvguide .programCell-active:focus::before {
+  display: none;
+}
+
 .tvguide .programCell:focus .guideProgramSecondaryInfo,
+.tvguide .programCell:focus .programSecondaryTitle,
 .tvguide .programCell:focus .guideProgramNameText {
   color: var(--ms-fg-on-accent) !important;
 }
@@ -4948,19 +5237,48 @@ a[is=emby-linkbutton]:focus-visible,
   content: "\e037";
 }
 
+/* The queue's toolbar. Phones pin it to the bottom of the screen, over the
+   list, so there it is a filled bar with a hairline above it. In the desktop
+   and TV layouts it heads the list on the page: no fill, a hairline under
+   it, and room above it to start below the album art. */
 .playlistSectionButton {
-  background-color: var(--ms-surface-1) !important;
-  border-top: 1px solid var(--ms-border-subtle);
   color: var(--ms-fg-secondary) !important;
 }
 
-/* In the desktop and TV layouts the queue follows the player on the page, and
-   its toolbar is a filled strip here (stock leaves it transparent), so it
-   needs room to start below the album art. Phones pin the toolbar to the
-   bottom of the screen instead. */
+.layout-mobile .playlistSectionButton {
+  background-color: var(--ms-surface-1) !important;
+  border-top: 1px solid var(--ms-border-subtle);
+}
+
+.layout-desktop .playlistSectionButton,
+.layout-tv .playlistSectionButton {
+  border-bottom: 1px solid var(--ms-border-subtle);
+}
+
 .layout-desktop .playlistSection,
 .layout-tv .playlistSection {
   margin-top: 24px;
+}
+
+/* The playing track (Jellyfin swaps its image for the equaliser): McHub's
+   selected row, as in the drawer, an accent-soft fill with a 3px indigo bar
+   at its start. */
+.listItem:has(> .playlistIndexIndicatorImage) {
+  position: relative;
+  background-color: var(--ms-accent-soft) !important;
+}
+
+.listItem:has(> .playlistIndexIndicatorImage)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-start-end-radius: var(--ms-radius-control);
+  border-end-end-radius: var(--ms-radius-control);
+  background-color: var(--ms-accent);
+  pointer-events: none;
 }
 
 .playlistSectionButton .paper-icon-button-light:hover:not(:disabled) {
@@ -5194,10 +5512,27 @@ a[is=emby-linkbutton]:focus-visible,
   transition: background-color var(--ms-duration) var(--ms-ease), color var(--ms-duration) var(--ms-ease);
 }
 
-.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorInherit:hover,
-.MuiAppBar-root:not(.osdHeader) .MuiIconButton-colorInherit:hover {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorInherit:hover,
+  .MuiAppBar-root:not(.osdHeader) .MuiIconButton-colorInherit:hover {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+/* On the video page the app bar stays in place with nothing in it. Empty, it
+   draws no hairline, which would otherwise run along the top of the picture. */
+.MuiAppBar-root:empty {
+  border-bottom-width: 0 !important;
+}
+
+/* Library links are 32px pills centred in the 48px bar, like McHub's nav
+   items, instead of filling the bar's height. */
+.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeMedium:not(.MuiButtonGroup-grouped) {
+  height: 32px !important;
+  min-height: 0 !important;
+  align-self: center !important;
+  padding-block: 0 !important;
 }
 
 /* The server name (home link) and a library's view switcher read as titles. */
@@ -5212,17 +5547,48 @@ a[is=emby-linkbutton]:focus-visible,
   color: var(--ms-accent-fg) !important;
 }
 
-.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorPrimary:hover {
-  background-color: var(--ms-accent-soft-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorPrimary:hover {
+    background-color: var(--ms-accent-soft-hover) !important;
+  }
 }
 
 .MuiAppBar-root:not(.osdHeader) .MuiButton-startIcon {
   color: inherit;
 }
 
-/* Library toolbar: grouped icon buttons get hairline separators. */
-.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-groupedText:not(:last-of-type) {
-  border-color: var(--ms-border-default) !important;
+/* Library toolbar: Filter, Sort and View, and the paging arrows, become
+   separate surface-2 buttons like Shuffle beside Play All, without the stock
+   separators between them. */
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text {
+  gap: 4px;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButtonGroup-groupedHorizontal {
+  min-width: 36px;
+  border: 0 !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-surface-2) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButtonGroup-groupedHorizontal:hover {
+    background-color: var(--ms-surface-3) !important;
+  }
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.Mui-disabled {
+  background-color: var(--ms-surface-1) !important;
+  color: var(--ms-fg-faint) !important;
+}
+
+/* The item count beside the library title: a compact 24px chip. */
+.MuiAppBar-root:not(.osdHeader) .MuiChip-root {
+  height: 24px;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiChip-label {
+  padding-inline: 8px;
 }
 
 /* --------------------------------------------------------------------------

@@ -127,13 +127,16 @@
   background-color: transparent !important;
 }
 
-/* Chapter cards: the chapter name and its start time sit in a full-width strip
-   along the bottom of the image. */
+/* Chapter cards: the chapter name and its start time sit in an opaque
+   surface-1 strip along the bottom of the image, under a hairline, so they
+   read like every other card's caption and no artwork shows through. */
 .chapterCardImageContainer ~ .innerCardFooter {
   right: 0;
   margin: 0 !important;
   padding: 7px 12px 8px;
+  border-top: 1px solid var(--ms-border-subtle);
   border-radius: 0 !important;
+  background-color: var(--ms-surface-1) !important;
 }
 
 .chapterCardImageContainer ~ .innerCardFooter > .cardText {
@@ -305,7 +308,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   4. Hover overlay: a calm flat scrim + McHub's 40px indigo play circle
+   4. Hover overlay: a calm flat scrim + McHub's 44px indigo play circle
    -------------------------------------------------------------------------- */
 .cardOverlayContainer {
   background-color: rgba(7, 9, 14, 0.42) !important;
@@ -354,28 +357,54 @@
   background-color: var(--ms-media-tag-bg) !important;
 }
 
+/* Touch layouts put a play button in a card's bottom corner. It is a small
+   player island: a 32px circle in the islands' fill and hairline, inside a
+   44px target. */
+.cardOverlayButton-br > .cardOverlayButton {
+  padding: 6px !important;
+}
+
+.cardOverlayButton-br .cardOverlayButtonIcon {
+  box-sizing: border-box;
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid var(--ms-player-border);
+  border-radius: 50% !important;
+  background-color: var(--ms-player-scrim) !important;
+  font-size: 20px !important;
+}
+
 .cardOverlayButton-br .cardOverlayButton:hover .cardOverlayButtonIcon,
 .cardOverlayButton-br .cardOverlayButton:focus .cardOverlayButtonIcon {
   background-color: var(--ms-surface-3) !important;
 }
 
 /* The library grid's React cards draw the poster play button as a plain icon
-   button with no icon box, so the backing goes on the button itself, and it
-   sits just inside the corner like the badges at the top. */
+   button with no icon box, so the circle is the button itself, 6px inside the
+   corner. */
 .MuiButtonGroup-root.cardOverlayButton-br {
-  margin: 4px;
+  margin: 6px;
 }
 
 .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton {
-  border-radius: var(--ms-radius-sm) !important;
-  background-color: var(--ms-media-tag-bg) !important;
+  box-sizing: border-box;
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 !important;
+  border: 1px solid var(--ms-player-border) !important;
+  border-radius: 50% !important;
+  background-color: var(--ms-player-scrim) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+.MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton svg {
+  font-size: 20px;
 }
 
 /* --------------------------------------------------------------------------
    5. Focus (keyboard, remote, controller)
    -------------------------------------------------------------------------- */
-.card.show-focus:not(.show-animation) .cardBox.visualCardBox,
 .card.show-focus:not(.show-animation) .cardBox:not(.visualCardBox) .cardScalable {
   border-width: 0 !important;
   border-radius: 0 !important;
@@ -404,9 +433,33 @@
   border-color: transparent !important;
 }
 
+/* Jellyfin's dark theme gives a focused card an accent border with
+   !important, after a mouse click too. Only keyboard and remote focus change
+   the border here. */
+.card:focus:not(:focus-visible):not(.show-focus) .cardBox.visualCardBox {
+  border-color: var(--ms-border-subtle) !important;
+}
+
+.card:focus:not(:focus-visible):not(.show-focus) .cardBox:not(.visualCardBox) .cardScalable {
+  border-color: transparent !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:focus:not(:focus-visible):not(.show-focus):hover > .visualCardBox {
+    border-color: var(--ms-border-default) !important;
+  }
+}
+
 .layout-tv .card:focus > .cardBox {
   outline-width: 3px !important;
   background-color: var(--ms-surface-2) !important;
+}
+
+/* Jellyfin zooms the focused card by 7% in the TV layout, which pushes it
+   into its neighbours and the panel around it. The ring and the lighter fill
+   mark focus instead, as they do for buttons. */
+.card.show-animation:focus > .cardBox {
+  transform: none !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -493,7 +546,9 @@
   }
 }
 
+/* Jellyfin rounds a focused row (.2em); rows stay square here. */
 .listItem:focus {
+  border-radius: 0;
   background-color: var(--ms-accent-soft) !important;
 }
 
@@ -550,11 +605,14 @@
   margin-bottom: 0;
 }
 
-/* The play button on a row's image: a media-tag box that turns accent on
-   hover, instead of upstream's cyan tint and zoom. */
+/* The play button on a row's image: a round player island, like the corner
+   play button on touch cards, that turns accent on hover, instead of
+   upstream's cyan tint and zoom. */
 .listItemImageButton {
-  border-radius: var(--ms-radius-sm) !important;
-  background-color: var(--ms-media-tag-bg) !important;
+  box-sizing: border-box;
+  border: 1px solid var(--ms-player-border);
+  border-radius: 50% !important;
+  background-color: var(--ms-player-scrim) !important;
   color: var(--ms-fg-primary) !important;
   transition: background-color var(--ms-duration) var(--ms-ease) !important;
 }
@@ -587,6 +645,38 @@
 
   .listItemImage-large .listItemImageButton-icon {
     font-size: 20px !important;
+  }
+}
+
+/* Phones: the image is about 86px wide, too small for a centred button beside
+   the watched badge. The button moves to the bottom-left corner, diagonally
+   across from the badge in the top-right one, and both shrink a step. */
+@media (max-width: 30em) {
+  .listItemImage-large .listItemImageButton {
+    width: 28px;
+    height: 28px;
+    margin: auto auto 4px 4px;
+  }
+
+  .listItemImage-large .listItemImageButton-icon {
+    font-size: 18px !important;
+  }
+
+  .listItemImage-large .listItemIndicators {
+    top: 4px;
+    right: 4px;
+  }
+
+  .listItemImage-large .listItemIndicators .indicator,
+  .listItemImage-large .listItemIndicators .playedIndicator {
+    min-width: 20px;
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .listItemImage-large .listItemIndicators .indicatorIcon,
+  .listItemImage-large .listItemIndicators .indicator > .material-icons {
+    font-size: 13px !important;
   }
 }
 

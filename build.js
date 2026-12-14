@@ -170,8 +170,56 @@ function validateSyntax(css) {
   if (parens !== 0) throw new Error(`Syntax: ${parens} unclosed '('`);
 }
 
+// Comments go; strings stay, and a "/*" inside a string isn't a comment.
 function stripComments(css) {
-  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+  let out = '';
+  let inString = null;
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    if (inString) {
+      out += ch;
+      if (ch === '\\' && i + 1 < css.length) {
+        out += css[++i];
+      } else if (ch === inString) {
+        inString = null;
+      }
+      continue;
+    }
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      i = end < 0 ? css.length : end + 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'") inString = ch;
+    out += ch;
+  }
+  return out;
+}
+
+// Blank out what's inside each string (same length, newlines kept), so braces,
+// semicolons and colons in content or attribute values aren't read as
+// structure.
+function maskStrings(css) {
+  let out = '';
+  let inString = null;
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    if (inString) {
+      if (ch === '\\' && i + 1 < css.length) {
+        out += '  ';
+        i++;
+      } else if (ch === inString) {
+        inString = null;
+        out += ch;
+      } else {
+        out += ch === '\n' ? '\n' : ' ';
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'") inString = ch;
+    out += ch;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -180,9 +228,16 @@ function stripComments(css) {
 function validateOffline(css) {
   const body = stripComments(css);
   const problems = [];
-  if (/@import\b/i.test(body)) problems.push('active @import');
-  const urls = body.match(/url\(\s*['"]?\s*(?:https?:)?\/\/[^)]*\)/gi) || [];
-  for (const u of urls) problems.push(`external url ${u.slice(0, 80)}`);
+  if (/@import\b/i.test(maskStrings(body))) problems.push('active @import');
+  // A data: URI is inline, whatever text it holds (an SVG's xmlns, say). Any
+  // other absolute or protocol-relative reference, in url(), image-set() or
+  // a bare string, would reach the network.
+  const inline = body
+    .replace(/(["'])data:(?:\\[\s\S]|(?!\1)[\s\S])*\1/gi, '""')
+    .replace(/url\(\s*data:[^)]*\)/gi, 'url()');
+  for (const m of inline.matchAll(/(?:https?:)?\/\/[^\s"'()]+/gi)) {
+    problems.push(`external reference ${m[0].slice(0, 80)}`);
+  }
   if (problems.length) {
     throw new Error(`Offline gate failed:\n  ${problems.join('\n  ')}`);
   }
@@ -193,7 +248,9 @@ function validateOffline(css) {
 // ---------------------------------------------------------------------------
 function* declarations(css) {
   // Walk blocks; yield { selector, prop, value } for every declaration.
-  const body = stripComments(css).replace(/url\((?:[^()"']|"[^"]*"|'[^']*')*\)/g, 'url()');
+  // Strings are blanked first, so a "}" or ";" in one can't end a block or a
+  // declaration early.
+  const body = maskStrings(stripComments(css)).replace(/url\((?:[^()"']|"[^"]*"|'[^']*')*\)/g, 'url()');
   const stack = [];
   let buf = '';
   for (let i = 0; i < body.length; i++) {
@@ -238,28 +295,196 @@ function splitTopLevel(value, sep) {
 
 // Jellyfin's root font size is 93% (desktop) or 90% (mobile), so relative
 // sizes must stay >= 0.84 to land at or above 12px (0.84 x 14.4px = 12.1px).
-const MIN_RELATIVE = 0.84;
+// Font sizes are worked out in px. rem, em and % are taken against Jellyfin's
+// smallest root (14.4px); em and % are relative to the parent, which is
+// assumed to be no smaller than the root. calc(), min(), max(), clamp() and
+// var() are evaluated; anything that can't be (viewport units, unknown
+// properties, keywords that shrink text) fails closed.
+const ROOT_PX = 14.4;
+const MIN_FONT_PX = 12;
+const SAFE_FONT_KEYWORDS = new Set([
+  'inherit', 'initial', 'unset', 'revert', 'revert-layer',
+  'medium', 'large', 'x-large', 'xx-large', 'xxx-large', 'larger'
+]);
+const UNIT_PX = { px: 1, pt: 4 / 3, pc: 16, rem: ROOT_PX, em: ROOT_PX, '%': ROOT_PX / 100 };
 
-function fontSizeOk(value) {
-  const v = value.toLowerCase();
-  if (/^(inherit|initial|unset|revert|100%|1em|1rem)$/.test(v)) return true;
-  if (/(x+-small|smaller)\b/.test(v)) return false;
-  const nums = [...v.matchAll(/(-?\d*\.?\d+)([a-z%]*)/g)];
-  for (const [, n, unit] of nums) {
-    const num = parseFloat(n);
-    if (unit === 'px' && num < 12) return false;
-    if (unit === 'pt' && num < 9) return false;
-    if ((unit === 'rem' || unit === 'em') && num < MIN_RELATIVE) return false;
-    if (unit === '%' && num < MIN_RELATIVE * 100) return false;
-    // Viewport, character and other units can't be checked against 12px.
-    if (unit && !['px', 'pt', 'rem', 'em', '%'].includes(unit)) return false;
+// Every custom property the CSS declares, with each value it's given.
+function customProperties(css) {
+  const map = new Map();
+  for (const d of declarations(css)) {
+    if (!d.prop.startsWith('--')) continue;
+    const value = d.value.replace(/!important/gi, '').trim();
+    if (!map.has(d.prop)) map.set(d.prop, []);
+    map.get(d.prop).push(value);
   }
-  return true;
+  return map;
 }
 
-function validateContract(css) {
+function tokenize(expr) {
+  const tokens = [];
+  const re = /\s*(?:(-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([a-z%]*)|(--[a-z0-9-]+)|([a-z-]+)\(|([-+*/(),]))/giy;
+  let m;
+  let at = 0;
+  while (at < expr.length) {
+    re.lastIndex = at;
+    m = re.exec(expr);
+    if (!m) {
+      if (/^\s*$/.test(expr.slice(at))) break;
+      throw new Error(`can't read "${expr.slice(at, at + 20)}"`);
+    }
+    at = re.lastIndex;
+    if (m[1] !== undefined) tokens.push({ t: 'num', n: parseFloat(m[1]), unit: m[2].toLowerCase() });
+    else if (m[3]) tokens.push({ t: 'ident', v: m[3] });
+    else if (m[4]) tokens.push({ t: 'fn', v: m[4].toLowerCase() });
+    else tokens.push({ t: 'op', v: m[5] });
+  }
+  return tokens;
+}
+
+// Evaluate a length expression to { px } or a plain { n }. Each var() is
+// taken at the smallest value it is ever given, and its fallback counts too.
+function evaluateLength(expr, vars, depth = 0) {
+  if (depth > 8) throw new Error('var() nests too deep');
+  const tokens = tokenize(expr);
+  let i = 0;
+  const peek = () => tokens[i];
+  const take = (v) => {
+    const tok = tokens[i++];
+    if (!tok || (v && tok.v !== v)) throw new Error(`expected ${v || 'a value'}`);
+    return tok;
+  };
+  const scalar = (x) => x.n !== undefined;
+  const combine = (a, b, op) => {
+    if (op === '+' || op === '-') {
+      if (scalar(a) !== scalar(b)) throw new Error('adds a length and a number');
+      const k = scalar(a) ? 'n' : 'px';
+      return { [k]: op === '+' ? a[k] + b[k] : a[k] - b[k] };
+    }
+    if (op === '*') {
+      if (scalar(a) && scalar(b)) return { n: a.n * b.n };
+      if (scalar(a)) return { px: a.n * b.px };
+      if (scalar(b)) return { px: a.px * b.n };
+      throw new Error('multiplies two lengths');
+    }
+    if (!scalar(b) || b.n === 0) throw new Error('divides by a length or zero');
+    return scalar(a) ? { n: a.n / b.n } : { px: a.px / b.n };
+  };
+  const args = () => {
+    const list = [sum()];
+    while (peek() && peek().v === ',') { take(','); list.push(sum()); }
+    take(')');
+    return list;
+  };
+  const extreme = (list, pick) => {
+    if (list.some(scalar) !== list.every(scalar)) throw new Error('mixes lengths and numbers');
+    const k = scalar(list[0]) ? 'n' : 'px';
+    return { [k]: pick(...list.map((x) => x[k])) };
+  };
+  function atom() {
+    const tok = take();
+    if (tok.t === 'num') {
+      if (!tok.unit) return { n: tok.n };
+      if (!(tok.unit in UNIT_PX)) throw new Error(`unit ${tok.unit} can't be checked against ${MIN_FONT_PX}px`);
+      return { px: tok.n * UNIT_PX[tok.unit] };
+    }
+    if (tok.t === 'op' && tok.v === '(') { const v = sum(); take(')'); return v; }
+    if (tok.t === 'op' && tok.v === '-') { const v = atom(); return scalar(v) ? { n: -v.n } : { px: -v.px }; }
+    if (tok.t === 'fn' && tok.v === 'calc') { const v = sum(); take(')'); return v; }
+    if (tok.t === 'fn' && tok.v === 'min') return extreme(args(), Math.min);
+    if (tok.t === 'fn' && tok.v === 'max') return extreme(args(), Math.max);
+    if (tok.t === 'fn' && tok.v === 'clamp') {
+      const [lo, mid, hi] = args();
+      return extreme([lo, extreme([mid, hi], Math.min)], Math.max);
+    }
+    if (tok.t === 'fn' && tok.v === 'var') {
+      const name = take().v;
+      const candidates = [...(vars.get(name) || [])];
+      if (peek() && peek().v === ',') {
+        take(',');
+        let fallback = '';
+        let nest = 0;
+        while (peek() && !(nest === 0 && peek().v === ')')) {
+          const t = take();
+          if (t.t === 'fn' || t.v === '(') nest++;
+          if (t.v === ')') nest--;
+          fallback += t.t === 'num' ? `${t.n}${t.unit} ` : t.t === 'fn' ? `${t.v}(` : `${t.v} `;
+        }
+        candidates.push(fallback);
+      }
+      take(')');
+      if (!candidates.length) throw new Error(`${name} is never set`);
+      const values = candidates.map((c) => evaluateLength(c, vars, depth + 1));
+      return extreme(values, Math.min);
+    }
+    throw new Error(`can't evaluate ${tok.v || tok.n}`);
+  }
+  function product() {
+    let v = atom();
+    while (peek() && (peek().v === '*' || peek().v === '/')) {
+      const op = take().v;
+      v = combine(v, atom(), op);
+    }
+    return v;
+  }
+  function sum() {
+    let v = product();
+    while (peek() && (peek().v === '+' || peek().v === '-')) {
+      const op = take().v;
+      v = combine(v, product(), op);
+    }
+    return v;
+  }
+  const result = sum();
+  if (i !== tokens.length) throw new Error('trailing input');
+  return result;
+}
+
+// Why a font size breaks the 12px floor, or null when it doesn't.
+function fontSizeProblem(value, vars = new Map()) {
+  const v = value.replace(/!important/gi, '').trim().toLowerCase();
+  if (SAFE_FONT_KEYWORDS.has(v)) return null;
+  if (/^(xx?-small|small|smaller|xxx-small)$/.test(v)) return `keyword ${v} can fall under ${MIN_FONT_PX}px`;
+  let result;
+  try {
+    result = evaluateLength(v, vars);
+  } catch (e) {
+    return e.message;
+  }
+  if (result.n !== undefined) return result.n === 0 ? 'zero' : 'a number with no unit';
+  // Tolerance for decimals such as 0.8333rem.
+  if (result.px < MIN_FONT_PX - 0.01) return `${Math.round(result.px * 100) / 100}px`;
+  return null;
+}
+
+function fontSizeOk(value, vars) {
+  return fontSizeProblem(value, vars) === null;
+}
+
+// Why a font weight breaks the 600 ceiling, or null when it doesn't. var()
+// is resolved, and every value the property is ever given must pass.
+function fontWeightProblem(value, vars = new Map(), depth = 0) {
+  const v = value.replace(/!important/gi, '').trim().toLowerCase();
+  if (depth > 8) return 'var() nests too deep';
+  if (/^(normal|lighter|inherit|initial|unset|revert|revert-layer)$/.test(v)) return null;
+  if (/^(bold|bolder)$/.test(v)) return v;
+  if (/^\d+(\.\d+)?$/.test(v)) return parseFloat(v) > 600 ? `${v} is over 600` : null;
+  const m = v.match(/^var\(\s*(--[a-z0-9-]+)\s*(?:,\s*(.+))?\)$/);
+  if (!m) return `can't read ${v}`;
+  const candidates = [...(vars.get(m[1]) || []), ...(m[2] ? [m[2]] : [])];
+  if (!candidates.length) return `${m[1]} is never set`;
+  for (const c of candidates) {
+    const why = fontWeightProblem(c, vars, depth + 1);
+    if (why) return `${m[1]}: ${why}`;
+  }
+  return null;
+}
+
+// context is extra CSS whose custom properties count as set: the built theme,
+// when checking a preset that is pasted after it.
+function validateContract(css, { context = '' } = {}) {
   const violations = [];
   const report = (d, why) => violations.push(`${why}\n      ${d.selector.slice(0, 110)} { ${d.prop}: ${d.value.slice(0, 90)} }`);
+  const vars = customProperties(`${context}\n${css}`);
 
   for (const d of declarations(css)) {
     if (d.selector.startsWith('@font-face')) continue;
@@ -274,7 +499,7 @@ function validateContract(css) {
     if ((d.prop === 'filter' || d.prop === '-webkit-filter') && /(drop-shadow|blur)\(/.test(lower)) {
       report(d, 'filter drop-shadow/blur');
     }
-    if (d.prop === 'box-shadow' && !ALLOWED_BOX_SHADOW.has(lower)) {
+    if (/^(-(webkit|moz)-)?box-shadow$/.test(d.prop) && !ALLOWED_BOX_SHADOW.has(lower)) {
       report(d, 'box-shadow must be none or var(--ms-shadow-popover)');
     }
     if (/^border(-[a-z]+)*-radius$/.test(d.prop)) {
@@ -286,13 +511,13 @@ function validateContract(css) {
         }
       }
     }
-    if (d.prop === 'font-weight') {
-      if (/^(bold|bolder)$/.test(lower)) report(d, 'font-weight bold');
-      const n = parseInt(lower, 10);
-      if (!Number.isNaN(n) && n > 600) report(d, 'font-weight > 600');
+    if (d.prop === 'font-weight' || /^--ms-(weight|font-weight)/.test(d.prop)) {
+      const why = fontWeightProblem(lower, vars);
+      if (why) report(d, `font-weight over 600 or unreadable (${why})`);
     }
-    if ((d.prop === 'font-size' || d.prop.startsWith('--ms-text-')) && !fontSizeOk(lower)) {
-      report(d, 'font-size < 12px');
+    if (d.prop === 'font-size' || d.prop.startsWith('--ms-text-')) {
+      const why = fontSizeProblem(lower, vars);
+      if (why) report(d, `font-size under ${MIN_FONT_PX}px or unreadable (${why})`);
     }
     if (d.prop === 'font') report(d, 'font shorthand (use longhands)');
   }
@@ -366,8 +591,13 @@ module.exports = {
   ALLOWED_RADIUS,
   ALLOWED_BOX_SHADOW,
   assemble,
+  customProperties,
   declarations,
+  evaluateLength,
   fontSizeOk,
+  fontSizeProblem,
+  fontWeightProblem,
+  maskStrings,
   stripComments,
   validateContract,
   validateOffline,

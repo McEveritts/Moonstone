@@ -39,7 +39,7 @@ function findJsFiles() {
 
   // scripts/*.js
   if (fs.existsSync(SCRIPTS_DIR)) {
-    const entries = fs.readdirSync(SCRIPTS_DIR, { withFileTypes: true });
+    const entries = fs.readdirSync(SCRIPTS_DIR, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       if (entry.isFile() && entry.name.endsWith('.js') && entry.name !== 'checkSyntax.js') {
         files.push(path.join(SCRIPTS_DIR, entry.name));

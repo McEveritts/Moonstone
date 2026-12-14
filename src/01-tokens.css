@@ -80,9 +80,10 @@
   --ms-media-tag-border: rgba(241, 245, 249, 0.14);
   --ms-track: #182032;
   --ms-scroll-thumb: #56657f;
-  --ms-scrim: rgba(2, 6, 23, 0.72);
+  --ms-scrim: rgba(7, 9, 14, 0.7); /* the canvas, so a dimmed page keeps its hue */
   --ms-backdrop-veil: rgba(7, 9, 14, 0.9);
   --ms-backdrop-veil-hero: rgba(7, 9, 14, 0.5); /* item-page hero band only */
+  --ms-backdrop-veil-login: rgba(7, 9, 14, 0.97); /* a server's splash screen behind sign-in */
 
   /* --- Player (flat islands over video) --- */
   --ms-player-scrim: rgba(12, 16, 24, 0.94);
@@ -91,8 +92,8 @@
   --ms-player-btn-hover: var(--ms-surface-3);    /* the islands are surface 1, so controls step up the slate ramp */
   --ms-player-btn-active: var(--ms-border-default);
   --ms-player-surface: var(--ms-surface-2);
-  --ms-player-track: var(--ms-border-default);
-  --ms-player-buffered: var(--ms-border-strong);
+  --ms-player-track: var(--ms-border-strong);    /* 2.6:1 on the dock */
+  --ms-player-buffered: var(--ms-border-control); /* 3.9:1 on the dock */
   --ms-player-inset: 16px;
   --ms-player-live: #fb7185;
   --ms-player-dock-clearance: 118px; /* the dock's height plus its inset from the bottom */
@@ -130,8 +131,10 @@
   --ms-ease: ease;
 
   /* --- Jellyfin MUI palette bridge (cssVarPrefix "jf") ---
-     MUI writes these per colour scheme as [data-theme="..."] rules at runtime;
-     !important lets the Custom CSS (which loads first) win over all of them. */
+     MUI writes these per colour scheme as [data-theme="..."] rules at runtime,
+     and the display theme's stylesheet sets them too. Source order can't be
+     relied on against either, so they are !important here (see "Why the
+     bridge uses !important" in docs/architecture.md). */
   --jf-palette-mode: dark !important;
   --jf-palette-primary-main: var(--ms-accent-strong) !important;
   --jf-palette-primary-mainChannel: var(--ms-accent-strong-rgb) !important;

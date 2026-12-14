@@ -29,6 +29,14 @@
   backdrop-filter: none !important;
 }
 
+/* A menu opened from a button sits beside it (Jellyfin writes its position
+   into the sheet's style) and leaves the page undimmed, like Jellyfin's MUI
+   menus and McHub's player menu. Dialogs and full-screen sheets keep the
+   scrim. */
+.dialogBackdrop:has(+ .dialogContainer > .actionSheet[style*="left:"]) {
+  background-color: transparent !important;
+}
+
 /* --------------------------------------------------------------------------
    2. Legacy dialogs (.dialog / .formDialog / .actionSheet)
    -------------------------------------------------------------------------- */
@@ -89,9 +97,10 @@
   min-height: 40px;
 }
 
-/* Action sheets (context menus, track pickers). */
+/* Action sheets (context menus, track pickers): 8px corners, like every
+   menu. */
 .actionSheet {
-  border-radius: var(--ms-radius-lg) !important;
+  border-radius: var(--ms-radius-md) !important;
   padding: 0 !important;
 }
 
@@ -253,11 +262,18 @@
   padding: 6px !important;
 }
 
+/* One row spec for every menu, as for action sheets: 40px rows of 13.4px
+   text (MUI's list text would otherwise set its own 1rem). */
 .MuiMenuItem-root {
-  min-height: 36px !important;
+  min-height: 40px !important;
   border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-body) !important;
   font-size: var(--ms-text-sm) !important;
+}
+
+.MuiMenuItem-root .MuiTypography-root,
+.MuiMenuItem-root .MuiListItemText-primary {
+  font-size: inherit !important;
 }
 
 .MuiMenuItem-root.Mui-focusVisible {
@@ -401,16 +417,25 @@
 }
 
 /* The library's filter menu is a stack of accordions inside a popover. There
-   they read as McHub menu rows: no boxes, a hairline between rows, and, with
-   a mouse, 40px rows, so all of them fit in the menu's height. */
+   they read as McHub menu rows: no boxes, 13.4px text, and, with a mouse,
+   40px rows, so all of them fit in the menu's height. As in other menus, a
+   hairline separates groups only: an open section from the rows around it. */
 .MuiPopover-paper .MuiAccordion-root {
   border: 0;
   border-radius: 0 !important;
   background-color: transparent !important;
 }
 
-.MuiPopover-paper .MuiAccordion-root + .MuiAccordion-root {
+.MuiPopover-paper .MuiAccordion-root.Mui-expanded:not(:first-of-type) {
   border-top: 1px solid var(--ms-border-subtle);
+}
+
+.MuiPopover-paper .MuiAccordion-root.Mui-expanded:not(:last-of-type) {
+  border-bottom: 1px solid var(--ms-border-subtle);
+}
+
+.MuiPopover-paper .MuiAccordionSummary-content .MuiTypography-root {
+  font-size: var(--ms-text-sm) !important;
 }
 
 .MuiPopover-paper .MuiAccordionSummary-root {
@@ -760,13 +785,26 @@
   background-image: none !important;
 }
 
-/* Search page field. */
+/* Search page field: the magnifier sits inside the field at its start, as in
+   McHub's search box. The field is the last thing in its row, so the icon is
+   placed from the row's bottom edge. */
 .searchFieldsInner {
-  gap: 8px;
+  position: relative;
 }
 
-.searchfields-icon {
+.searchFieldsInner > .searchfields-icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  bottom: 10px;
+  z-index: 1;
+  margin: 0 !important;
   color: var(--ms-fg-muted) !important;
+  font-size: 20px !important;
+  pointer-events: none;
+}
+
+.searchFieldsInner .searchfields-txtSearch {
+  padding-inline-start: 40px !important;
 }
 
 /* MUI text fields (Filled is Jellyfin's default variant). */
@@ -820,6 +858,18 @@
 .MuiInputLabel-root.Mui-focused,
 .MuiFormLabel-root.Mui-focused {
   color: var(--ms-accent) !important;
+}
+
+/* MUI shrinks a field's floating label to 75% of 1rem, about 11px at
+   Jellyfin's desktop size. Moonstone sets no text below 12px, so the shrunk
+   label starts from at least 16px. The outlined variant's notch is sized by
+   hidden legend text, which has to match the shrunk label. */
+.MuiInputLabel-root.MuiInputLabel-shrink {
+  font-size: max(1rem, 16px) !important;
+}
+
+.MuiOutlinedInput-notchedOutline > legend {
+  font-size: calc(max(1rem, 16px) * 0.75) !important;
 }
 
 .MuiFormHelperText-root {

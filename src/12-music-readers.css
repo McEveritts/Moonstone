@@ -187,19 +187,48 @@
   content: "\e037";
 }
 
+/* The queue's toolbar. Phones pin it to the bottom of the screen, over the
+   list, so there it is a filled bar with a hairline above it. In the desktop
+   and TV layouts it heads the list on the page: no fill, a hairline under
+   it, and room above it to start below the album art. */
 .playlistSectionButton {
-  background-color: var(--ms-surface-1) !important;
-  border-top: 1px solid var(--ms-border-subtle);
   color: var(--ms-fg-secondary) !important;
 }
 
-/* In the desktop and TV layouts the queue follows the player on the page, and
-   its toolbar is a filled strip here (stock leaves it transparent), so it
-   needs room to start below the album art. Phones pin the toolbar to the
-   bottom of the screen instead. */
+.layout-mobile .playlistSectionButton {
+  background-color: var(--ms-surface-1) !important;
+  border-top: 1px solid var(--ms-border-subtle);
+}
+
+.layout-desktop .playlistSectionButton,
+.layout-tv .playlistSectionButton {
+  border-bottom: 1px solid var(--ms-border-subtle);
+}
+
 .layout-desktop .playlistSection,
 .layout-tv .playlistSection {
   margin-top: 24px;
+}
+
+/* The playing track (Jellyfin swaps its image for the equaliser): McHub's
+   selected row, as in the drawer, an accent-soft fill with a 3px indigo bar
+   at its start. */
+.listItem:has(> .playlistIndexIndicatorImage) {
+  position: relative;
+  background-color: var(--ms-accent-soft) !important;
+}
+
+.listItem:has(> .playlistIndexIndicatorImage)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-start-end-radius: var(--ms-radius-control);
+  border-end-end-radius: var(--ms-radius-control);
+  background-color: var(--ms-accent);
+  pointer-events: none;
 }
 
 .playlistSectionButton .paper-icon-button-light:hover:not(:disabled) {

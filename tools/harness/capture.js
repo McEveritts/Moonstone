@@ -47,6 +47,18 @@ const VIEWPORTS = {
 
 const OUT = opt('--out');
 const CSS_FILE = opt('--css');
+
+// The manifest names the CSS by its path in the repository, or just its file
+// name when it lives elsewhere, so it carries no local user or folder names.
+function cssLabel(file) {
+  const rel = path.relative(C.REPO_DIR, path.resolve(file));
+  return rel.startsWith('..') || path.isAbsolute(rel) ? path.basename(file) : rel;
+}
+
+// Console text can carry stream and image URLs with the harness's API key.
+function redact(text) {
+  return text.replace(/(api_key|apikey|X-Emby-Token|access_token)=[^&\s"')]+/gi, '$1=[redacted]');
+}
 const NO_CSS = has('--no-css');
 const ONLY = opt('--only') ? opt('--only').split(',').map((s) => s.trim()).filter(Boolean) : null;
 const VP_NAMES = (opt('--viewports') || 'desktop,mobile').split(',').map((s) => s.trim());
@@ -676,8 +688,8 @@ async function main() {
         }
         const ctx = await getCtx(sc.auth !== false);
         const page = await ctx.newPage();
-        page.on('console', (m) => { if (m.type() === 'error') entry.consoleErrors.push(m.text().slice(0, 300)); });
-        page.on('pageerror', (e) => entry.consoleErrors.push(`pageerror: ${String(e.message || e).slice(0, 300)}`));
+        page.on('console', (m) => { if (m.type() === 'error') entry.consoleErrors.push(redact(m.text()).slice(0, 300)); });
+        page.on('pageerror', (e) => entry.consoleErrors.push(`pageerror: ${redact(String(e.message || e)).slice(0, 300)}`));
         const s = { page, ctx, vp, vpName, ids };
         const snap = sc.playback && sc.touches ? await snapshotUserData(sc.touches(ids)) : null;
         try {
@@ -726,7 +738,7 @@ async function main() {
     generatedAt: new Date().toISOString(),
     server: C.JF_URL,
     jellyfinVersion: info.Version,
-    customCss: { mode: cssMode, file: CSS_FILE ? path.resolve(CSS_FILE) : null, bytes: currentCss.length, sha256: cssSha },
+    customCss: { mode: cssMode, file: CSS_FILE ? cssLabel(CSS_FILE) : null, bytes: currentCss.length, sha256: cssSha },
     viewports: Object.fromEntries(Object.entries(VIEWPORTS).map(([k, v]) => [k, { ...v.viewport, deviceScaleFactor: v.deviceScaleFactor, isMobile: !!v.isMobile, layout: v.layout || 'default (modern)' }])),
     results: [...merged.values()].sort((a, b) => keyOf(a).localeCompare(keyOf(b))),
   };

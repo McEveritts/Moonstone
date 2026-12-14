@@ -62,7 +62,9 @@
   background-color: transparent;
 }
 
+/* Jellyfin's own rule here sets a .15em radius with !important. */
 .guide-date-tab-button.show-focus:focus {
+  border-radius: var(--ms-radius-control) !important;
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
 }
@@ -118,13 +120,12 @@
 }
 
 /* Airing now: accent-soft fill, an indigo hairline just inside the tile and
-   McHub's straight 2px indigo rule at its start, so the starting corners are
-   square. A program that began earlier can have its start scrolled under
-   the channel column; the hairline still marks it. Focus replaces the
-   hairline with the focus ring. */
+   McHub's straight 3px indigo rule at its start. The rule is drawn inside the
+   tile, so it runs exactly the tile's height and stops at its corners, which
+   are square at the start to meet it. A program that began earlier can have
+   its start scrolled under the channel column; the hairline still marks it. */
 .tvguide .programCell-active {
   background-color: var(--ms-guide-airing) !important;
-  border-inline-start-color: var(--ms-accent) !important;
   border-start-start-radius: 0 !important;
   border-end-start-radius: 0 !important;
   outline: 1px solid rgb(var(--ms-accent-rgb) / 0.35) !important;
@@ -132,14 +133,32 @@
   color: var(--ms-fg-primary) !important;
 }
 
+.tvguide .programCell-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background-color: var(--ms-accent);
+  pointer-events: none;
+}
+
 .guideProgramNameText {
   color: var(--ms-fg-primary);
   font-weight: 600 !important;
 }
 
+/* The episode line under a programme's name is muted and regular weight (it
+   sits inside the 600-weight name). */
 .guideProgramSecondaryInfo,
+.guideProgramSecondaryInfo .programSecondaryTitle,
 .guide-programNameCaret {
   color: var(--ms-fg-muted) !important;
+}
+
+.guideProgramSecondaryInfo {
+  font-weight: 400 !important;
 }
 
 .guide-programTextIcon {
@@ -162,6 +181,10 @@
   }
 }
 
+/* Focus: the accent fill and Moonstone's double ring. The 2px ring takes the
+   tile's canvas gutter, and a 2px canvas frame inside it parts the ring from
+   the fill, so the ring reads on its own without spilling into the next
+   tile. */
 .tvguide .programCell:focus,
 .tvguide .guide-channelHeaderCell:focus {
   background-color: var(--ms-accent-strong) !important;
@@ -170,7 +193,26 @@
   outline-offset: -2px;
 }
 
+.tvguide .programCell:focus::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ms-canvas);
+  border-radius: var(--ms-radius-sm);
+  pointer-events: none;
+}
+
+.tvguide .programCell-active:focus::after {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.tvguide .programCell-active:focus::before {
+  display: none;
+}
+
 .tvguide .programCell:focus .guideProgramSecondaryInfo,
+.tvguide .programCell:focus .programSecondaryTitle,
 .tvguide .programCell:focus .guideProgramNameText {
   color: var(--ms-fg-on-accent) !important;
 }

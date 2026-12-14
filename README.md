@@ -37,7 +37,7 @@ The same tokens drive Jellyfin's classic views and its Material UI parts (the ap
 
 ## Playback
 
-The player controls are two flat islands floating inside the frame: the title bar at the top and the control dock along the bottom. The volume pill, skip-intro button and Up Next use the same surface. Subtitles keep the look you set in Jellyfin and move up above the dock while the controls are showing.
+The player controls are two flat islands floating inside the frame: the title bar at the top and the control dock along the bottom. The volume pill, skip-intro button and Up Next use the same surface. Subtitles keep the look you set in Jellyfin and move up above the dock while the controls are showing. If you place subtitles at the top of the screen and watch in Chrome or another Chromium browser, read [Subtitles at the top](docs/presets.md#subtitles-at-the-top) first: with Jellyfin's default subtitle styling, top captions are hidden there while the controls show.
 
 [![Moonstone video player controls](./docs/images/video-osd-preview.png)](./docs/screenshots/video-osd-desktop.png)
 
@@ -51,7 +51,7 @@ Add a snippet from [Presets](./docs/presets.md) after the `@import`:
 | **System font** | Uses Jellyfin's Noto Sans and your platform's UI font instead of the embedded Inter. |
 | **Single-colour sidebar icons** | Turns off McHub's per-destination icon colours. |
 | **Backdrop strength** | Shows more of the item artwork behind pages when backdrops are on. |
-| **Still subtitles** | Stops subtitles moving up above the player controls, for people who place them at the top of the screen. |
+| **Still subtitles** | Stops subtitles moving up above the player controls. For people who place them at the top of the screen in a Chromium browser and don't want to switch **Subtitle styling** to Custom. |
 | **Controller companion** | Optional script ([setup](./docs/getting-started.md#optional-controller-and-keyboard-companion)) for keyboard, remote and Xbox controller focus in MUI popovers, and Back/B to close them. |
 
 Reduced motion and high contrast follow your operating system settings.
@@ -60,9 +60,11 @@ Reduced motion and high contrast follow your operating system settings.
 
 Built for Jellyfin Web 12.2+ (tested on 12.4.0) and clients that load server Custom CSS, including Jellyfin Media Player. Covers the default layout on desktop, tablet and phone, plus the TV and legacy layouts. Jellyfin doesn't load Custom CSS into the admin dashboard, so it keeps Jellyfin's own theme. Standalone native mobile and TV apps that don't use Jellyfin Web don't load Custom CSS either.
 
-A few touches use CSS `:has()`, which needs Chrome or Edge 105+, Safari 15.4+, Firefox 121+, or an app built on one of those engines: the subtitle lift and player menus opening above the dock, the 50% veil over item-page artwork, the green and red fills of the item page's Played and Favorite buttons, hiding empty fact cells, neutral icon placeholders, keyboard focus on dialog radio rows outside the TV layout, the sign-in page's header hairline and empty disclaimer, and the Home Live TV shortcut row. Older engines, such as apps built on Qt 5.15 (Chromium 87), skip just those touches.
+A few touches use CSS `:has()`, which needs Chrome or Edge 105+, Safari 15.4+, Firefox 121+, or an app built on one of those engines: the subtitle lift and player menus opening above the dock, menus that open from a button leaving the page undimmed, the 50% veil over item-page artwork, the green and red fills of the item page's Played and Favorite buttons, hiding empty fact cells and fact grids, neutral icon placeholders, keyboard focus on dialog radio rows outside the TV layout, the sign-in page's backdrop veil, header hairline and empty disclaimer, the playing track in the queue, the footer's fill while something plays, extra room beside the phone alphabet rail, and the Home Live TV shortcut row. Older engines, such as apps built on Qt 5.15 (Chromium 87), skip just those touches.
 
 When video plays in a native player, as in Jellyfin Media Player (mpv), the player draws the subtitles, so Moonstone can't move them. Captions near the bottom can sit behind the control dock while it shows.
+
+In Chrome and other Chromium browsers, Jellyfin's default subtitle styling uses the browser's native captions, and Moonstone can't tell where those are placed. Captions you put at the top of the screen (**Vertical position** 0 or above) are hidden while the player controls show. Set **Subtitle styling** to Custom, or add the Still subtitles preset; see [Subtitles at the top](docs/presets.md#subtitles-at-the-top).
 
 [Obsidian](https://github.com/McEveritts/Obsidian) is Moonstone's glass-style sibling and shares its controller companion. Use one theme at a time.
 
@@ -76,7 +78,7 @@ When video plays in a native player, as in Jellyfin Media Player (mpv), the play
 Edit the modules in [`src/`](./src), then rebuild `moonstone.css` and run the fast checks:
 
 ```bash
-npm test
+npm run build && npm test
 ```
 
 The browser suites need dev dependencies and Chromium (`npm ci && npx playwright install chromium`):

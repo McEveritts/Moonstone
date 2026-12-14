@@ -34,9 +34,34 @@ const upstream = `
   .dialog { box-shadow: 0 16px 24px 2px rgba(0,0,0,.14); }
 `;
 
+// With MOONSTONE_UPSTREAM_DIR set to a built Jellyfin Web (such as
+// /usr/share/jellyfin/web), every page also loads the stylesheets Jellyfin
+// always loads: the ones index.html links, and the base and dark display
+// themes. They follow the stand-ins, so the real rules win any tie.
+function realUpstreamCss(dir) {
+  if (!dir || !fs.existsSync(path.join(dir, 'index.html'))) return '';
+  const index = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  const linked = [...index.matchAll(/<link[^>]+href="([^"?]+\.css)[^"]*"[^>]*rel="stylesheet"/g)].map((m) => m[1]);
+  const files = [...linked, 'themes/_base/theme.css', 'themes/dark/theme.css'].filter((f) => fs.existsSync(path.join(dir, f)));
+  return files.map((f) => `<style data-upstream="${f}">${fs.readFileSync(path.join(dir, f), 'utf8')}</style>`).join('');
+}
+const realUpstream = realUpstreamCss(process.env.MOONSTONE_UPSTREAM_DIR);
+if (realUpstream) {
+  const sheets = [...realUpstream.matchAll(/data-upstream="([^"]+)"/g)].map((m) => m[1]);
+  console.log(`# with Jellyfin's own stylesheets: ${sheets.join(', ')}`);
+} else if (process.env.MOONSTONE_UPSTREAM_DIR) {
+  console.log('# MOONSTONE_UPSTREAM_DIR has no built index.html; using the stand-ins only');
+}
+
 // upstreamHead holds per-test stand-ins for upstream rules and goes before the
-// theme, as Jellyfin's own stylesheets do; extraHead goes after it.
+// theme, as Jellyfin's own stylesheets do; extraHead goes after it. With the
+// real stylesheets loaded, the theme and extraHead move into the body, where
+// Jellyfin 12.4 renders Custom CSS (the server's first, then the user's).
 function page(body, { htmlClass = 'layout-desktop', extraHead = '', upstreamHead = '' } = {}) {
+  if (realUpstream) {
+    return `<!doctype html><html dir="ltr" class="${htmlClass}"><head><meta charset="utf-8">
+<style>${upstream}</style>${upstreamHead}${realUpstream}</head><body><style>${theme}</style>${extraHead}${body}</body></html>`;
+  }
   return `<!doctype html><html dir="ltr" class="${htmlClass}"><head><meta charset="utf-8">
 <style>${upstream}</style>${upstreamHead}<style>${theme}</style>${extraHead}</head><body>${body}</body></html>`;
 }
@@ -257,14 +282,22 @@ const drawerMarkup = `
     </div>`;
 
 test('drawer: flush 40px rows, accent-soft active row with a 3px indigo bar', async () => {
-  const { p, close } = await render(page(drawerMarkup));
+  // Jellyfin's own per-direction row padding, which the theme has to outweigh.
+  const upstreamHead = `<style>
+    .navMenuOption { align-items: center; display: flex !important; font-weight: 400 !important; }
+    [dir=ltr] .navMenuOption { padding: .9em 0 .9em 2.4em !important; }
+    [dir=rtl] .navMenuOption { padding: .9em 2.4em .9em 0 !important; }
+  </style>`;
+  const { p, close } = await render(page(drawerMarkup, { upstreamHead }));
   try {
     const d = await styles(p, '.mainDrawer', ['width', 'background-color']);
     assert.equal(d.width, '232px');
     assert.equal(d['background-color'], 'rgb(7, 9, 14)');
-    const row = await styles(p, '.navMenuOption:not(.navMenuOption-selected)', ['min-height', 'padding-left', 'border-radius', 'font-weight']);
+    const row = await styles(p, '.navMenuOption:not(.navMenuOption-selected)', ['min-height', 'padding-left', 'padding-right', 'padding-top', 'border-radius', 'font-weight']);
     assert.equal(row['min-height'], '40px');
-    assert.equal(row['padding-left'], '26px');
+    assert.deepEqual([row['padding-left'], row['padding-right'], row['padding-top']], ['26px', '26px', '0px'], "the inset beats Jellyfin's own row padding");
+    const height = await p.$eval('.navMenuOption:not(.navMenuOption-selected)', (el) => Math.round(el.getBoundingClientRect().height));
+    assert.equal(height, 40, 'rows are 40px tall');
     assert.equal(row['border-radius'], '0px');
     assert.equal(row['font-weight'], '500');
     const active = await styles(p, '.navMenuOption-selected', ['background-color', 'font-weight']);
@@ -484,7 +517,7 @@ test('select chevron sits inside the field, vertically centred, in every layout'
   }
 });
 
-test('dialogs: overlay surface, 12px radius, popover shadow, flat scrim', async () => {
+test('dialogs: overlay surface, 12px radius, popover shadow, flat canvas scrim', async () => {
   const { p, close } = await render(page(`
     <div class="dialogBackdrop dialogBackdropOpened"></div>
     <div class="dialogContainer"><div class="focuscontainer dialog formDialog opened">
@@ -496,7 +529,7 @@ test('dialogs: overlay surface, 12px radius, popover shadow, flat scrim', async 
     assert.equal(d['border-top-left-radius'], '12px');
     assert.equal(d['box-shadow'], 'rgba(0, 0, 0, 0.9) 0px 24px 60px -20px');
     const b = await styles(p, '.dialogBackdrop', ['background-color', 'opacity']);
-    assert.equal(b['background-color'], 'rgba(2, 6, 23, 0.72)');
+    assert.equal(b['background-color'], 'rgba(7, 9, 14, 0.7)', 'the scrim is the canvas, so the dimmed page keeps its hue');
     assert.equal(b.opacity, '1');
     const t = await styles(p, '.formDialogHeaderTitle', ['font-weight']);
     assert.equal(t['font-weight'], '600');
@@ -622,6 +655,169 @@ test('reduced motion shortens every theme transition to 1ms, including the !impo
   }
 });
 
+test('reduced motion: fade-ins end at once, the SyncPlay icon holds still, and selects stop growing on focus', async () => {
+  const animated = `
+    .backdropImageFadeIn { animation: backdrop-fadein .8s ease-in normal both; }
+    @keyframes backdrop-fadein { from { opacity: 0; } to { opacity: 1; } }
+    .syncPlayIconCircle.infinitePulse { animation: infinite-pulse 1.5s infinite; }
+    @keyframes infinite-pulse { from { transform: scale(.95); } to { transform: scale(1); } }
+    .spin { animation: spin 2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .emby-select-focusscale { transition: transform .18s ease-out !important; }
+    .emby-select-focusscale:focus { transform: scale(1.04); z-index: 1; }`;
+  const markup = `
+    <div class="backdropContainer"><div class="backdropImage displayingBackdropImage backdropImageFadeIn"></div></div>
+    <div class="syncPlayContainer"><div id="syncPlayIcon" class="syncPlayIconCircle infinitePulse" style="visibility: visible">
+      <span class="primary-icon material-icons sync spin"></span></div></div>
+    <div class="selectContainer"><select is="emby-select" class="emby-select-withcolor emby-select emby-select-focusscale"><option>A</option></select></div>`;
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const { p, close } = await render(page(markup, { upstreamHead: `<style>${animated}</style>` }), { reducedMotion });
+    try {
+      await p.focus('.emby-select-focusscale');
+      await p.waitForTimeout(250);
+      const got = await p.evaluate(() => {
+        const cs = (sel) => getComputedStyle(document.querySelector(sel));
+        let ended = false;
+        const fade = document.querySelector('.backdropImageFadeIn');
+        return new Promise((resolve) => {
+          fade.addEventListener('animationend', () => { ended = true; });
+          // Re-run the fade so animationend can be seen.
+          fade.classList.remove('backdropImageFadeIn');
+          void fade.offsetWidth;
+          fade.classList.add('backdropImageFadeIn');
+          setTimeout(() => resolve({
+            fadeDuration: cs('.backdropImageFadeIn').animationDuration,
+            fadeEnded: ended,
+            pulse: cs('.syncPlayIconCircle').animationPlayState,
+            spin: cs('.syncPlayIconCircle .spin').animationPlayState,
+            focusScale: cs('.emby-select-focusscale').transform
+          }), 200);
+        });
+      });
+      if (reducedMotion === 'reduce') {
+        assert.equal(got.fadeDuration, '0.001s');
+        assert.equal(got.fadeEnded, true, 'Jellyfin still gets the backdrop\'s animationend');
+        assert.deepEqual([got.pulse, got.spin], ['paused', 'paused'], 'the SyncPlay icon holds still');
+        assert.equal(got.focusScale, 'none', 'a focused select keeps its size');
+      } else {
+        assert.equal(got.fadeDuration, '0.8s');
+        assert.deepEqual([got.pulse, got.spin], ['running', 'running']);
+        assert.notEqual(got.focusScale, 'none');
+      }
+    } finally {
+      await close();
+    }
+  }
+});
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`Up Next and the skip button hide on their own fade, whatever happens inside them (reduced motion: ${reducedMotion})`, async () => {
+    const { p, close } = await render(page(`
+      <div class="upNextContainer upNextDialog">
+        <h2 class="upNextDialog-nextVideoText">Next episode playing in <span class="upNextDialog-countdownText">10 seconds</span></h2>
+        <h3 class="upNextDialog-title">Episode 2</h3>
+        <div class="upNextDialog-buttons">
+          <button type="button" is="emby-button" class="raised raised-mini btnStartNow upNextDialog-button emby-button">Start now</button>
+          <button type="button" is="emby-button" class="raised raised-mini btnHide upNextDialog-button emby-button">Hide</button>
+        </div>
+      </div>
+      <div class="skip-button-container"><button is="emby-button" class="skip-button emby-button">Skip intro<span class="material-icons skip_next" aria-hidden="true"></span></button></div>`), { reducedMotion });
+    try {
+      // What the theme lets move: the two cards fade their opacity, and nothing
+      // inside them has a transition that could end first.
+      const t = await p.evaluate(() => {
+        const props = (el) => getComputedStyle(el).transitionProperty;
+        const inside = [...document.querySelectorAll('.upNextContainer *, .skip-button *')];
+        return {
+          upNext: props(document.querySelector('.upNextContainer')),
+          skip: props(document.querySelector('.skip-button')),
+          inside: [...new Set(inside.map((el) => props(el)))]
+        };
+      });
+      assert.deepEqual([t.upNext, t.skip, t.inside], ['opacity', 'opacity', ['none']]);
+
+      // Jellyfin's upNextDialog: on Hide, wait once for transitionend on the
+      // container and add .hide to the event's target.
+      await p.evaluate(() => {
+        const box = document.querySelector('.upNextContainer');
+        document.querySelector('.btnHide').addEventListener('click', () => {
+          box.addEventListener('transitionend', (e) => e.target.classList.add('hide'), { once: true });
+          void box.offsetWidth;
+          box.classList.add('upNextDialog-hidden');
+        });
+      });
+      // A held mouse click: hover and press start the button's own state changes.
+      await p.hover('.btnHide');
+      await p.mouse.down();
+      await p.waitForTimeout(300);
+      await p.mouse.up();
+      await p.waitForTimeout(700);
+      const after = await p.evaluate(() => ({
+        box: document.querySelector('.upNextContainer').classList.contains('hide'),
+        button: document.querySelector('.btnHide').classList.contains('hide')
+      }));
+      assert.deepEqual(after, { box: true, button: false }, 'the card is hidden, not the button inside it');
+    } finally {
+      await close();
+    }
+  });
+}
+
+test('Jellyfin\'s own focus rules don\'t round the theme\'s corners or colour a clicked card', async () => {
+  // Jellyfin 12.4's rules, verbatim apart from the fallbacks.
+  const focusUpstream = `<style>
+    .guide-date-tab-button.show-focus:focus{border-radius:.15em!important;transform:none!important}
+    .listItem:focus{border-radius:.2em}
+    .card:focus .cardBox.visualCardBox,.card:focus .cardBox:not(.visualCardBox) .cardScalable{border-color:var(--jf-palette-secondary-main,#00a4dc)!important;border-radius:.2em}
+    .personCard .cardScalable{border:1px solid transparent;border-radius:50%!important}
+  </style>`;
+  const { p, close } = await render(page(`
+    <div class="tvguide"><div class="guideDateTabsSlider"><button is="emby-button" class="guide-date-tab-button emby-tab-button show-focus">Mon</button></div></div>
+    <div class="listItem listItem-border" tabindex="0">Row</div>
+    <div class="itemsContainer" style="display: flex; gap: 40px; padding: 40px;">
+      <button class="card backdropCard" style="width: 200px; border: 0; padding: 0; background: none;"><div class="cardBox visualCardBox"><div class="cardScalable"><div class="cardPadder-backdrop"></div></div><div class="cardText">Visual</div></div></button>
+      <button class="card personCard" style="width: 120px; border: 0; padding: 0; background: none;"><div class="cardBox"><div class="cardScalable"><div class="cardPadder-square"></div></div></div></button>
+    </div>
+    <div id="away" style="height: 40px;">away</div>`, { upstreamHead: focusUpstream }));
+  try {
+    await p.focus('.guide-date-tab-button');
+    const tab = await styles(p, '.guide-date-tab-button', ['border-top-left-radius']);
+    assert.equal(tab['border-top-left-radius'], '4px', 'remote focus keeps the 4px chip corner');
+
+    await p.focus('.listItem');
+    const row = await styles(p, '.listItem', ['border-top-left-radius']);
+    assert.equal(row['border-top-left-radius'], '0px', 'a focused row stays square');
+
+    // A mouse click focuses the card without :focus-visible.
+    await p.click('.backdropCard');
+    await p.mouse.move(5, 5);
+    await p.waitForTimeout(250);
+    const clicked = await styles(p, '.backdropCard .visualCardBox', ['border-top-color', 'outline-style']);
+    assert.deepEqual([clicked['border-top-color'], clicked['outline-style']], ['rgb(22, 29, 43)', 'none'],
+      'a clicked visual card keeps its hairline and gets no ring');
+    await p.click('.personCard');
+    await p.mouse.move(5, 5);
+    await p.waitForTimeout(250);
+    const person = await styles(p, '.personCard .cardScalable', ['border-top-color']);
+    assert.equal(person['border-top-color'], 'rgba(0, 0, 0, 0)', 'a clicked person card gets no accent ring');
+
+    // Keyboard focus still marks the card.
+    await p.focus('#away');
+    await p.keyboard.press('Shift+Tab');
+    await p.keyboard.press('Shift+Tab');
+    await p.keyboard.press('Tab');
+    await p.waitForTimeout(250);
+    const keyed = await p.evaluate(() => {
+      const el = document.activeElement;
+      const box = el.querySelector('.visualCardBox');
+      return { isCard: el.classList.contains('backdropCard'), border: box && getComputedStyle(box).borderTopColor, outline: box && getComputedStyle(box).outlineStyle };
+    });
+    assert.deepEqual(keyed, { isCard: true, border: 'rgb(129, 140, 248)', outline: 'solid' });
+  } finally {
+    await close();
+  }
+});
+
 test('forced colours: buttons keep a border, the drawer and tabs keep their selection marks', async () => {
   const { p, close } = await render(page(`
     <div id="canvas" style="background-color: Canvas">x</div>
@@ -630,8 +826,12 @@ test('forced colours: buttons keep a border, the drawer and tabs keep their sele
     <div class="cardBox"><div class="cardScalable">c</div></div>
     <div class="skinHeader osdHeader"><div class="headerTop">t</div></div>
     <div class="MuiDrawer-paper"><div class="MuiListItemButton-root Mui-selected">Home</div></div>
-    <div class="mainDrawer"><a class="navMenuOption navMenuOption-selected">Home</a></div>`), { forcedColors: 'active' });
+    <div class="mainDrawer"><a class="navMenuOption navMenuOption-selected">Home</a></div>
+    <div class="selectContainer"><select is="emby-select" class="emby-select-withcolor emby-select"><option>Auto</option></select></div>`), { forcedColors: 'active' });
   try {
+    const select = await styles(p, '.emby-select-withcolor', ['background-image', 'appearance']);
+    assert.deepEqual([select['background-image'], select.appearance], ['none', 'auto'],
+      'forced colours can\'t recolour the SVG chevron, so selects show the browser\'s own arrow');
     for (const sel of ['.button-submit', '.emby-button.raised:not(.button-submit)', '.cardBox', '.skinHeader.osdHeader .headerTop']) {
       const b = await styles(p, sel, ['border-top-width', 'border-top-style']);
       assert.deepEqual([b['border-top-width'], b['border-top-style']], ['1px', 'solid'], sel);
@@ -677,6 +877,7 @@ const listItemUpstream = `<style>
 </style>`;
 
 const actionSheetMarkup = `
+  <div class="dialogBackdrop dialogBackdropOpened"></div>
   <div class="dialogContainer"><div class="focuscontainer dialog actionsheet-not-fullscreen actionSheet centeredDialog opened" style="position: fixed; margin: 0; left: 200px; top: 120px;">
     <div class="actionSheetContent"><div class="actionSheetScroller scrollY">
       <button is="emby-button" type="button" class="listItem listItem-button actionSheetMenuItem emby-button" data-id="resume"><div class="listItemBody actionsheetListItemBody"><div class="listItemBodyText actionSheetItemText">Resume from 12:04</div></div></button>
@@ -684,9 +885,13 @@ const actionSheetMarkup = `
     </div></div>
   </div></div>`;
 
-test('action sheet: rows stay inside the sheet, delete reads in the bad tone, focus shows the ring', async () => {
+test('action sheet: menu corners, no scrim beside its button, rows inside the sheet, delete in the bad tone, focus ring', async () => {
   const { p, close } = await render(page(actionSheetMarkup, { upstreamHead: listItemUpstream }), { reducedMotion: 'reduce' });
   try {
+    const sheet = await styles(p, '.actionSheet', ['border-top-left-radius']);
+    assert.equal(sheet['border-top-left-radius'], '8px', 'menus have 8px corners');
+    const scrim = await styles(p, '.dialogBackdrop', ['background-color']);
+    assert.equal(scrim['background-color'], 'rgba(0, 0, 0, 0)', 'a menu opened beside its button leaves the page undimmed');
     const insets = await p.evaluate(() => {
       const box = document.querySelector('.actionSheetScroller').getBoundingClientRect();
       return [...document.querySelectorAll('.actionSheetMenuItem')].map((row) => {
@@ -732,6 +937,7 @@ test('player menus open upwards from just above the dock while the player page s
     ['a long menu stops 16px short of the top', { viewport: desktop, count: 60 }, (r) => assert.deepEqual([r.top, r.bottom], [16, 900 - 126])],
     ['a cached, hidden player page leaves menus where Jellyfin put them', { viewport: desktop, pageClass: 'page hide' }, (r) => assert.equal(r.top, 500)],
     ['full-screen sheets (TV layout) are left alone', { viewport: desktop, sheetClass: 'actionsheet-fullscreen' }, (r) => assert.equal(r.top, 500)],
+    ['the SyncPlay menu stays by its button in the top bar', { viewport: desktop, sheetClass: 'actionsheet-not-fullscreen syncPlayGroupMenu' }, (r) => assert.equal(r.top, 500)],
   ]) {
     const { p, close } = await fixture(opts);
     try {
@@ -770,25 +976,47 @@ test('chapter markers: muted notches, and the one at the very start is hidden un
   } finally {
     await close();
   }
+  // In the player the markers share a relative slider container with the
+  // track, which runs through its middle; each marker centres on that line.
+  const slider = await render(page(`
+    <div class="sliderContainer" style="position: relative; width: 600px; height: 18px;">
+      <div class="sliderMarkerContainer" style="position: absolute; left: 0; right: 0;"><span class="sliderMarker unwatched" style="left: calc(40% - 1px);"></span></div>
+    </div>`, { upstreamHead: '<style>.sliderMarker { position: absolute; height: 12px; transform: translate3d(0, 25%, 0); width: 2px; }</style>' }));
+  try {
+    const centres = await slider.p.evaluate(() => {
+      const c = document.querySelector('.sliderContainer').getBoundingClientRect();
+      const m = document.querySelector('.sliderMarker').getBoundingClientRect();
+      return [(c.top + c.bottom) / 2, (m.top + m.bottom) / 2];
+    });
+    assert.equal(centres[1], centres[0], 'a marker is centred on the track, not hung above it');
+  } finally {
+    await slider.close();
+  }
 });
 
-test('episode rows: McHub cards, and the image play button is a media tag instead of a cyan zoom', async () => {
+test('episode rows: McHub cards; the image play button is a round island, in the corner on phones', async () => {
   const upstreamHead = `${listItemUpstream}<style>
     .vertical-list { display: flex; flex-direction: column; }
     .listItem-content { display: flex; align-items: center; width: 100%; }
-    .listItemImage { display: flex; flex-shrink: 0; }
+    .listItemImage { display: flex; flex-shrink: 0; position: relative; }
     .listItemImage-large { height: 13vw; width: 19.5vw; margin-right: .75em; }
+    .listItemIndicators { align-items: center; display: flex; position: absolute; right: .324em; top: .324em; }
+    @media (max-width: 64em) {
+      .listItemImage-large { height: 16vw; width: 22vw; }
+      .listItemImageButton, .listItemIndicators { font-size: .6em !important; }
+    }
     .listItemImageButton { align-self: center; background: rgba(0,0,0,.4); color: hsla(0,0%,100%,.6); display: flex; font-size: 1.6em; margin: auto; transition: .2s ease-out; }
     .listItemImageButton:hover { background: rgba(0,164,220,.2); color: #00a4dc; transform: scale(1.2); }
     .listItemImageButton-icon { align-items: center; border-radius: 100em; display: flex; justify-content: center; padding: .2em; }
   </style>`;
-  const { p, close } = await render(page(`
+  const markup = page(`
     <div class="itemsContainer vertical-list">
       <div class="listItem listItem-largeImage listItem-withContentWrapper"><div class="listItem-content">
-        <div class="listItemImage listItemImage-large itemAction"><button is="paper-icon-button-light" class="listItemImageButton itemAction" data-action="resume"><span class="material-icons listItemImageButton-icon play_arrow" aria-hidden="true"></span></button></div>
+        <div class="listItemImage listItemImage-large itemAction"><div class="indicators listItemIndicators"><div class="playedIndicator indicator"><span class="material-icons indicatorIcon check" aria-hidden="true"></span></div></div><button is="paper-icon-button-light" class="listItemImageButton itemAction" data-action="resume"><span class="material-icons listItemImageButton-icon play_arrow" aria-hidden="true"></span></button></div>
         <div class="listItemBody"><div class="listItemBodyText">1. The Lantern Keeper</div><div class="listItemBodyText secondary">47m</div></div>
       </div></div>
-    </div>`, { upstreamHead }), { reducedMotion: 'reduce' });
+    </div>`, { upstreamHead });
+  const { p, close } = await render(markup, { reducedMotion: 'reduce' });
   try {
     const row = await styles(p, '.listItem-largeImage', ['background-color', 'border-top-width', 'border-top-color', 'border-top-left-radius', 'padding-top']);
     assert.deepEqual([row['background-color'], row['border-top-width'], row['border-top-color'], row['border-top-left-radius'], row['padding-top']],
@@ -796,13 +1024,30 @@ test('episode rows: McHub cards, and the image play button is a media tag instea
     const title = await styles(p, '.listItemBody > .listItemBodyText:first-child', ['font-weight', 'color']);
     assert.deepEqual([title['font-weight'], title.color], ['600', 'rgb(241, 245, 249)']);
     const btn = await styles(p, '.listItemImageButton', ['width', 'height', 'background-color', 'border-top-left-radius']);
-    assert.deepEqual([btn.width, btn.height, btn['background-color'], btn['border-top-left-radius']], ['44px', '44px', 'rgba(7, 9, 14, 0.88)', '6px']);
+    assert.deepEqual([btn.width, btn.height, btn['background-color'], btn['border-top-left-radius']], ['44px', '44px', 'rgba(12, 16, 24, 0.94)', '50%']);
     await p.hover('.listItemImageButton');
     await p.waitForTimeout(50);
     const hover = await styles(p, '.listItemImageButton', ['background-color', 'color', 'transform']);
     assert.deepEqual([hover['background-color'], hover.color, hover.transform], ['rgb(88, 86, 235)', 'rgb(255, 255, 255)', 'none']);
   } finally {
     await close();
+  }
+  const phone = await render(markup, { reducedMotion: 'reduce', hasTouch: true, viewport: { width: 390, height: 844 } });
+  try {
+    const geo = await phone.p.evaluate(() => {
+      const rect = (s) => document.querySelector(s).getBoundingClientRect();
+      const img = rect('.listItemImage-large'); const btn = rect('.listItemImageButton'); const badge = rect('.playedIndicator');
+      return {
+        button: [Math.round(btn.width), Math.round(btn.height), Math.round(btn.left - img.left), Math.round(img.bottom - btn.bottom)],
+        badge: [Math.round(badge.width), Math.round(badge.height), Math.round(img.right - badge.right), Math.round(badge.top - img.top)],
+        apart: btn.right < badge.left && btn.top > badge.bottom,
+      };
+    });
+    assert.deepEqual(geo.button, [28, 28, 4, 4], 'phones: a 28px button 4px inside the bottom-left corner');
+    assert.deepEqual(geo.badge, [20, 20, 4, 4], 'phones: a 20px badge 4px inside the top-right corner');
+    assert.ok(geo.apart, 'the button and the badge sit diagonally apart');
+  } finally {
+    await phone.close();
   }
 });
 
@@ -831,7 +1076,7 @@ test('links: help and description links are underlined in indigo; series and sea
   }
 });
 
-test('sign-in user picker: three avatars a row in the 420px panel; the buttons below line up with it', async () => {
+test('sign-in user picker: three avatars a row in the 420px panel, whose footer holds the other actions', async () => {
   const user = (name) => `<button type="button" class="card squareCard scalableCard squareCard-scalable"><div class="cardBox cardBox-bottompadded">
     <div class="cardScalable visualCardBox-cardScalable"><div class="cardPadder cardPadder-square"></div><div class="cardContent"><div class="cardImage flex align-items-center justify-content-center defaultCardBackground"><span class="material-icons cardImageIcon person" aria-hidden="true"></span></div></div></div>
     <div class="cardFooter visualCardBox-cardFooter"><div class="cardText singleCardText cardTextCentered">${name}</div></div></div></button>`;
@@ -860,12 +1105,29 @@ test('sign-in user picker: three avatars a row in the 420px panel; the buttons b
         cardWidths: cards.map((c) => Math.round(c.width * 10) / 10),
         expected: Math.round(((inner - 24) / 3) * 10) / 10,
         buttonInsets: buttons.map((b) => [Math.round(b.left - form.left), Math.round(form.right - b.right)]),
+        title: getComputedStyle(document.querySelector('.visualLoginForm > h1')).textAlign,
+      };
+    });
+    const footer = await p.evaluate(() => {
+      const form = document.querySelector('.visualLoginForm'); const foot = document.querySelector('.readOnlyContent');
+      const f = getComputedStyle(form); const o = getComputedStyle(foot);
+      return {
+        gap: Math.round(foot.getBoundingClientRect().top - form.getBoundingClientRect().bottom),
+        width: Math.round(foot.getBoundingClientRect().width),
+        fills: [f.backgroundColor, o.backgroundColor],
+        seam: [f.borderBottomLeftRadius, f.borderBottomWidth, f.borderBottomColor, o.borderTopWidth],
+        sides: [o.borderLeftWidth, o.borderLeftColor, o.borderBottomWidth, o.borderBottomLeftRadius],
       };
     });
     assert.equal(g.formWidth, 420);
     assert.equal(g.rows, 1, 'three users share one row');
     assert.deepEqual(g.cardWidths, [g.expected, g.expected, g.expected]);
     assert.deepEqual(g.buttonInsets, [[33, 33], [33, 33]], 'inset by the panel border and padding, like the buttons inside it');
+    assert.equal(g.title, 'start', 'the title starts at the panel edge, as in the manual form');
+    assert.deepEqual([footer.gap, footer.width], [0, 420], 'the actions continue the panel, with no gap');
+    assert.deepEqual(footer.fills, ['rgb(12, 16, 24)', 'rgb(12, 16, 24)']);
+    assert.deepEqual(footer.seam, ['0px', '1px', 'rgb(22, 29, 43)', '0px'], 'one hairline between the form and its footer');
+    assert.deepEqual(footer.sides, ['1px', 'rgb(22, 29, 43)', '1px', '12px'], 'the footer closes the panel');
   } finally {
     await close();
   }
@@ -894,7 +1156,7 @@ test('alphabet rail: no panel behind the letters on a phone, a surface-1 panel e
   }
 });
 
-test('filter menu: its sections read as menu rows, not stacked cards', async () => {
+test('filter menu: its sections read as menu rows, with hairlines only around an open section', async () => {
   const upstreamHead = `<style>
     .MuiAccordion-root { border-radius: 4px; background-color: #1c1c1c; }
     .MuiAccordionSummary-root { display: flex; min-height: 48px; padding: 0 16px; background-color: rgba(255,255,255,.05); }
@@ -904,13 +1166,18 @@ test('filter menu: its sections read as menu rows, not stacked cards', async () 
     <div class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters" role="button" tabindex="0"><div class="MuiAccordionSummary-content MuiAccordionSummary-contentGutters"><p class="MuiTypography-root MuiTypography-body1">${label}</p></div></div></div>`;
   const { p, close } = await render(page(`
     <div class="MuiPopover-root"><div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation8 MuiPopover-paper" style="max-height: 50%;">
-      ${section('s1', 'Filters')}${section('s2', 'Genres')}
+      ${section('s1', 'Filters')}${section('s2', 'Genres')}${section('s3', 'Years')}${section('s4', 'Studios')}
     </div></div>`, { upstreamHead }));
+    await p.evaluate(() => document.getElementById('s3').classList.add('Mui-expanded'));
   try {
     const first = await styles(p, '#s1', ['background-color', 'border-top-width', 'border-top-left-radius']);
     assert.deepEqual([first['background-color'], first['border-top-width'], first['border-top-left-radius']], ['rgba(0, 0, 0, 0)', '0px', '0px']);
-    const second = await styles(p, '#s2', ['border-top-width', 'border-top-color']);
-    assert.deepEqual([second['border-top-width'], second['border-top-color']], ['1px', 'rgb(22, 29, 43)'], 'a hairline between sections');
+    const second = await styles(p, '#s2', ['border-top-width', 'border-bottom-width']);
+    assert.deepEqual([second['border-top-width'], second['border-bottom-width']], ['0px', '0px'], 'no hairline between closed sections');
+    const open = await styles(p, '#s3', ['border-top-width', 'border-top-color', 'border-bottom-width']);
+    assert.deepEqual([open['border-top-width'], open['border-top-color'], open['border-bottom-width']], ['1px', 'rgb(22, 29, 43)', '1px'], 'an open section is set off as a group');
+    const label = await styles(p, '#s1 .MuiTypography-root', ['font-size']);
+    assert.equal(label['font-size'], '13.392px', 'menu rows share one text size (0.9rem, 13.4px on the desktop)');
     const summary = await styles(p, '#s1 .MuiAccordionSummary-root', ['background-color', 'min-height']);
     assert.deepEqual([summary['background-color'], summary['min-height']], ['rgba(0, 0, 0, 0)', '40px']);
     const content = await styles(p, '#s1 .MuiAccordionSummary-content', ['margin-top']);
@@ -940,16 +1207,22 @@ test('lyrics: the current line is primary text, sung lines muted, lines to come 
   }
 });
 
-test('guide: the programme on air carries an indigo hairline that focus replaces with the focus ring', async () => {
+test('guide: the programme on air carries an indigo hairline and start bar; focus draws the double ring', async () => {
   const { p, close } = await render(page(`
     <div class="tvguide"><div class="channelPrograms" style="position: relative; height: 80px;">
       <button type="button" class="programCell itemAction programCell-active" id="now" style="position: absolute; left: 0; width: 40%; height: 100%;"><div class="guideProgramName"><div class="guideProgramNameText">Evening News</div></div></button>
       <button type="button" class="programCell itemAction" id="later" style="position: absolute; left: 40%; width: 40%; height: 100%;"><div class="guideProgramName"><div class="guideProgramNameText">Harbour Lives</div></div></button>
     </div></div>`), { reducedMotion: 'reduce' });
   try {
-    const on = await styles(p, '#now', ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'border-left-color']);
+    const on = await styles(p, '#now', ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'border-left-color', 'border-top-left-radius']);
     assert.deepEqual([on['outline-style'], on['outline-width'], on['outline-color'], on['outline-offset']], ['solid', '1px', 'rgba(129, 140, 248, 0.35)', '-3px']);
-    assert.equal(on['border-left-color'], 'rgb(129, 140, 248)');
+    assert.deepEqual([on['border-left-color'], on['border-top-left-radius']], ['rgb(7, 9, 14)', '0px'], 'the gutter stays canvas; the start corners are square');
+    const bar = await p.$eval('#now', (el) => {
+      const cs = getComputedStyle(el, '::before'); const b = el.getBoundingClientRect();
+      return [cs.backgroundColor, cs.width, Math.round(parseFloat(cs.height)), Math.round(b.height - 4)];
+    });
+    assert.deepEqual(bar.slice(0, 2), ['rgb(129, 140, 248)', '3px'], 'a 3px indigo bar at the start');
+    assert.equal(bar[2], bar[3], 'the bar runs the tile height inside its gutter');
     const later = await styles(p, '#later', ['outline-style']);
     assert.equal(later['outline-style'], 'none');
     await p.focus('#now');
@@ -957,6 +1230,50 @@ test('guide: the programme on air carries an indigo hairline that focus replaces
     const focused = await styles(p, '#now', ['outline-width', 'outline-color', 'outline-offset', 'background-color']);
     assert.deepEqual([focused['outline-width'], focused['outline-color'], focused['outline-offset'], focused['background-color']],
       ['2px', 'rgb(165, 180, 252)', '-2px', 'rgb(88, 86, 235)']);
+    const frame = await p.$eval('#now', (el) => {
+      const after = getComputedStyle(el, '::after'); const before = getComputedStyle(el, '::before');
+      return [after.borderTopWidth, after.borderTopColor, before.display];
+    });
+    assert.deepEqual(frame, ['2px', 'rgb(7, 9, 14)', 'none'], 'a canvas frame parts the ring from the fill; the start bar steps aside');
+  } finally {
+    await close();
+  }
+});
+
+test('no stray edge hairlines; TV focus without zoom; the playing track and corner play buttons', async () => {
+  const upstreamHead = `<style>
+    .appfooter { position: fixed; left: 0; right: 0; bottom: 0; }
+    .MuiAppBar-root { position: fixed; top: 0; left: 0; right: 0; display: flex; }
+    .card.show-animation:focus > .cardBox { transform: scale(1.07); }
+    .listItem { display: flex; align-items: center; }
+    .cardOverlayButton-br { position: absolute; bottom: 0; right: 0; }
+    .cardOverlayButtonIcon { border-radius: 100em; height: 1.5em !important; width: 1.5em !important; background-color: rgba(0,0,0,.7) !important; }
+  </style>`;
+  const { p, close } = await render(page(`
+    <header class="MuiPaper-root MuiAppBar-root"></header>
+    <div class="appfooter"></div>
+    <button type="button" class="card show-animation show-focus" id="tvcard"><div class="cardBox">x</div></button>
+    <div class="listItem listItem-border" id="playing"><div class="listItemImage playlistIndexIndicatorImage"></div><div class="listItemBody">Departure Bell</div></div>
+    <div class="cardScalable" style="position: relative; width: 120px; height: 180px;"><div class="cardOverlayButton-br"><button class="cardOverlayButton cardOverlayButton-hover itemAction paper-icon-button-light"><span class="material-icons cardOverlayButtonIcon play_arrow"></span></button></div></div>`,
+  { htmlClass: 'layout-tv', upstreamHead }), { reducedMotion: 'reduce' });
+  try {
+    const edges = await p.evaluate(() => {
+      const f = getComputedStyle(document.querySelector('.appfooter')); const h = getComputedStyle(document.querySelector('.MuiAppBar-root'));
+      return [f.borderTopWidth, f.backgroundColor, h.borderBottomWidth];
+    });
+    assert.deepEqual(edges, ['0px', 'rgba(0, 0, 0, 0)', '0px'], 'an empty footer or app bar draws no line along the screen edge');
+    await p.focus('#tvcard');
+    await p.waitForTimeout(50);
+    const tv = await styles(p, '#tvcard > .cardBox', ['transform', 'outline-style']);
+    assert.deepEqual([tv.transform, tv['outline-style']], ['none', 'solid'], 'focus is the ring, not a 7% zoom into the neighbours');
+    const row = await p.$eval('#playing', (el) => {
+      const b = getComputedStyle(el, '::before');
+      return [getComputedStyle(el).backgroundColor, b.backgroundColor, b.width];
+    });
+    assert.deepEqual(row, ['rgba(99, 102, 241, 0.14)', 'rgb(129, 140, 248)', '3px'], 'the playing track is the selected row');
+    const play = await styles(p, '.cardOverlayButtonIcon', ['width', 'height', 'border-top-left-radius', 'background-color', 'border-top-width']);
+    assert.deepEqual([play.width, play.height, play['border-top-left-radius'], play['background-color'], play['border-top-width']],
+      ['32px', '32px', '50%', 'rgba(12, 16, 24, 0.94)', '1px'], 'a 32px round island, not a dark square');
   } finally {
     await close();
   }

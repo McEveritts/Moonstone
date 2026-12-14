@@ -6,14 +6,8 @@ const path = require('node:path');
 const { before, after, test } = require('node:test');
 const { chromium } = require('playwright');
 
-const srcDir = path.join(__dirname, '..', 'src');
-const cssFiles = fs
-  .readdirSync(srcDir)
-  .filter(name => name.endsWith('.css'))
-  .sort();
-const themeCss = cssFiles
-  .map(name => fs.readFileSync(path.join(srcDir, name), 'utf8'))
-  .join('\n');
+// The built theme, as users install it.
+const themeCss = fs.readFileSync(path.join(__dirname, '..', 'moonstone.css'), 'utf8');
 const xboxNavScript = fs.readFileSync(path.join(__dirname, 'moonstone-xbox-nav.js'), 'utf8');
 
 const baseMuiStyles = `
@@ -529,7 +523,7 @@ test('5. Legacy .dialog.filterDialog.opened in .layout-tv focuses first visible 
   }
 });
 
-test('7. Back/B waits for an animated MUI close, Escape reaches inner controls first, and #sort-popover roves with arrows', async () => {
+test('6. Back/B waits for an animated MUI close, Escape reaches inner controls first, and #sort-popover roves with arrows', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
     await page.setContent(buildPageHtml({
@@ -658,6 +652,20 @@ function makeFile(file, content, mode = 0o644) {
   return file;
 }
 
+// What a path is right now, without following a final link: null, a link
+// target, a folder, or a file's mode and text.
+function snapshot(file) {
+  let st;
+  try {
+    st = fs.lstatSync(file);
+  } catch {
+    return null;
+  }
+  if (st.isSymbolicLink()) return { link: fs.readlinkSync(file) };
+  if (st.isDirectory()) return { dir: true };
+  return { mode: st.mode & 0o7777, text: fs.readFileSync(file, 'utf8') };
+}
+
 function runHelper(args, env) {
   try {
     const stdout = execFileSync(path.join(__dirname, 'ensure-moonstone-jellyfin-web.sh'), args, {
@@ -691,7 +699,7 @@ function makeToolDir(root, name, exclude) {
   return dir;
 }
 
-test('6. ensure-moonstone-jellyfin-web.sh idempotently installs, self-heals after simulated upgrade, removes cleanly, and contains no private paths', () => {
+test('7. ensure-moonstone-jellyfin-web.sh idempotently installs, self-heals after simulated upgrade, removes cleanly, and contains no private paths', () => {
   const helperPath = path.join(__dirname, 'ensure-moonstone-jellyfin-web.sh');
   const helperContent = fs.readFileSync(helperPath, 'utf8');
 
@@ -807,7 +815,7 @@ test('6. ensure-moonstone-jellyfin-web.sh idempotently installs, self-heals afte
   }
 });
 
-test('6b. ensure-moonstone-jellyfin-web.sh refuses sources and folders that anyone else can change, and writes nothing', () => {
+test('8. ensure-moonstone-jellyfin-web.sh refuses sources and folders that anyone else can change, and writes nothing', () => {
   const tmpRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'moonstone-xbox-hostile-')));
   try {
     fs.chmodSync(tmpRoot, 0o700);
@@ -826,18 +834,15 @@ test('6b. ensure-moonstone-jellyfin-web.sh refuses sources and folders that anyo
       const env = { ...process.env, JELLYFIN_WEB_DIR: webDir, JELLYFIN_BACKUP_DIR: backupDir, MOONSTONE_XBOX_JS: goodSrc };
       setup({ caseDir, webDir, backupDir, env });
       const before = fs.readdirSync(webDir).sort();
-      const indexBefore = fs.lstatSync(path.join(webDir, 'index.html')).isSymbolicLink()
-        ? null
-        : fs.readFileSync(path.join(webDir, 'index.html'), 'utf8');
+      const indexBefore = snapshot(path.join(webDir, 'index.html'));
+      const jsBefore = snapshot(path.join(webDir, 'moonstone-xbox-nav.js'));
       for (const args of modes) {
         const result = runHelper(args, env);
         assert.equal(result.status, 1, `${label} ${args.join(' ')}: expected exit 1, got ${result.status}`);
         assert.match(result.stderr, /Refusing to continue/, `${label}: explains the refusal`);
         assert.deepEqual(fs.readdirSync(webDir).sort(), before, `${label}: web folder unchanged`);
-        if (indexBefore !== null) {
-          assert.equal(fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'), indexBefore, `${label}: index.html unchanged`);
-        }
-        assert.equal(fs.existsSync(path.join(webDir, 'moonstone-xbox-nav.js')), false, `${label}: no script published`);
+        assert.deepEqual(snapshot(path.join(webDir, 'index.html')), indexBefore, `${label}: index.html unchanged`);
+        assert.deepEqual(snapshot(path.join(webDir, 'moonstone-xbox-nav.js')), jsBefore, `${label}: script left as it was`);
         if (fs.existsSync(backupDir) && fs.statSync(backupDir).isDirectory()) {
           assert.deepEqual(fs.readdirSync(backupDir), [], `${label}: no backup written`);
         }
@@ -884,12 +889,76 @@ test('6b. ensure-moonstone-jellyfin-web.sh refuses sources and folders that anyo
       const openDir = makeDir(path.join(caseDir, 'open-backups'), 0o777);
       env.JELLYFIN_BACKUP_DIR = path.join(openDir, 'jellyfin');
     });
+    // "[ -L link/ ]" follows the link, so a trailing slash mustn't let one through.
+    expectRefusal('symlinked web folder named with a trailing slash', ({ caseDir, webDir, env }) => {
+      const link = path.join(caseDir, 'web-link');
+      fs.symlinkSync(webDir, link);
+      env.JELLYFIN_WEB_DIR = `${link}//`;
+    });
+    expectRefusal('symlinked backup folder named with a trailing slash', ({ caseDir, backupDir, env }) => {
+      fs.symlinkSync(makeDir(path.join(caseDir, 'real-backups')), backupDir);
+      env.JELLYFIN_BACKUP_DIR = `${backupDir}/`;
+    });
+    expectRefusal('group-writable index.html', ({ webDir }) => {
+      fs.chmodSync(path.join(webDir, 'index.html'), 0o664);
+    });
+    expectRefusal('index.html that is a folder', ({ webDir }) => {
+      fs.rmSync(path.join(webDir, 'index.html'));
+      makeDir(path.join(webDir, 'index.html'));
+    });
+    // An installed script that already matches the source still has to be
+    // one nobody else can change.
+    expectRefusal('installed script that is a symlink', ({ caseDir, webDir }) => {
+      const elsewhere = makeFile(path.join(caseDir, 'elsewhere.js'), xboxNavScript);
+      fs.symlinkSync(elsewhere, path.join(webDir, 'moonstone-xbox-nav.js'));
+    }, [[]]);
+    expectRefusal('group-writable installed script', ({ webDir }) => {
+      makeFile(path.join(webDir, 'moonstone-xbox-nav.js'), xboxNavScript, 0o664);
+    }, [[]]);
+    expectRefusal('installed script that is a folder', ({ webDir }) => {
+      makeDir(path.join(webDir, 'moonstone-xbox-nav.js'));
+    }, [[]]);
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
 
-test('6c. ensure-moonstone-jellyfin-web.sh edits index.html the same way with perl, python3 or node', () => {
+test('9. ensure-moonstone-jellyfin-web.sh keeps an existing backup folder as it is, takes trailing slashes on real folders, and removes a linked script without following it', () => {
+  const tmpRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'moonstone-xbox-keep-')));
+  try {
+    fs.chmodSync(tmpRoot, 0o700);
+    const srcDir = makeDir(path.join(tmpRoot, 'src'));
+    const src = makeFile(path.join(srcDir, 'moonstone-xbox-nav.js'), xboxNavScript);
+    const webDir = makeDir(path.join(tmpRoot, 'web'));
+    makeFile(path.join(webDir, 'index.html'), helperHtml);
+    const backupDir = makeDir(path.join(tmpRoot, 'private-backups'), 0o700);
+    const env = { ...process.env, JELLYFIN_WEB_DIR: `${webDir}/`, JELLYFIN_BACKUP_DIR: `${backupDir}/`, MOONSTONE_XBOX_JS: src };
+
+    const installed = runHelper([], env);
+    assert.equal(installed.status, 0, installed.stderr);
+    assert.match(fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'), /moonstone-xbox-nav\.js/);
+    assert.equal(fs.readdirSync(backupDir).length, 1, 'one backup written');
+    assert.equal(fs.statSync(backupDir).mode & 0o7777, 0o700, 'the backup folder keeps its 0700 mode');
+
+    // --remove deletes a linked script as a link: what it points at survives.
+    const keep = makeFile(path.join(tmpRoot, 'keep.js'), 'keep me\n');
+    fs.rmSync(path.join(webDir, 'moonstone-xbox-nav.js'));
+    fs.symlinkSync(keep, path.join(webDir, 'moonstone-xbox-nav.js'));
+    const removed = runHelper(['--remove'], env);
+    assert.equal(removed.status, 0, removed.stderr);
+    assert.equal(fs.existsSync(path.join(webDir, 'moonstone-xbox-nav.js')), false);
+    let linkGone = true;
+    try { fs.lstatSync(path.join(webDir, 'moonstone-xbox-nav.js')); linkGone = false; } catch { linkGone = true; }
+    assert.ok(linkGone, 'the link itself is removed');
+    assert.equal(fs.readFileSync(keep, 'utf8'), 'keep me\n');
+    assert.doesNotMatch(fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'), /moonstone-xbox-nav\.js/);
+    assert.equal(fs.statSync(backupDir).mode & 0o7777, 0o700);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('10. ensure-moonstone-jellyfin-web.sh edits index.html the same way with perl, python3 or node', () => {
   const tmpRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'moonstone-xbox-tools-')));
   try {
     fs.chmodSync(tmpRoot, 0o700);

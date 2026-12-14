@@ -143,12 +143,28 @@ function tokenExists(token, corpus) {
   return false;
 }
 
+// An id has to appear as an id upstream (an id attribute or property, a
+// getElementById call, or a #selector), not just as text: a page can carry
+// the same word as a class, which #word would never match.
+function idExists(token, corpus) {
+  if (ALLOWLIST.has(token)) return true;
+  if (token.startsWith('ms-')) return true; // Moonstone-owned hooks
+  const t = escapeRe(token);
+  const end = '(?![-_a-zA-Z0-9])';
+  const patterns = [
+    `\\bid\\s*[:=]\\s*\\\\?["'\`]${t}${end}`,
+    `getElementById\\(\\s*["'\`]${t}${end}`,
+    `[\\s"'\`,>{};(]#${t}${end}`,
+  ];
+  return patterns.some((p) => new RegExp(p).test(corpus));
+}
+
 function auditCss(cssText, upstreamDir) {
   const corpus = loadCorpus(upstreamDir);
   const { classes, ids } = extractSelectors(cssText);
   const dead = [];
   for (const c of classes) if (!tokenExists(c, corpus)) dead.push(`.${c}`);
-  for (const i of ids) if (!tokenExists(i, corpus)) dead.push(`#${i}`);
+  for (const i of ids) if (!idExists(i, corpus)) dead.push(`#${i}`);
   return dead;
 }
 
@@ -183,4 +199,4 @@ if (require.main === module) {
   if (!runAudit()) process.exit(1);
 }
 
-module.exports = { resolveUpstreamDir, extractSelectors, auditCss, tokenExists, ALLOWLIST };
+module.exports = { resolveUpstreamDir, extractSelectors, auditCss, tokenExists, idExists, ALLOWLIST };

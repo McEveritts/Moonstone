@@ -114,8 +114,15 @@ a[is=emby-linkbutton]:focus-visible,
     --ms-duration-fast: 1ms;
   }
 
-  /* :not(#ms-reduced-motion) matches every element but weighs as much as an
-     id, so this wins over class-level `transition: ... !important` rules. */
+  /* Every transition takes 1ms instead of none at all. Jellyfin and the
+     libraries it ships wait for transitionend in places a theme can't list:
+     the player's dock and top bar, the now-playing bar, the volume pill, the
+     skip button, Up Next, the photo viewer's slides and the fade-in of the
+     library's card images. A 0s transition never fires that event, so they
+     would stick. :not(#ms-reduced-motion) matches every element but weighs as
+     much as an id, so this wins over class-level `transition: ... !important`
+     rules. (Up Next and the skip button keep their insides still; see
+     07-player-osd.css.) */
   *:not(#ms-reduced-motion),
   *:not(#ms-reduced-motion)::before,
   *:not(#ms-reduced-motion)::after {
@@ -124,17 +131,28 @@ a[is=emby-linkbutton]:focus-visible,
     scroll-behavior: auto !important;
   }
 
-  .card.show-animation:focus > .cardBox,
   .raised:active:not(:disabled),
   .fab:active:not(:disabled),
   .button-submit:active:not(:disabled),
-  .cardOverlayContainer > .cardOverlayFab-primary:active {
+  .cardOverlayContainer > .cardOverlayFab-primary:active,
+  .emby-select-focusscale:focus {
     transform: none !important;
   }
 
+  /* Fade-ins finish at once; Jellyfin waits for the backdrop's animationend
+     before it tidies up, so these end rather than stop. */
   .lazy-image-fadein,
-  .lazy-image-fadein-fast {
+  .lazy-image-fadein-fast,
+  .backdropImageFadeIn {
     animation-duration: 1ms !important;
+  }
+
+  /* The SyncPlay status icon pulses, and its sync arrows spin, for as long as
+     it shows. It holds still on its first frame instead; Jellyfin hides it on
+     a timer, not on an animation event. */
+  .syncPlayIconCircle,
+  .syncPlayIconCircle .material-icons {
+    animation-play-state: paused !important;
   }
 }
 
@@ -183,5 +201,12 @@ a[is=emby-linkbutton]:focus-visible,
   .emby-tab-button-active::after,
   .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
     background-color: Highlight !important;
+  }
+
+  /* The select chevron is an SVG, which forced colours can't recolour, so
+     selects show the browser's own arrow, drawn in the system colours. */
+  .emby-select-withcolor:not(#ms-forced-colors) {
+    appearance: auto !important;
+    background-image: none !important;
   }
 }

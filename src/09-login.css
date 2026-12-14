@@ -5,11 +5,11 @@
  *
  * McHub's sign-in panel: max 420px, surface-1, hairline border with a 2px
  * accent-strong top rule, 12px corners, 32/32/24 padding, a 19px title,
- * sunken fields and one full-width indigo button. Secondary actions (Quick
- * Connect, forgot password, change server) sit below as secondary buttons
- * as wide as the panel's own, and the server's login disclaimer reads as
- * McHub footer copy. The user picker shares the panel's width, three avatars
- * to a row.
+ * sunken fields and one full-width indigo button. Jellyfin draws the
+ * secondary actions (manual sign-in, Quick Connect, forgotten password,
+ * change server) outside its form, so the panel continues under them as its
+ * footer, and the server's login disclaimer reads as McHub footer copy. The
+ * user picker shares the panel's width, three avatars to a row.
  * ============================================================================
  */
 
@@ -27,6 +27,12 @@
   width: 100%;
   margin-top: auto;
   margin-bottom: auto;
+}
+
+/* A server's splash screen shows behind the sign-in page. A deeper veil
+   there keeps it from competing with the panel. */
+html:has(#loginPage:not(.hide)) .backgroundContainer.withBackdrop {
+  background-color: var(--ms-backdrop-veil-login) !important;
 }
 
 /* McHub's sign-in has no header. Jellyfin's header there holds only the logo,
@@ -47,7 +53,7 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   background-color: var(--ms-surface-1) !important;
   border: 1px solid var(--ms-border-subtle) !important;
   border-top: 2px solid var(--ms-accent-strong) !important;
-  border-radius: var(--ms-radius-lg) !important;
+  border-radius: var(--ms-radius-lg) var(--ms-radius-lg) 0 0 !important;
   box-shadow: none !important;
 }
 
@@ -74,9 +80,11 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   margin-bottom: 20px;
 }
 
+/* The title starts at the panel's left edge in both views, as in McHub. */
 #loginPage .manualLoginForm .sectionTitle,
 #loginPage .visualLoginForm > h1 {
   margin: 0 !important;
+  text-align: start !important;
   color: var(--ms-fg-primary) !important;
   font-size: var(--ms-text-lg) !important;
   font-weight: 600 !important;
@@ -116,15 +124,21 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
 
 /* --------------------------------------------------------------------------
    2. Secondary actions and disclaimer
-   They sit under the panel, inset by its border and padding, so they line
-   up with the buttons inside it, and use the same secondary style as Cancel.
+   The panel's footer: the form's bottom hairline separates them from it, and
+   the panel's sides, bottom corners and padding continue around them, so
+   they line up with the buttons inside the form. They use the same
+   secondary style as Cancel.
    -------------------------------------------------------------------------- */
 #loginPage .readOnlyContent {
   box-sizing: border-box;
   width: 100%;
   max-width: 420px !important;
-  margin: 12px auto 0 !important;
-  padding-inline: 33px;
+  margin: 0 auto !important;
+  padding: 16px 32px 24px;
+  border: 1px solid var(--ms-border-subtle);
+  border-top: 0;
+  border-radius: 0 0 var(--ms-radius-lg) var(--ms-radius-lg);
+  background-color: var(--ms-surface-1);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -158,10 +172,9 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   border-top: 1px solid var(--ms-border-subtle);
 }
 
-/* No disclaimer set: no orphan footer rule. */
+/* No disclaimer set: no orphan footer rule or space. */
 .loginDisclaimerContainer:has(> .loginDisclaimer:empty) {
-  padding-top: 0;
-  border-top: 0;
+  display: none;
 }
 
 .loginDisclaimer {
@@ -244,13 +257,14 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   }
 
   #loginPage .readOnlyContent {
-    padding-inline: 21px;
+    padding: 14px 20px 18px;
   }
 }
 
-/* Forgot-password / PIN pages reuse the same panel. */
+/* Forgot-password / PIN pages reuse the same panel. (The PIN page carries its
+   name as a class, not an id.) */
 #forgotPasswordPage form,
-#forgotPasswordPinPage form {
+.forgotPasswordPinPage form {
   box-sizing: border-box;
   max-width: 420px;
   margin-left: auto;

@@ -39,6 +39,13 @@ trap on_exit EXIT
 die() { echo "start-server: $*" >&2; exit 1; }
 alive() { [[ -f "$1" ]] && kill -0 "$(cat "$1")" 2>/dev/null; }
 listening() { ss -ltn "( sport = :$1 )" | grep -q LISTEN; }
+# A TCP port number from 1 to the given maximum, written without leading zeros.
+valid_port() { [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && (( $1 <= $2 )); }
+
+# Jellyfin's HTTPS port is set to PORT + 824, so PORT can go no higher than 64711.
+valid_port "$PORT" 64711 || die "MOONSTONE_JF_PORT must be a number from 1 to 64711 (got '$PORT')"
+valid_port "$STATIC_PORT" 65535 || die "MOONSTONE_STATIC_PORT must be a number from 1 to 65535 (got '$STATIC_PORT')"
+[[ "$PORT" != "$STATIC_PORT" ]] || die "MOONSTONE_JF_PORT and MOONSTONE_STATIC_PORT must differ"
 
 [[ -x "$JELLYFIN_BIN" ]] || die "jellyfin binary not found at $JELLYFIN_BIN"
 [[ -d "$WEB_DIR" ]] || die "jellyfin-web not found at $WEB_DIR"
@@ -105,9 +112,9 @@ if alive "$DIR/run/jellyfin.pid"; then
   echo "jellyfin already running (pid $(cat "$DIR/run/jellyfin.pid"))"
 else
   if listening "$PORT"; then die "port $PORT is already in use by another process"; fi
-  PRELOAD=""
-  [[ -f "$JEMALLOC" ]] && PRELOAD="$JEMALLOC"
-  setsid nohup env ${PRELOAD:+LD_PRELOAD="$PRELOAD"} MALLOC_TRIM_THRESHOLD_=131072 \
+  ENV_ARGS=(MALLOC_TRIM_THRESHOLD_=131072)
+  if [[ -f "$JEMALLOC" ]]; then ENV_ARGS+=("LD_PRELOAD=$JEMALLOC"); fi
+  setsid nohup env "${ENV_ARGS[@]}" \
     "$JELLYFIN_BIN" \
       --datadir "$DIR/data" --configdir "$DIR/config" --cachedir "$DIR/cache" --logdir "$DIR/log" \
       --webdir "$WEB_DIR" --ffmpeg "$FFMPEG" --nonetchange \

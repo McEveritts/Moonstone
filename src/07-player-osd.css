@@ -253,8 +253,9 @@
 }
 
 /* --------------------------------------------------------------------------
-   3. Sliders (emby-slider / .mdl-slider): 4px track that grows to 6px,
-      28% buffered, indigo progress, 12px white thumb
+   3. Sliders (emby-slider / .mdl-slider): a 4px track that grows to 6px,
+      strong-hairline track, lighter buffered range, indigo progress, 12px
+      white thumb
    -------------------------------------------------------------------------- */
 .mdl-slider-background-flex {
   height: 4px !important;
@@ -317,11 +318,18 @@
   outline-offset: 2px;
 }
 
-/* Chapter markers sit inside the track like McHub's notches. */
+/* Chapter markers are McHub's notches, centred on the track: the marker row
+   moves to the slider's middle, where the track runs, and each marker centres
+   on that line (upstream hangs them a little above it). */
+.sliderMarkerContainer {
+  top: 50% !important;
+}
+
 .sliderMarker {
   width: 2px !important;
   height: 8px !important;
   border-radius: 0;
+  transform: translateY(-50%) !important;
 }
 
 .sliderMarker.unwatched {
@@ -437,7 +445,7 @@
   color: var(--ms-fg-primary) !important;
   font-size: var(--ms-text-sm) !important;
   font-weight: 600 !important;
-  transition: opacity 0.2s ease-out, background-color 120ms var(--ms-ease) !important;
+  transition: opacity 0.2s ease-out !important;
 }
 
 .skip-button.no-transition {
@@ -487,6 +495,21 @@
 
 .upNextDialog-hidden {
   opacity: 0 !important;
+}
+
+/* Jellyfin hides the skip button and Up Next on the first transitionend that
+   reaches them, and Up Next adds .hide to whatever element that event came
+   from. A button's hover, focus or press transition ending first would hide
+   the button and leave the card invisible but still covering the corner. So
+   these two fade their opacity and nothing else, and nothing inside them
+   transitions at all. */
+.skip-button *:not(#ms-transitionend),
+.skip-button *:not(#ms-transitionend)::before,
+.skip-button *:not(#ms-transitionend)::after,
+.upNextContainer *:not(#ms-transitionend),
+.upNextContainer *:not(#ms-transitionend)::before,
+.upNextContainer *:not(#ms-transitionend)::after {
+  transition: none !important;
 }
 
 .upNextDialog-nextVideoText {
@@ -614,8 +637,9 @@
 /* Jellyfin opens the player's settings, audio and subtitle menus over the
    button that opened them, which puts them across the dock. While the player
    page is showing, they open upwards from just above it instead; Jellyfin's
-   horizontal placement is kept. */
-html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen) {
+   horizontal placement is kept. The SyncPlay menu opens from the top bar, so
+   it stays by its button. */
+html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen):not(.syncPlayGroupMenu) {
   box-sizing: border-box;
   top: auto !important;
   bottom: calc(var(--ms-player-dock-clearance) + 8px) !important;
@@ -636,7 +660,11 @@ html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen) {
    pages in the DOM and hides the others with .hide, and a cached player page
    can still hold a dock that never got .videoOsdBottom-hidden. A .videoSubtitles
    layer anchored to the top (Vertical position 0 or above sets an inline top)
-   stays where it is. --ms-subtitle-lift: 0px turns this off. */
+   stays where it is. Chrome's native cues give no such signal (the line is set
+   in script) and are clipped to the video box, so a cue anchored to the top
+   moves out of view while the controls show. Nothing in CSS can avoid that;
+   docs/presets.md sends those users to Subtitle styling: Custom or the preset
+   that sets --ms-subtitle-lift: 0px, which turns the lift off. */
 video::-webkit-media-text-track-container {
   transition: transform var(--ms-duration) var(--ms-ease);
 }

@@ -26,10 +26,11 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   background-color: var(--ms-backdrop-veil-hero) !important;
 }
 
-/* Upstream paints a gradient over the mobile backdrop; Moonstone stays flat. */
+/* Upstream paints a gradient over the mobile backdrop. Moonstone lays the same
+   flat 50% canvas veil over it as over the hero band on wide screens. */
 .layout-mobile .itemBackdrop::before {
   background: none !important;
-  background-color: transparent !important;
+  background-color: var(--ms-backdrop-veil-hero) !important;
 }
 
 .detailRibbon,
@@ -49,6 +50,12 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
    title needs room from the band's top edge. */
 .layout-tv .detailRibbon {
   padding-top: 1em;
+}
+
+/* With no backdrop band in the TV layout, the image would start right under
+   the header; it lines up with the top of the title instead. */
+.layout-tv .detailImageContainer .card {
+  top: 1em;
 }
 
 .detailPagePrimaryContainer {
@@ -319,8 +326,16 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .itemDetailsGroup {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-  gap: 12px 24px;
+  gap: 1rem 1.5rem;
   margin: 1.25rem 0;
+}
+
+/* A season page has no people or studios, and an item may have no genres. An
+   empty fact grid or genre line would still hold its margins open above the
+   episode list. */
+.itemDetailsGroup:not(:has(.detailsGroupItem)),
+.itemGenres:empty {
+  display: none;
 }
 
 .itemDetailsGroup .detailsGroupItem {

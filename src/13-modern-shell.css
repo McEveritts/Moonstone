@@ -37,10 +37,27 @@
   transition: background-color var(--ms-duration) var(--ms-ease), color var(--ms-duration) var(--ms-ease);
 }
 
-.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorInherit:hover,
-.MuiAppBar-root:not(.osdHeader) .MuiIconButton-colorInherit:hover {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorInherit:hover,
+  .MuiAppBar-root:not(.osdHeader) .MuiIconButton-colorInherit:hover {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+/* On the video page the app bar stays in place with nothing in it. Empty, it
+   draws no hairline, which would otherwise run along the top of the picture. */
+.MuiAppBar-root:empty {
+  border-bottom-width: 0 !important;
+}
+
+/* Library links are 32px pills centred in the 48px bar, like McHub's nav
+   items, instead of filling the bar's height. */
+.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeMedium:not(.MuiButtonGroup-grouped) {
+  height: 32px !important;
+  min-height: 0 !important;
+  align-self: center !important;
+  padding-block: 0 !important;
 }
 
 /* The server name (home link) and a library's view switcher read as titles. */
@@ -55,17 +72,48 @@
   color: var(--ms-accent-fg) !important;
 }
 
-.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorPrimary:hover {
-  background-color: var(--ms-accent-soft-hover) !important;
+@media (hover: hover) and (pointer: fine) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-colorPrimary:hover {
+    background-color: var(--ms-accent-soft-hover) !important;
+  }
 }
 
 .MuiAppBar-root:not(.osdHeader) .MuiButton-startIcon {
   color: inherit;
 }
 
-/* Library toolbar: grouped icon buttons get hairline separators. */
-.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-groupedText:not(:last-of-type) {
-  border-color: var(--ms-border-default) !important;
+/* Library toolbar: Filter, Sort and View, and the paging arrows, become
+   separate surface-2 buttons like Shuffle beside Play All, without the stock
+   separators between them. */
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text {
+  gap: 4px;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButtonGroup-groupedHorizontal {
+  min-width: 36px;
+  border: 0 !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-surface-2) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButtonGroup-groupedHorizontal:hover {
+    background-color: var(--ms-surface-3) !important;
+  }
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.Mui-disabled {
+  background-color: var(--ms-surface-1) !important;
+  color: var(--ms-fg-faint) !important;
+}
+
+/* The item count beside the library title: a compact 24px chip. */
+.MuiAppBar-root:not(.osdHeader) .MuiChip-root {
+  height: 24px;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiChip-label {
+  padding-inline: 8px;
 }
 
 /* --------------------------------------------------------------------------

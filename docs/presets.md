@@ -141,7 +141,12 @@ Values below about `0.7` can make muted text hard to read over bright artwork.
 
 ## Subtitles at the top
 
-While the player controls are showing, Moonstone moves subtitles up by the height of the control dock so the dock doesn't cover them. If you place subtitles at the top of the screen (**Settings → Subtitles → Vertical position** 0 or above), Jellyfin's own subtitle layer (Edge, Firefox, Safari and the TV apps) is left where it is. Chrome draws native captions that Moonstone can't tell apart, so there the lift would push top captions towards the edge. Turn it off:
+While the player controls are showing, Moonstone moves subtitles up by the height of the control dock so the dock doesn't cover them. If you place subtitles at the top of the screen (**Settings → Subtitles → Vertical position** 0 or above), Jellyfin's own subtitle layer (Edge, Firefox, Safari and the TV apps) is left where it is.
+
+Chrome and other Chromium browsers are different. With Jellyfin's default subtitle styling they draw native captions, and CSS can't tell a caption at the top from one at the bottom. The lift moves top captions out of the picture, so **they're hidden while the player controls show**, which includes whenever playback is paused. You have two ways round it:
+
+- Set **Subtitle styling** to **Custom** on the same settings page. Jellyfin then draws the subtitles itself, top captions stay where they are, and bottom captions still move clear of the dock.
+- Or keep subtitles still everywhere with this preset. Captions near the bottom can then sit behind the dock while it shows.
 
 ```css
 /* --- MOONSTONE PRESET: KEEP SUBTITLES STILL --- */

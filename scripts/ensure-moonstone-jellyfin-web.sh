@@ -26,8 +26,11 @@ Environment overrides:
 
 Every file and folder the helper reads from or writes to must belong to root
 or to the user running it, and must not be writable by anyone else. The
-source must be a regular file, not a symbolic link. Otherwise the helper
-exits with status 1 and changes nothing.
+source, index.html and an installed moonstone-xbox-nav.js must be regular
+files, not symbolic links, and the web and backup folders must not be
+symbolic links either. Otherwise the helper exits with status 1 and changes
+nothing. (--remove deletes moonstone-xbox-nav.js whatever it is; a link is
+removed, never followed.)
 EOF
 }
 
@@ -72,9 +75,20 @@ refuse() {
     exit 1
 }
 
+# GNU stat takes -c; BSD and macOS stat take -f (GNU's -f means something else).
+if stat -c '%u' -- / >/dev/null 2>&1; then
+    STAT_STYLE="gnu"
+else
+    STAT_STYLE="bsd"
+fi
+
 # Prints "<owner uid> <octal mode>" for a path, without following a final link.
 owner_and_mode() {
-    stat -c '%u %a' -- "$1" 2>/dev/null || stat -f '%u %Mp%Lp' -- "$1" 2>/dev/null
+    if [ "$STAT_STYLE" = "gnu" ]; then
+        stat -c '%u %a' -- "$1" 2>/dev/null
+    else
+        stat -f '%u %Mp%Lp' -- "$1" 2>/dev/null
+    fi
 }
 
 # The helper runs as root from an apt hook, so it only trusts paths that nobody
@@ -82,13 +96,15 @@ owner_and_mode() {
 # group or others. Above the last folder, a root-owned sticky folder such as /tmp
 # is allowed, because nobody else can rename what is inside it.
 check_owner_mode() {
-    local path="$1" kind="$2" owner="" mode=""
-    read -r owner mode <<OWNEREOF
-$(owner_and_mode "$path")
-OWNEREOF
-    if [ -z "$owner" ] || [ -z "$mode" ]; then
-        refuse "cannot read the owner and mode of $path"
-    fi
+    local path="$1" kind="$2" owner="" mode="" info=""
+    info="$(owner_and_mode "$path")" || info=""
+    read -r owner mode <<<"$info" || true
+    case "$owner" in
+        ''|*[!0-9]*) refuse "cannot read the owner and mode of $path" ;;
+    esac
+    case "$mode" in
+        ''|*[!0-7]*) refuse "cannot read the owner and mode of $path" ;;
+    esac
     mode=$((8#$mode))
     if [ "$owner" -ne 0 ] && [ "$owner" -ne "$RUN_UID" ]; then
         refuse "$path belongs to uid $owner, not to root or uid $RUN_UID"
@@ -102,9 +118,17 @@ OWNEREOF
 }
 
 # Checks a folder and every folder above it, through its physical path, and
-# prints that physical path.
+# prints that physical path. Everything after this uses the physical path, so
+# a link further up the path can't be swapped later. Trailing slashes are
+# dropped first: "[ -L link/ ]" follows the link and would let it through.
 trusted_dir() {
     local dir="$1" physical walk
+    while [ "${#dir}" -gt 1 ] && [ "${dir%/}" != "$dir" ]; do
+        dir="${dir%/}"
+    done
+    if [ -z "$dir" ]; then
+        refuse "an empty folder name"
+    fi
     if [ -L "$dir" ]; then
         refuse "$dir is a symbolic link"
     fi
@@ -136,6 +160,21 @@ trusted_file() {
     printf '%s\n' "$dir/$base"
 }
 
+# A file the helper reads or replaces inside a folder that's already trusted:
+# if it's there, it must be a regular file nobody else can change.
+check_existing_file() {
+    local file="$1"
+    if [ -L "$file" ]; then
+        refuse "$file is a symbolic link"
+    fi
+    if [ -e "$file" ]; then
+        if [ ! -f "$file" ]; then
+            refuse "$file is not a regular file"
+        fi
+        check_owner_mode "$file" file
+    fi
+}
+
 TMP_JS=""
 TMP_HTML=""
 
@@ -151,10 +190,14 @@ trap cleanup EXIT
 
 backup_index_html() {
     local prefix="$1"
-    if [ "$RUN_UID" -eq 0 ]; then
-        install -d -m 0755 -o root -g root "$BACKUP_DIR"
-    else
-        mkdir -p -m 0755 "$BACKUP_DIR"
+    # Only a missing folder is created: install -d would also reset the mode
+    # and owner of one that's already there.
+    if [ ! -d "$BACKUP_DIR" ]; then
+        if [ "$RUN_UID" -eq 0 ]; then
+            install -d -m 0755 -o root -g root -- "$BACKUP_DIR"
+        else
+            mkdir -p -m 0755 -- "$BACKUP_DIR"
+        fi
     fi
     BACKUP_DIR="$(trusted_dir "$BACKUP_DIR")" || exit 1
 
@@ -275,9 +318,7 @@ if [ ! -d "$WEB_DIR" ]; then
     exit 0
 fi
 WEB_DIR="$(trusted_dir "$WEB_DIR")" || exit 1
-if [ -L "$WEB_DIR/index.html" ]; then
-    refuse "$WEB_DIR/index.html is a symbolic link"
-fi
+check_existing_file "$WEB_DIR/index.html"
 # Check the backup folder, or the folder it will be created in, before
 # anything is written.
 BACKUP_CHECK="$BACKUP_DIR"
@@ -309,6 +350,7 @@ if [ ! -e "$SRC_JS" ] && [ ! -L "$SRC_JS" ]; then
     exit 0
 fi
 SRC_JS="$(trusted_file "$SRC_JS")" || exit 1
+check_existing_file "$WEB_DIR/moonstone-xbox-nav.js"
 
 if [ ! -f "$WEB_DIR/moonstone-xbox-nav.js" ] || ! cmp -s "$SRC_JS" "$WEB_DIR/moonstone-xbox-nav.js"; then
     TMP_JS="$(mktemp "$WEB_DIR/.moonstone-xbox-nav.js.tmp.XXXXXX")"
