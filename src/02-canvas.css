@@ -54,15 +54,19 @@ textarea {
   caret-color: var(--ms-accent);
 }
 
-/* Thin slate scrollbars (Firefox + Chromium). */
+/* Thin slate scrollbars. Firefox and Chromium 121+ use the standard
+   properties, which also switch off Chromium's ::-webkit-scrollbar styling;
+   the ::-webkit- rules are for Safari and older Chromium engines (such as Qt
+   WebEngine apps). Upstream sizes them with .layout-* ::-webkit-scrollbar,
+   which outweighs a bare pseudo-element, hence !important. */
 * {
   scrollbar-color: var(--ms-scroll-thumb) transparent;
   scrollbar-width: thin;
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 10px !important;
+  height: 10px !important;
 }
 
 ::-webkit-scrollbar-track,
@@ -91,5 +95,5 @@ textarea {
 /* Horizontal shelves keep their native hidden scrollbars. */
 .scrollX::-webkit-scrollbar,
 .emby-scroller::-webkit-scrollbar {
-  height: 0;
+  height: 0 !important;
 }

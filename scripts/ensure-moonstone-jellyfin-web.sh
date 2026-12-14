@@ -20,7 +20,14 @@ Options:
 Environment overrides:
   JELLYFIN_WEB_DIR     Target web directory (default: /usr/share/jellyfin/web)
   JELLYFIN_BACKUP_DIR  Backup directory (default: /var/backups/jellyfin)
-  MOONSTONE_XBOX_JS     Explicit path to moonstone-xbox-nav.js source file
+  MOONSTONE_XBOX_JS    Explicit path to the moonstone-xbox-nav.js source file
+                       (default: /usr/local/share/moonstone/moonstone-xbox-nav.js,
+                       then moonstone-xbox-nav.js next to this helper)
+
+Every file and folder the helper reads from or writes to must belong to root
+or to the user running it, and must not be writable by anyone else. The
+source must be a regular file, not a symbolic link. Otherwise the helper
+exits with status 1 and changes nothing.
 EOF
 }
 
@@ -50,13 +57,84 @@ WEB_DIR="${JELLYFIN_WEB_DIR:-/usr/share/jellyfin/web}"
 BACKUP_DIR="${JELLYFIN_BACKUP_DIR:-/var/backups/jellyfin}"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
+DEFAULT_SRC_JS="/usr/local/share/moonstone/moonstone-xbox-nav.js"
 if [ -n "${MOONSTONE_XBOX_JS:-}" ]; then
     SRC_JS="$MOONSTONE_XBOX_JS"
-elif [ -f /etc/jellyfin/moonstone-xbox-nav.js ]; then
-    SRC_JS="/etc/jellyfin/moonstone-xbox-nav.js"
+elif [ -e "$DEFAULT_SRC_JS" ] || [ -L "$DEFAULT_SRC_JS" ]; then
+    SRC_JS="$DEFAULT_SRC_JS"
 else
     SRC_JS="$SCRIPT_DIR/moonstone-xbox-nav.js"
 fi
+RUN_UID="$(id -u)"
+
+refuse() {
+    printf 'Refusing to continue: %s\n' "$1" >&2
+    exit 1
+}
+
+# Prints "<owner uid> <octal mode>" for a path, without following a final link.
+owner_and_mode() {
+    stat -c '%u %a' -- "$1" 2>/dev/null || stat -f '%u %Mp%Lp' -- "$1" 2>/dev/null
+}
+
+# The helper runs as root from an apt hook, so it only trusts paths that nobody
+# else can change: owned by root or by the user running it, and not writable by
+# group or others. Above the last folder, a root-owned sticky folder such as /tmp
+# is allowed, because nobody else can rename what is inside it.
+check_owner_mode() {
+    local path="$1" kind="$2" owner="" mode=""
+    read -r owner mode <<OWNEREOF
+$(owner_and_mode "$path")
+OWNEREOF
+    if [ -z "$owner" ] || [ -z "$mode" ]; then
+        refuse "cannot read the owner and mode of $path"
+    fi
+    mode=$((8#$mode))
+    if [ "$owner" -ne 0 ] && [ "$owner" -ne "$RUN_UID" ]; then
+        refuse "$path belongs to uid $owner, not to root or uid $RUN_UID"
+    fi
+    if [ $((mode & 8#022)) -ne 0 ]; then
+        if [ "$kind" = "ancestor" ] && [ "$owner" -eq 0 ] && [ $((mode & 8#1000)) -ne 0 ]; then
+            return 0
+        fi
+        refuse "$path can be written by group or others"
+    fi
+}
+
+# Checks a folder and every folder above it, through its physical path, and
+# prints that physical path.
+trusted_dir() {
+    local dir="$1" physical walk
+    if [ -L "$dir" ]; then
+        refuse "$dir is a symbolic link"
+    fi
+    physical="$(CDPATH='' cd -P -- "$dir" 2>/dev/null && pwd -P)" || refuse "cannot open $dir"
+    check_owner_mode "$physical" folder
+    walk="$physical"
+    while [ "$walk" != "/" ]; do
+        walk="$(dirname -- "$walk")"
+        check_owner_mode "$walk" ancestor
+    done
+    printf '%s\n' "$physical"
+}
+
+# Checks a regular file and the folders above it, and prints its physical path.
+trusted_file() {
+    local file="$1" dir base
+    if [ -L "$file" ]; then
+        refuse "$file is a symbolic link"
+    fi
+    if [ ! -f "$file" ]; then
+        refuse "$file is not a regular file"
+    fi
+    base="$(basename -- "$file")"
+    dir="$(trusted_dir "$(dirname -- "$file")")" || exit 1
+    if [ -L "$dir/$base" ] || [ ! -f "$dir/$base" ]; then
+        refuse "$dir/$base changed while it was being checked"
+    fi
+    check_owner_mode "$dir/$base" file
+    printf '%s\n' "$dir/$base"
+}
 
 TMP_JS=""
 TMP_HTML=""
@@ -73,11 +151,12 @@ trap cleanup EXIT
 
 backup_index_html() {
     local prefix="$1"
-    if [ "$(id -u)" -eq 0 ]; then
+    if [ "$RUN_UID" -eq 0 ]; then
         install -d -m 0755 -o root -g root "$BACKUP_DIR"
     else
-        mkdir -p "$BACKUP_DIR"
+        mkdir -p -m 0755 "$BACKUP_DIR"
     fi
+    BACKUP_DIR="$(trusted_dir "$BACKUP_DIR")" || exit 1
 
     local ts target suffix
     ts="$(date +%Y%m%d%H%M%S)"
@@ -192,13 +271,28 @@ NODEEOF
     fi
 }
 
+if [ ! -d "$WEB_DIR" ]; then
+    exit 0
+fi
+WEB_DIR="$(trusted_dir "$WEB_DIR")" || exit 1
+if [ -L "$WEB_DIR/index.html" ]; then
+    refuse "$WEB_DIR/index.html is a symbolic link"
+fi
+# Check the backup folder, or the folder it will be created in, before
+# anything is written.
+BACKUP_CHECK="$BACKUP_DIR"
+while [ ! -e "$BACKUP_CHECK" ] && [ ! -L "$BACKUP_CHECK" ]; do
+    BACKUP_CHECK="$(dirname -- "$BACKUP_CHECK")"
+done
+trusted_dir "$BACKUP_CHECK" >/dev/null || exit 1
+
 if [ "$MODE" = "remove" ]; then
     if [ -f "$WEB_DIR/index.html" ] && grep -qF 'moonstone-xbox-nav.js' "$WEB_DIR/index.html"; then
         backup_index_html "index.html.pre-moonstone-remove"
         TMP_HTML="$(mktemp "$WEB_DIR/.index.html.tmp.XXXXXX")"
         strip_script_tag "$WEB_DIR/index.html" "$TMP_HTML"
         chmod 0644 "$TMP_HTML"
-        if [ "$(id -u)" -eq 0 ]; then
+        if [ "$RUN_UID" -eq 0 ]; then
             chown root:root "$TMP_HTML"
         fi
         mv -f "$TMP_HTML" "$WEB_DIR/index.html"
@@ -208,15 +302,19 @@ if [ "$MODE" = "remove" ]; then
     exit 0
 fi
 
-if [ ! -f "$WEB_DIR/index.html" ] || [ ! -f "$SRC_JS" ]; then
+if [ ! -f "$WEB_DIR/index.html" ]; then
     exit 0
 fi
+if [ ! -e "$SRC_JS" ] && [ ! -L "$SRC_JS" ]; then
+    exit 0
+fi
+SRC_JS="$(trusted_file "$SRC_JS")" || exit 1
 
 if [ ! -f "$WEB_DIR/moonstone-xbox-nav.js" ] || ! cmp -s "$SRC_JS" "$WEB_DIR/moonstone-xbox-nav.js"; then
     TMP_JS="$(mktemp "$WEB_DIR/.moonstone-xbox-nav.js.tmp.XXXXXX")"
     cp "$SRC_JS" "$TMP_JS"
     chmod 0644 "$TMP_JS"
-    if [ "$(id -u)" -eq 0 ]; then
+    if [ "$RUN_UID" -eq 0 ]; then
         chown root:root "$TMP_JS"
     fi
     mv -f "$TMP_JS" "$WEB_DIR/moonstone-xbox-nav.js"
@@ -228,7 +326,7 @@ if ! grep -qF 'moonstone-xbox-nav.js' "$WEB_DIR/index.html" && grep -qi '</body>
     TMP_HTML="$(mktemp "$WEB_DIR/.index.html.tmp.XXXXXX")"
     inject_script_tag "$WEB_DIR/index.html" "$TMP_HTML"
     chmod 0644 "$TMP_HTML"
-    if [ "$(id -u)" -eq 0 ]; then
+    if [ "$RUN_UID" -eq 0 ]; then
         chown root:root "$TMP_HTML"
     fi
     mv -f "$TMP_HTML" "$WEB_DIR/index.html"

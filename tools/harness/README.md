@@ -72,6 +72,14 @@ remote access off. After start it checks the Jellyfin process's listeners with `
 server if anything listens beyond `127.0.0.1`. The static server binds `127.0.0.1` only. The
 instance is meant to be thrown away: `./stop-server.sh && rm -rf "$MOONSTONE_HARNESS_DIR"`.
 
+Local users: `start-server.sh` runs with `umask 077` and makes `$MOONSTONE_HARNESS_DIR` mode 0700,
+so other accounts on the machine can't read the database (password hashes, API tokens). The
+HTTP port is still open to every local account, and a brand-new instance shows Jellyfin's
+startup wizard until `provision.js` completes it, so run `provision.js` straight after the
+first start on a shared machine. If startup fails, `start-server.sh` stops whatever it started.
+`stop-server.sh` signals a daemon's whole process group, and only when the pid in its pid file
+still runs the harness command, so a stale pid file never stops an unrelated process.
+
 Outbound traffic: a brand-new instance starts with Jellyfin's default plugin repository and may
 fetch its manifest once before `provision.js` clears `PluginRepositories` and disables every
 remote metadata and image fetcher. After provisioning the instance makes no outbound requests

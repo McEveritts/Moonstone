@@ -169,6 +169,28 @@
   outline-offset: -2px;
 }
 
+/* From 100em wide (the TV layout on a 1080p screen) Jellyfin pulls the section
+   tabs up into the header row with margin-top: -4.3em. The strip is made just
+   as tall, so tabs, logo, title and buttons share one centre line, the header
+   keeps one height on every page, and the active underline sits on the
+   header's bottom hairline. */
+@media (min-width: 100em) {
+  .skinHeader .headerTabs {
+    height: 4.3em;
+  }
+
+  .skinHeader .headerTabs .emby-tabs,
+  .skinHeader .headerTabs .emby-tabs-slider {
+    height: 100%;
+  }
+
+  .skinHeader .headerTabs .emby-tab-button {
+    height: 100%;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    3. Drawer (.mainDrawer, off-canvas; navdrawer.js controls position)
    -------------------------------------------------------------------------- */
@@ -178,15 +200,20 @@
   background-color: var(--ms-canvas) !important;
   background-image: none !important;
   color: var(--ms-fg-muted) !important;
-  border-right: 1px solid var(--ms-border-subtle);
+  border-inline-end: 1px solid var(--ms-border-subtle);
 }
 
 .mainDrawer.drawer-open {
   box-shadow: var(--ms-shadow-popover) !important;
 }
 
-.mainDrawer.touch-menu-la {
-  width: var(--ms-drawer-width) !important;
+/* navdrawer.js sets the drawer's width (240-320px) inline, places it one width
+   off-screen and tracks swipes against that same width, so the narrower McHub
+   drawer is only used where there's no touch screen to swipe it with. */
+@media not all and (any-pointer: coarse) {
+  .mainDrawer.touch-menu-la {
+    width: var(--ms-drawer-width) !important;
+  }
 }
 
 .tmla-mask.backdrop {
@@ -236,11 +263,13 @@
 .navMenuOption-selected::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 6px;
   bottom: 6px;
   width: 3px;
-  border-radius: 0 var(--ms-radius-control) var(--ms-radius-control) 0;
+  border-radius: 0;
+  border-start-end-radius: var(--ms-radius-control);
+  border-end-end-radius: var(--ms-radius-control);
   background-color: var(--ms-accent);
 }
 
@@ -493,6 +522,34 @@ a[data-role=button]:focus {
   outline: 2px solid var(--ms-focus) !important;
 }
 
+/* The library grid's React alphabet rail is a vertical toggle group. Its
+   letters drop the group's hairline between every button and come up to
+   12px, at the same 20px pitch as stock. */
+.alphaPicker-fixed-right .MuiToggleButton-root {
+  border-color: transparent !important;
+  font-size: var(--ms-text-xs) !important;
+  line-height: 1.65 !important;
+}
+
+/* Phones: Jellyfin pins the rail 144px from the top, 12px below its own
+   header. Moonstone's touch-size toolbar buttons make that header 149px tall,
+   so the rail moves down to keep the gap. With only a few pixels between the
+   rail and the last card column, the letters stand on the canvas without a
+   panel around them. (:not(#ms-rail) weighs as much as an id, so this wins
+   over the panel treatment every in-page MUI Paper gets.) */
+@media (max-width: 599.98px) {
+  .alphaPicker-fixed-right > .MuiPaper-root:not(#ms-rail) {
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
+}
+
+@media (max-width: 599.98px) and (pointer: coarse) {
+  .alphaPicker-fixed-right {
+    margin-top: 16px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    6. Multi-select
    -------------------------------------------------------------------------- */
@@ -538,8 +595,10 @@ a[data-role=button]:focus {
 .infoBanner {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-body) !important;
-  border-left: 2px solid var(--ms-accent);
-  border-radius: 0 var(--ms-radius-sm) var(--ms-radius-sm) 0 !important;
+  border-inline-start: 2px solid var(--ms-accent);
+  border-radius: 0 !important;
+  border-start-end-radius: var(--ms-radius-sm) !important;
+  border-end-end-radius: var(--ms-radius-sm) !important;
 }
 
 .appfooter {

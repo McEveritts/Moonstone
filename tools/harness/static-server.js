@@ -28,7 +28,7 @@ function sendFile(res, file) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404).end('not found'); return; }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'max-age=3600' });
-    fs.createReadStream(file).pipe(res);
+    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
   });
 }
 
@@ -36,9 +36,16 @@ function stream(req, res, id) {
   const clip = path.join(LIVETV, 'streams', `${id}.ts`);
   if (!CHANNELS.some((c) => c.id === id) || !fs.existsSync(clip)) { res.writeHead(404).end('no such channel'); return; }
   res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Cache-Control': 'no-store' });
+  // A HEAD request only probes the stream; don't start an endless ffmpeg for it.
+  if (req.method === 'HEAD') { res.end(); return; }
   const ff = spawn(C.FFMPEG, ['-hide_banner', '-loglevel', 'error', '-nostdin', '-re', '-stream_loop', '-1', '-i', clip,
     '-map', '0', '-c', 'copy', '-f', 'mpegts', '-mpegts_flags', '+resend_headers', 'pipe:1'], { stdio: ['ignore', 'pipe', 'ignore'] });
   children.add(ff);
+  ff.on('error', (err) => {
+    C.log(`ffmpeg failed for ${id}: ${err.message}`);
+    children.delete(ff);
+    res.destroy();
+  });
   ff.stdout.pipe(res);
   const stop = () => { if (!ff.killed) ff.kill('SIGKILL'); };
   req.on('close', stop);

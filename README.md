@@ -60,6 +60,10 @@ Reduced motion and high contrast follow your operating system settings.
 
 Built for Jellyfin Web 12.2+ (tested on 12.4.0) and clients that load server Custom CSS, including Jellyfin Media Player. Covers the default layout on desktop, tablet and phone, plus the TV and legacy layouts. Jellyfin doesn't load Custom CSS into the admin dashboard, so it keeps Jellyfin's own theme. Standalone native mobile and TV apps that don't use Jellyfin Web don't load Custom CSS either.
 
+A few touches use CSS `:has()`, which needs Chrome or Edge 105+, Safari 15.4+, Firefox 121+, or an app built on one of those engines: the subtitle lift and player menus opening above the dock, the 50% veil over item-page artwork, the green and red fills of the item page's Played and Favorite buttons, hiding empty fact cells, neutral icon placeholders, keyboard focus on dialog radio rows outside the TV layout, the sign-in page's header hairline and empty disclaimer, and the Home Live TV shortcut row. Older engines, such as apps built on Qt 5.15 (Chromium 87), skip just those touches.
+
+When video plays in a native player, as in Jellyfin Media Player (mpv), the player draws the subtitles, so Moonstone can't move them. Captions near the bottom can sit behind the control dock while it shows.
+
 [Obsidian](https://github.com/McEveritts/Obsidian) is Moonstone's glass-style sibling and shares its controller companion. Use one theme at a time.
 
 ## Docs

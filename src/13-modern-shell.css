@@ -74,13 +74,43 @@
 .MuiDrawer-paper {
   background-color: var(--ms-canvas) !important;
   background-image: none !important;
-  border-right: 1px solid var(--ms-border-subtle) !important;
+  border-inline-end: 1px solid var(--ms-border-subtle) !important;
   box-shadow: none !important;
   color: var(--ms-fg-muted) !important;
 }
 
 .MuiDrawer-modal .MuiDrawer-paper {
   box-shadow: var(--ms-shadow-popover) !important;
+}
+
+/* The phone drawer is as wide as its widest row. Moonstone's row text is
+   smaller than stock's, so it keeps McHub's sidebar width as a minimum. */
+.MuiDrawer-modal .MuiDrawer-paper {
+  min-width: var(--ms-drawer-width);
+  max-width: calc(100vw - 56px);
+}
+
+/* Drawer header: the server's logo is wider than Moonstone's icon column,
+   so it carries its own gap; a long server name or version ends in an
+   ellipsis instead of widening the drawer. */
+.MuiDrawer-paper .MuiListItemIcon-root > img {
+  margin-inline-end: 12px;
+}
+
+.MuiDrawer-paper .MuiListItemText-multiline {
+  min-width: 0;
+}
+
+.MuiDrawer-paper .MuiListItemText-multiline > .MuiTypography-root {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.MuiDrawer-paper .MuiListItemText-multiline > .MuiListItemText-primary {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-md) !important;
+  font-weight: 600 !important;
 }
 
 .MuiDrawer-paper .MuiDivider-root {
@@ -90,11 +120,17 @@
 .MuiDrawer-paper .MuiListItemButton-root {
   position: relative;
   min-height: 40px;
-  padding-left: 26px !important;
-  padding-right: 16px !important;
+  padding-inline-start: 26px !important;
+  padding-inline-end: 16px !important;
   border-radius: 0 !important;
   color: var(--ms-fg-muted) !important;
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
+}
+
+@media (pointer: coarse) {
+  .MuiDrawer-paper .MuiListItemButton-root {
+    min-height: var(--ms-touch-target);
+  }
 }
 
 .MuiDrawer-paper .MuiListItemButton-root:hover {
@@ -111,11 +147,13 @@
 .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 6px;
   bottom: 6px;
   width: 3px;
-  border-radius: 0 var(--ms-radius-control) var(--ms-radius-control) 0;
+  border-radius: 0;
+  border-start-end-radius: var(--ms-radius-control);
+  border-end-end-radius: var(--ms-radius-control);
   background-color: var(--ms-accent);
 }
 
@@ -138,7 +176,7 @@
 }
 
 .MuiDrawer-paper .MuiListSubheader-root {
-  padding-left: 26px !important;
+  padding-inline-start: 26px !important;
   background-color: transparent !important;
   color: var(--ms-fg-faint) !important;
   font-weight: 600 !important;

@@ -13,6 +13,8 @@
 #   MOONSTONE_FFMPEG       (default /usr/lib/jellyfin-ffmpeg/ffmpeg)
 #   JELLYFIN_JEMALLOC      (default /usr/lib/jellyfin/libjemalloc.so, used if present)
 set -euo pipefail
+# The instance's database holds password hashes and API tokens: keep it private.
+umask 077
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="${MOONSTONE_HARNESS_DIR:-$(cd "$HERE/../.." && pwd)/.harness}"
@@ -24,8 +26,19 @@ FFMPEG="${MOONSTONE_FFMPEG:-/usr/lib/jellyfin-ffmpeg/ffmpeg}"
 JEMALLOC="${JELLYFIN_JEMALLOC:-/usr/lib/jellyfin/libjemalloc.so}"
 export MOONSTONE_HARNESS_DIR="$DIR" MOONSTONE_JF_PORT="$PORT" MOONSTONE_STATIC_PORT="$STATIC_PORT" MOONSTONE_FFMPEG="$FFMPEG"
 
+STARTED=0
+OK=0
+# If startup fails after this run started a daemon, stop what it started.
+on_exit() {
+  if [[ "$OK" -eq 0 && "$STARTED" -eq 1 ]]; then
+    echo "start-server: startup failed; stopping the processes it started" >&2
+    "$HERE/stop-server.sh" >&2 || true
+  fi
+}
+trap on_exit EXIT
 die() { echo "start-server: $*" >&2; exit 1; }
 alive() { [[ -f "$1" ]] && kill -0 "$(cat "$1")" 2>/dev/null; }
+listening() { ss -ltn "( sport = :$1 )" | grep -q LISTEN; }
 
 [[ -x "$JELLYFIN_BIN" ]] || die "jellyfin binary not found at $JELLYFIN_BIN"
 [[ -d "$WEB_DIR" ]] || die "jellyfin-web not found at $WEB_DIR"
@@ -33,6 +46,7 @@ alive() { [[ -f "$1" ]] && kill -0 "$(cat "$1")" 2>/dev/null; }
 [[ -d "$DIR/media" ]] || die "no media at $DIR/media - run generate-library.js first"
 
 mkdir -p "$DIR"/{config,data,cache,log,run,recordings}
+chmod 700 "$DIR"
 
 # --- network.xml: loopback-only HTTP, no HTTPS/IPv6/UPnP/discovery/remote access.
 # Written on every start so the instance can never drift to a wider bind.
@@ -73,16 +87,24 @@ XML
 if alive "$DIR/run/static-server.pid"; then
   echo "static server already running (pid $(cat "$DIR/run/static-server.pid"))"
 else
+  if listening "$STATIC_PORT"; then die "port $STATIC_PORT is already in use by another process"; fi
   setsid nohup node "$HERE/static-server.js" >>"$DIR/log/static-server.log" 2>&1 </dev/null &
   echo $! >"$DIR/run/static-server.pid"
-  echo "static server started (pid $!) on 127.0.0.1:$STATIC_PORT"
+  STARTED=1
+  for _ in $(seq 1 20); do
+    if curl -fsS -m 1 "http://127.0.0.1:$STATIC_PORT/healthz" >/dev/null 2>&1; then break; fi
+    alive "$DIR/run/static-server.pid" || die "static server exited during startup; see $DIR/log/static-server.log"
+    sleep 0.25
+  done
+  curl -fsS -m 2 "http://127.0.0.1:$STATIC_PORT/healthz" >/dev/null || die "static server did not answer on 127.0.0.1:$STATIC_PORT"
+  echo "static server started (pid $(cat "$DIR/run/static-server.pid")) on 127.0.0.1:$STATIC_PORT"
 fi
 
 # --- Jellyfin
 if alive "$DIR/run/jellyfin.pid"; then
   echo "jellyfin already running (pid $(cat "$DIR/run/jellyfin.pid"))"
 else
-  if ss -ltn "( sport = :$PORT )" | grep -q LISTEN; then die "port $PORT is already in use by another process"; fi
+  if listening "$PORT"; then die "port $PORT is already in use by another process"; fi
   PRELOAD=""
   [[ -f "$JEMALLOC" ]] && PRELOAD="$JEMALLOC"
   setsid nohup env ${PRELOAD:+LD_PRELOAD="$PRELOAD"} MALLOC_TRIM_THRESHOLD_=131072 \
@@ -91,6 +113,7 @@ else
       --webdir "$WEB_DIR" --ffmpeg "$FFMPEG" --nonetchange \
       >>"$DIR/log/jellyfin-stdout.log" 2>&1 </dev/null &
   echo $! >"$DIR/run/jellyfin.pid"
+  STARTED=1
   echo "jellyfin started (pid $!)"
 fi
 JF_PID="$(cat "$DIR/run/jellyfin.pid")"
@@ -113,4 +136,5 @@ if [[ -n "$BAD" ]]; then
   exit 2
 fi
 echo "$LISTEN" | grep -q "127.0.0.1:$PORT " || die "expected a listener on 127.0.0.1:$PORT"
+OK=1
 echo "OK: Jellyfin http://127.0.0.1:$PORT (pid $JF_PID), static http://127.0.0.1:$STATIC_PORT (pid $(cat "$DIR/run/static-server.pid"))"

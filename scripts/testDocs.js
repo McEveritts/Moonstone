@@ -18,8 +18,8 @@ const build = require('../build.js');
 const pkg = require('../package.json');
 
 const tokensCss = fs.readFileSync(path.join(ROOT, 'src', '01-tokens.css'), 'utf8');
-const DOCS = ['README.md', 'CHANGELOG.md', ...fs.readdirSync(path.join(ROOT, 'docs'))
-  .filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)];
+const DOCS = ['README.md', 'CHANGELOG.md', 'docs/screenshots/README.md', 'tools/harness/README.md',
+  ...fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)];
 
 function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');

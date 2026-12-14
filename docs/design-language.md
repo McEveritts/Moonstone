@@ -52,18 +52,19 @@ How McHub's components map onto Jellyfin 12.4. The modules are in [`src/`](../sr
 | McHub v0.2.0 | Jellyfin 12.4 | Module |
 | :--- | :--- | :--- |
 | App header: canvas chrome, bottom hairline, quiet nav, selected item in accent-soft | Default layout: `.MuiAppBar-root` library links, toolbar and icons. TV and legacy layouts: `.skinHeader`, `.pageTitle`, header buttons | `13-modern-shell`, `04-shell` |
-| Sidebar rows: 40px, 26px inset, 3px indigo selection bar | `.MuiDrawer-paper` list items (narrow screens); `.mainDrawer .navMenuOption` (TV and legacy layouts) | `13-modern-shell`, `04-shell` |
+| Sidebar rows: 40px (48px on touch screens), 26px inset, 3px indigo selection bar | `.MuiDrawer-paper` list items (narrow screens); `.mainDrawer .navMenuOption` (TV and legacy layouts) | `13-modern-shell`, `04-shell` |
 | Underline tabs | `.emby-tab-button`, guide date tabs | `04-shell`, `11-live-tv` |
 | Buttons: surface 2, indigo primary, red "bad" tone | `.raised`, `.emby-button`, `.button-submit`, `.button-delete`, `.MuiButton-root` | `04-shell`, `08-dialogs-inputs` |
 | Media card: surface 1, hairline, 12px corners, flush artwork | `.cardBox`, `.visualCardBox`, card text, badges, progress | `05-cards` |
+| Episode card: surface 1, hairline, 12px corners, play button on the still | `.vertical-list > .listItem-largeImage` (season pages and other large-image lists) | `05-cards` |
 | Title page: info band, chips, filled Play | `.detailRibbon`, `.mediaInfoText`, `.mainDetailButtons`, `.itemDetailsGroup` | `06-item-detail` |
-| Player: flat islands 16px inside the frame | `.videoOsd-appBar`, `.osdHeader .headerTop`, `.videoOsdBottom .osdControls`, `.iconOsd`, `.skip-button`, `.upNextContainer` | `07-player-osd` |
-| Menus and dialogs: overlay surface, hairline, one shadow | `.dialog`, `.actionSheet`, `.MuiPaper-root` popovers, menus and dialogs | `08-dialogs-inputs` |
+| Player: flat islands 16px inside the frame (8px on phones) | `.videoOsd-appBar`, `.osdHeader .headerTop`, `.videoOsdBottom .osdControls`, `.iconOsd`, `.skip-button`, `.upNextContainer` | `07-player-osd` |
+| Menus and dialogs: overlay surface, hairline, one shadow | `.dialog`, `.actionSheet`, `.MuiPaper-root` popovers, menus and dialogs. In the player, menus open above the dock | `08-dialogs-inputs`, `07-player-osd` |
 | Fields: sunken fill, `#5f7191` outline, indigo focus | `.emby-input`, `.emby-select-withcolor`, `.emby-textarea`, MUI inputs | `08-dialogs-inputs` |
 | Chips and segmented toggles | `.MuiChip-root`, `.MuiToggleButton-root` | `08-dialogs-inputs` |
 | Callout: 2px accent rule on a soft fill | `.infoBanner`, `.MuiAlert-root` | `04-shell`, `08-dialogs-inputs` |
-| Sign-in panel: 420px, 2px accent top rule | `#loginPage .manualLoginForm`, user picker | `09-login` |
-| Program guide: quiet tiles, airing program in accent | `.tvguide .programCell` | `11-live-tv` |
+| Sign-in panel: 420px, 2px accent top rule | `#loginPage .manualLoginForm`, `.visualLoginForm` (user picker), `.readOnlyContent` | `09-login` |
+| Program guide: quiet tiles, airing program in accent with an indigo hairline | `.tvguide .programCell` | `11-live-tv` |
 | Audio dock | `.nowPlayingBar`, lyrics, readers, slideshow | `12-music-readers` |
 | Panels | `.MuiCard-root` and MUI `.MuiPaper-root` panels in user pages | `13-modern-shell` |
 
@@ -72,5 +73,5 @@ How McHub's components map onto Jellyfin 12.4. The modules are in [`src/`](../sr
 - **Navigation stays where Jellyfin puts it.** McHub docks a sidebar on wide screens. Jellyfin 12.4's default layout puts library links in the app bar instead, and its drawers are positioned by script. Moonstone gives the app bar McHub's header treatment and the drawers McHub's sidebar rows, and leaves layout and behaviour alone.
 - **Sizes follow Jellyfin's root.** McHub uses fixed pixel sizes. Moonstone uses `rem` so Jellyfin's TV layout and browser zoom still scale text.
 - **Backdrops are veiled, not removed.** Jellyfin can show item artwork behind pages. Moonstone keeps the setting working and lays a 90% canvas veil over the artwork so pages stay flat and readable. See [Backdrop strength](./presets.md#backdrop-strength). On wide screens the band above an item's info ribbon shows the item's artwork under a lighter 50% veil, like McHub's title hero, and everything from the ribbon down stays opaque.
-- **Subtitle appearance is untouched.** Font, size, colour and position belong to Jellyfin's subtitle settings, so Moonstone never restyles captions. Because McHub's control dock is opaque where Jellyfin's fades out, subtitles move up above the dock while the player controls are showing and slide back when they hide. That works with Jellyfin's default subtitle styling in every browser and in Jellyfin Media Player; only Firefox with **Subtitle styling** set to Native keeps them in place. See [Subtitles at the top](./presets.md#subtitles-at-the-top) if you place yours at the top of the screen.
+- **Subtitle appearance is untouched.** Font, size, colour and position belong to Jellyfin's subtitle settings, so Moonstone never restyles captions. Because McHub's control dock is opaque where Jellyfin's fades out, subtitles move up above the dock while the player controls are showing and slide back when they hide. That works with Jellyfin's default subtitle styling in every browser. Two kinds of captions stay in place: Firefox's with **Subtitle styling** set to Native, and captions drawn by a native player such as mpv in Jellyfin Media Player. Subtitles that Jellyfin anchors to the top of the screen stay put too; see [Subtitles at the top](./presets.md#subtitles-at-the-top) for Chrome's native captions.
 - **The admin dashboard keeps Jellyfin's theme.** Jellyfin doesn't load Custom CSS into the dashboard or the metadata manager.

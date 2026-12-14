@@ -61,9 +61,11 @@
   /* --- Status --- */
   --ms-ok: #34d399;
   --ms-ok-tint: rgba(52, 211, 153, 0.16);
+  --ms-ok-tint-hover: rgba(52, 211, 153, 0.24);
   --ms-ok-fg: #a7f3d0;
   --ms-warn: #fbbf24;
   --ms-warn-tint: rgba(251, 191, 36, 0.14);
+  --ms-warn-tint-hover: rgba(251, 191, 36, 0.22);
   --ms-warn-fg: #fde68a;
   --ms-bad: #fb7185;
   --ms-bad-tint: rgba(251, 113, 133, 0.15);
@@ -86,14 +88,15 @@
   --ms-player-scrim: rgba(12, 16, 24, 0.94);
   --ms-player-border: rgba(148, 163, 184, 0.14);
   --ms-player-border-strong: rgba(148, 163, 184, 0.24);
-  --ms-player-btn-hover: rgba(241, 245, 249, 0.14);
-  --ms-player-btn-active: rgba(241, 245, 249, 0.22);
-  --ms-player-surface: rgba(241, 245, 249, 0.11);
-  --ms-player-track: rgba(241, 245, 249, 0.16);
-  --ms-player-buffered: rgba(241, 245, 249, 0.28);
+  --ms-player-btn-hover: var(--ms-surface-3);    /* the islands are surface 1, so controls step up the slate ramp */
+  --ms-player-btn-active: var(--ms-border-default);
+  --ms-player-surface: var(--ms-surface-2);
+  --ms-player-track: var(--ms-border-default);
+  --ms-player-buffered: var(--ms-border-strong);
   --ms-player-inset: 16px;
   --ms-player-live: #fb7185;
-  --ms-subtitle-lift: 118px; /* dock + inset: subtitles move up this far while the controls show */
+  --ms-player-dock-clearance: 118px; /* the dock's height plus its inset from the bottom */
+  --ms-subtitle-lift: var(--ms-player-dock-clearance); /* subtitles move up this far while the controls show */
 
   /* --- Typography (rem against Jellyfin's 93% / 90% / 125% root) --- */
   --ms-font-ui: "Moonstone Inter", "Noto Sans", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR",
@@ -214,17 +217,19 @@
 .layout-tv {
   --ms-touch-target: 56px;
   --ms-header-height: 64px;
-  --ms-subtitle-lift: 140px;
+  --ms-player-dock-clearance: 140px;
 }
 
-/* Narrow screens: the player dock wraps onto a second row of buttons. */
-@media (max-width: 600px) {
+/* Phones: the player islands sit 8px inside the frame, so the dock keeps its
+   buttons on one row (see 07-player-osd.css), and subtitles lift less. */
+@media (max-width: 30em) {
   :root {
-    --ms-subtitle-lift: 164px;
+    --ms-player-inset: 8px;
+    --ms-player-dock-clearance: 96px;
   }
 }
 
-/* Small phones: McHub's 60px mobile header and 48px coarse-pointer targets. */
+/* Touch screens: McHub's 48px coarse-pointer targets. */
 @media (pointer: coarse) {
   :root {
     --ms-touch-target: 48px;

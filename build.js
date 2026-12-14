@@ -4,7 +4,7 @@
  * Concatenates src/*.css in a fixed order into moonstone.css, embeds the Inter
  * typeface as a data: URI, and enforces three gates before writing:
  *
- *   1. Syntax      balanced braces, parentheses and comments.
+ *   1. Syntax      balanced braces, brackets, parentheses, comments and strings.
  *   2. Offline     no active @import and no external http(s) URLs.
  *   3. Contract    the McHub v0.2.0 / AetherFlow UI v2 ("Softened A") design
  *                  contract: no gradients, no backdrop-filter, no text-shadow,
@@ -31,6 +31,7 @@ const ROOT = __dirname;
 const SRC_DIR = path.join(ROOT, 'src');
 const OUTPUT_FILE = path.join(ROOT, 'moonstone.css');
 const FONT_FILE = path.join(ROOT, 'assets', 'fonts', 'Inter-latin.woff2');
+const FONT_LICENSE_FILE = path.join(ROOT, 'assets', 'fonts', 'LICENSE-Inter.txt');
 const PKG = require('./package.json');
 
 const MODULE_ORDER = [
@@ -70,16 +71,30 @@ function banner() {
  * Moonstone ${PKG.version} - flat slate Custom CSS theme for Jellyfin Web 12.2+ & Jellyfin Media Player
  * Design language: McHub v0.2.0 / AetherFlow UI v2 ("Softened A")
  * https://github.com/McEveritts/Moonstone
- * License: MIT. Embedded Inter typeface: SIL Open Font License 1.1 (assets/fonts/LICENSE-Inter.txt)
+ * License: MIT. Embedded Inter typeface: SIL Open Font License 1.1 (full text below)
  *
  * Self-contained: no external fonts, images or imports.
  */
 `;
 }
 
+// The OFL asks every copy of the font to carry its copyright notice and the
+// licence, and moonstone.css is shared on its own, so the full text goes in.
+function fontLicense() {
+  const text = fs.readFileSync(FONT_LICENSE_FILE, 'utf8').replace(/\r\n?/g, '\n').trim();
+  if (text.includes('*/')) throw new Error('LICENSE-Inter.txt would end the CSS comment early');
+  return `
+/*! The embedded "Moonstone Inter" below is a latin subset of Inter, used under
+    the SIL Open Font License 1.1:
+
+${text.split('\n').map((line) => (line ? `    ${line}` : '')).join('\n')}
+*/
+`;
+}
+
 function fontFace() {
   const data = fs.readFileSync(FONT_FILE).toString('base64');
-  return `
+  return `${fontLicense()}
 /* >>> GENERATED: embedded Inter (latin, variable 100-900) as "Moonstone Inter" <<< */
 @font-face {
   font-family: "Moonstone Inter";
@@ -97,6 +112,7 @@ function fontFace() {
 // ---------------------------------------------------------------------------
 function validateSyntax(css) {
   let braces = 0;
+  let brackets = 0;
   let parens = 0;
   let inComment = false;
   let inString = null;
@@ -136,6 +152,11 @@ function validateSyntax(css) {
       braces--;
       if (braces < 0) throw new Error(`Syntax: unmatched '}' at line ${line}`);
     }
+    if (ch === '[') brackets++;
+    if (ch === ']') {
+      brackets--;
+      if (brackets < 0) throw new Error(`Syntax: unmatched ']' at line ${line}`);
+    }
     if (ch === '(') parens++;
     if (ch === ')') {
       parens--;
@@ -145,6 +166,7 @@ function validateSyntax(css) {
   if (inComment) throw new Error('Syntax: unclosed comment');
   if (inString) throw new Error('Syntax: unclosed string');
   if (braces !== 0) throw new Error(`Syntax: ${braces} unclosed '{'`);
+  if (brackets !== 0) throw new Error(`Syntax: ${brackets} unclosed '['`);
   if (parens !== 0) throw new Error(`Syntax: ${parens} unclosed '('`);
 }
 
@@ -222,12 +244,15 @@ function fontSizeOk(value) {
   const v = value.toLowerCase();
   if (/^(inherit|initial|unset|revert|100%|1em|1rem)$/.test(v)) return true;
   if (/(x+-small|smaller)\b/.test(v)) return false;
-  const nums = [...v.matchAll(/(-?\d*\.?\d+)(px|rem|em|%)/g)];
+  const nums = [...v.matchAll(/(-?\d*\.?\d+)([a-z%]*)/g)];
   for (const [, n, unit] of nums) {
     const num = parseFloat(n);
     if (unit === 'px' && num < 12) return false;
+    if (unit === 'pt' && num < 9) return false;
     if ((unit === 'rem' || unit === 'em') && num < MIN_RELATIVE) return false;
     if (unit === '%' && num < MIN_RELATIVE * 100) return false;
+    // Viewport, character and other units can't be checked against 12px.
+    if (unit && !['px', 'pt', 'rem', 'em', '%'].includes(unit)) return false;
   }
   return true;
 }
@@ -311,7 +336,7 @@ function main() {
   const css = assemble();
 
   validateSyntax(css);
-  console.log('  ✔ Syntax: balanced braces, parentheses, comments and strings');
+  console.log('  ✔ Syntax: balanced braces, brackets, parentheses, comments and strings');
   validateOffline(css);
   console.log('  ✔ Offline: no @import and no external URLs');
   validateContract(css);

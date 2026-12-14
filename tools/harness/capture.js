@@ -683,6 +683,13 @@ async function main() {
         try {
           await sc.run(s);
           entry.url = page.url();
+          // A click or tap leaves the pointer over whatever renders there next, which
+          // would capture a stray hover state. Outside the video player (where the
+          // pointer keeps the controls showing) park it in the top-right corner.
+          if (!/#\/video/.test(entry.url)) {
+            const size = page.viewportSize();
+            await page.mouse.move(size.width - 1, 1);
+          }
           await page.screenshot({ path: path.join(OUT, file), animations: 'disabled', caret: 'hide' });
         } catch (e) {
           entry.url = page.url();

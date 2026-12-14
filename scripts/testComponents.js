@@ -34,9 +34,11 @@ const upstream = `
   .dialog { box-shadow: 0 16px 24px 2px rgba(0,0,0,.14); }
 `;
 
-function page(body, { htmlClass = 'layout-desktop', extraHead = '' } = {}) {
+// upstreamHead holds per-test stand-ins for upstream rules and goes before the
+// theme, as Jellyfin's own stylesheets do; extraHead goes after it.
+function page(body, { htmlClass = 'layout-desktop', extraHead = '', upstreamHead = '' } = {}) {
   return `<!doctype html><html dir="ltr" class="${htmlClass}"><head><meta charset="utf-8">
-<style>${upstream}</style><style>${theme}</style>${extraHead}</head><body>${body}</body></html>`;
+<style>${upstream}</style>${upstreamHead}<style>${theme}</style>${extraHead}</head><body>${body}</body></html>`;
 }
 
 function resolveChromiumExecutable() {
@@ -68,7 +70,9 @@ after(async () => {
 async function render(html, opts = {}) {
   const context = await browser.newContext({
     viewport: opts.viewport || { width: 1440, height: 900 },
-    reducedMotion: opts.reducedMotion || 'no-preference'
+    reducedMotion: opts.reducedMotion || 'no-preference',
+    forcedColors: opts.forcedColors || 'none',
+    hasTouch: Boolean(opts.hasTouch)
   });
   const p = await context.newPage();
   await p.setContent(html);
@@ -244,14 +248,16 @@ test('an accent preset recolours classic and MUI surfaces through the tokens', a
   }
 });
 
-test('drawer: flush 40px rows, accent-soft active row with a 3px indigo bar', async () => {
-  const { p, close } = await render(page(`
+const drawerMarkup = `
     <div class="mainDrawer touch-menu-la drawer-open" style="width:260px;left:0">
       <div class="mainDrawer-scrollContainer">
         <a class="navMenuOption lnkMediaFolder" href="#/home"><span class="material-icons navMenuOptionIcon home"></span><span class="navMenuOptionText">Home</span></a>
         <a class="lnkMediaFolder navMenuOption navMenuOption-selected" href="#/movies"><span class="material-icons navMenuOptionIcon movie"></span><span class="sectionName navMenuOptionText">Movies</span></a>
       </div>
-    </div>`));
+    </div>`;
+
+test('drawer: flush 40px rows, accent-soft active row with a 3px indigo bar', async () => {
+  const { p, close } = await render(page(drawerMarkup));
   try {
     const d = await styles(p, '.mainDrawer', ['width', 'background-color']);
     assert.equal(d.width, '232px');
@@ -271,6 +277,17 @@ test('drawer: flush 40px rows, accent-soft active row with a 3px indigo bar', as
     assert.deepEqual(bar, ['3px', 'rgb(129, 140, 248)', 'absolute']);
     const icon = await styles(p, '.navMenuOption-selected .navMenuOptionIcon', ['color']);
     assert.equal(icon.color, 'rgb(45, 212, 191)', 'library icons use McHub teal');
+  } finally {
+    await close();
+  }
+});
+
+test('drawer: on a touch screen it keeps the width navdrawer.js swipes against', async () => {
+  const { p, close } = await render(page(drawerMarkup), { hasTouch: true, viewport: { width: 412, height: 915 } });
+  try {
+    const d = await styles(p, '.mainDrawer', ['width', 'background-color']);
+    assert.equal(d.width, '260px', 'the inline width from navdrawer.js wins');
+    assert.equal(d['background-color'], 'rgb(7, 9, 14)', 'and it still gets the McHub look');
   } finally {
     await close();
   }
@@ -519,20 +536,27 @@ test('player OSD: transparent frames, flat header bar and dock island, no gradie
 });
 
 test('subtitles move above the dock only while the controls show; their appearance is untouched', async () => {
-  const fixture = (osdClass, viewport) => render(page(`
-    <div class="videoSubtitles"><div class="videoSubtitlesInner" style="color:#ff0;background-color:rgba(0,0,0,.8);font-family:Arial">Did you hear that?</div></div>
-    <div class="videoOsdBottom ${osdClass}"><div class="osdControls">x</div></div>`), { viewport, reducedMotion: 'reduce' });
-  for (const [osdClass, viewport, lift] of [
-    ['videoOsdBottom-maincontrols', { width: 1440, height: 900 }, -118],
-    ['videoOsdBottom-maincontrols', { width: 390, height: 844 }, -164],
-    ['videoOsdBottom-maincontrols videoOsdBottom-hidden', { width: 1440, height: 900 }, 0],
-    ['videoOsdBottom-maincontrols videoOsdBottom-hidden hide', { width: 1440, height: 900 }, 0],
+  // Jellyfin keeps cached pages in the DOM and hides them with .hide; only the
+  // player page that is showing may lift the captions.
+  const fixture = ({ osdClass, viewport, stale = '', subtitleStyle = '' }) => render(page(`
+    ${stale ? `<div id="videoOsdPage" class="page libraryPage hide"><div class="videoOsdBottom ${stale}"><div class="osdControls">x</div></div></div>` : ''}
+    <div class="videoSubtitles"${subtitleStyle ? ` style="${subtitleStyle}"` : ''}><div class="videoSubtitlesInner" style="color:#ff0;background-color:rgba(0,0,0,.8);font-family:Arial">Did you hear that?</div></div>
+    <div id="videoOsdPage" class="page libraryPage"><div class="videoOsdBottom ${osdClass}"><div class="osdControls">x</div></div></div>`), { viewport, reducedMotion: 'reduce' });
+  const desktop = { width: 1440, height: 900 };
+  for (const [label, opts, lift] of [
+    ['controls showing', { osdClass: 'videoOsdBottom-maincontrols', viewport: desktop, subtitleStyle: 'bottom: 0px;' }, -118],
+    ['controls showing on a phone', { osdClass: 'videoOsdBottom-maincontrols', viewport: { width: 390, height: 844 } }, -96],
+    ['controls hidden', { osdClass: 'videoOsdBottom-maincontrols videoOsdBottom-hidden', viewport: desktop }, 0],
+    ['controls hidden and removed', { osdClass: 'videoOsdBottom-maincontrols videoOsdBottom-hidden hide', viewport: desktop }, 0],
+    ['a cached, hidden player page still holds a showing dock', {
+      osdClass: 'videoOsdBottom-maincontrols videoOsdBottom-hidden hide', viewport: desktop, stale: 'videoOsdBottom-maincontrols' }, 0],
+    ['captions anchored to the top', { osdClass: 'videoOsdBottom-maincontrols', viewport: desktop, subtitleStyle: 'top: 0px;' }, 0],
   ]) {
-    const { p, close } = await fixture(osdClass, viewport);
+    const { p, close } = await fixture(opts);
     try {
       await p.waitForTimeout(50);
       const ty = await p.$eval('.videoSubtitles', (el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42);
-      assert.equal(ty, lift, `${osdClass} at ${viewport.width}px`);
+      assert.equal(ty, lift, label);
       const inner = await styles(p, '.videoSubtitlesInner', ['color', 'background-color', 'font-family', 'text-shadow']);
       assert.deepEqual([inner.color, inner['background-color'], inner['text-shadow']], ['rgb(255, 255, 0)', 'rgba(0, 0, 0, 0.8)', 'none']);
       assert.equal(inner['font-family'], 'Arial', 'subtitle text keeps the font Jellyfin gives it');
@@ -568,6 +592,62 @@ for (const reducedMotion of ['no-preference', 'reduce']) {
   });
 }
 
+test('reduced motion shortens every theme transition to 1ms, including the !important ones', async () => {
+  const markup = `
+    <div class="skinHeader"><button class="headerButton paper-icon-button-light">h</button></div>
+    <div class="videoOsdBottom"><div class="osdControls"><button class="paper-icon-button-light">p</button></div></div>
+    <div class="iconOsd volumeOsd"></div>
+    <div class="upNextContainer"></div>
+    <div class="skip-button">Skip</div>
+    <button class="emby-button raised">Play</button>
+    <div class="card"><div class="cardBox">c</div></div>
+    <div class="listItem">l</div>
+    <div class="videoSubtitles">s</div>`;
+  const selectors = ['.skinHeader .headerButton', '.videoOsdBottom', '.videoOsdBottom .paper-icon-button-light', '.iconOsd',
+    '.upNextContainer', '.skip-button', '.emby-button', '.cardBox', '.listItem', '.videoSubtitles'];
+  const durations = async (reducedMotion) => {
+    const { p, close } = await render(page(markup), { reducedMotion });
+    try {
+      return await p.evaluate((sels) => Object.fromEntries(sels.map((sel) =>
+        [sel, getComputedStyle(document.querySelector(sel)).transitionDuration])), selectors);
+    } finally {
+      await close();
+    }
+  };
+  const normal = await durations('no-preference');
+  assert.equal(normal['.videoOsdBottom'], '0.3s', 'the dock keeps its opacity fade normally');
+  const reduced = await durations('reduce');
+  for (const sel of selectors) {
+    assert.ok(reduced[sel].split(',').every((d) => d.trim() === '0.001s'), `${sel}: ${reduced[sel]}`);
+  }
+});
+
+test('forced colours: buttons keep a border, the drawer and tabs keep their selection marks', async () => {
+  const { p, close } = await render(page(`
+    <div id="canvas" style="background-color: Canvas">x</div>
+    <button is="emby-button" class="emby-button raised button-submit block">Sign in</button>
+    <button is="emby-button" class="emby-button raised">Cancel</button>
+    <div class="cardBox"><div class="cardScalable">c</div></div>
+    <div class="skinHeader osdHeader"><div class="headerTop">t</div></div>
+    <div class="MuiDrawer-paper"><div class="MuiListItemButton-root Mui-selected">Home</div></div>
+    <div class="mainDrawer"><a class="navMenuOption navMenuOption-selected">Home</a></div>`), { forcedColors: 'active' });
+  try {
+    for (const sel of ['.button-submit', '.emby-button.raised:not(.button-submit)', '.cardBox', '.skinHeader.osdHeader .headerTop']) {
+      const b = await styles(p, sel, ['border-top-width', 'border-top-style']);
+      assert.deepEqual([b['border-top-width'], b['border-top-style']], ['1px', 'solid'], sel);
+    }
+    const marks = await p.evaluate(() => {
+      const canvas = getComputedStyle(document.getElementById('canvas')).backgroundColor;
+      const mark = (sel) => getComputedStyle(document.querySelector(sel), '::before').backgroundColor;
+      return { canvas, drawer: mark('.MuiDrawer-paper .Mui-selected'), legacy: mark('.navMenuOption-selected') };
+    });
+    assert.notEqual(marks.drawer, marks.canvas, 'the modern drawer selection bar stays visible');
+    assert.notEqual(marks.legacy, marks.canvas, 'the classic drawer selection bar stays visible');
+  } finally {
+    await close();
+  }
+});
+
 test('sign-in panel: 420px surface-1 card with a 2px accent-strong top rule', async () => {
   const { p, close } = await render(page(`
     <div id="loginPage" class="page standalonePage backdropPage"><div class="padded-left padded-right padded-bottom-page margin-auto-y">
@@ -586,6 +666,319 @@ test('sign-in panel: 420px surface-1 card with a 2px accent-strong top rule', as
     assert.equal(f['padding-top'], '32px');
     const h = await styles(p, '.manualLoginForm .sectionTitle', ['font-weight']);
     assert.equal(h['font-weight'], '600');
+  } finally {
+    await close();
+  }
+});
+
+const listItemUpstream = `<style>
+  .listItem { display: flex; align-items: center; box-sizing: border-box; }
+  .listItem-button { width: 100%; }
+</style>`;
+
+const actionSheetMarkup = `
+  <div class="dialogContainer"><div class="focuscontainer dialog actionsheet-not-fullscreen actionSheet centeredDialog opened" style="position: fixed; margin: 0; left: 200px; top: 120px;">
+    <div class="actionSheetContent"><div class="actionSheetScroller scrollY">
+      <button is="emby-button" type="button" class="listItem listItem-button actionSheetMenuItem emby-button" data-id="resume"><div class="listItemBody actionsheetListItemBody"><div class="listItemBodyText actionSheetItemText">Resume from 12:04</div></div></button>
+      <button is="emby-button" type="button" class="listItem listItem-button actionSheetMenuItem emby-button" data-id="delete"><span class="actionsheetMenuItemIcon listItemIcon listItemIcon-transparent material-icons delete" aria-hidden="true"></span><div class="listItemBody actionsheetListItemBody"><div class="listItemBodyText actionSheetItemText">Delete</div></div></button>
+    </div></div>
+  </div></div>`;
+
+test('action sheet: rows stay inside the sheet, delete reads in the bad tone, focus shows the ring', async () => {
+  const { p, close } = await render(page(actionSheetMarkup, { upstreamHead: listItemUpstream }), { reducedMotion: 'reduce' });
+  try {
+    const insets = await p.evaluate(() => {
+      const box = document.querySelector('.actionSheetScroller').getBoundingClientRect();
+      return [...document.querySelectorAll('.actionSheetMenuItem')].map((row) => {
+        const r = row.getBoundingClientRect();
+        return [Math.round(r.left - box.left), Math.round(box.right - r.right)];
+      });
+    });
+    assert.deepEqual(insets, [[6, 6], [6, 6]], 'each full-width row is inset 6px on both sides, not pushed past the edge');
+    const del = await styles(p, '[data-id="delete"]', ['color']);
+    const icon = await styles(p, '[data-id="delete"] .actionsheetMenuItemIcon', ['color']);
+    assert.deepEqual([del.color, icon.color], ['rgb(251, 113, 133)', 'rgb(251, 113, 133)']);
+    await p.focus('[data-id="resume"]');
+    await p.waitForTimeout(50);
+    const f = await styles(p, '[data-id="resume"]', ['background-color', 'outline-style', 'outline-width', 'outline-color', 'outline-offset']);
+    assert.deepEqual([f['background-color'], f['outline-style'], f['outline-width'], f['outline-color'], f['outline-offset']],
+      ['rgba(99, 102, 241, 0.14)', 'solid', '2px', 'rgb(165, 180, 252)', '-2px'], 'the row Enter would choose is marked');
+  } finally {
+    await close();
+  }
+  const touch = await render(page(actionSheetMarkup, { upstreamHead: listItemUpstream }), { hasTouch: true, viewport: { width: 412, height: 915 } });
+  try {
+    const row = await styles(touch.p, '[data-id="resume"]', ['min-height']);
+    assert.equal(row['min-height'], '44px', 'touch rows meet the 44px target');
+    await touch.p.hover('[data-id="resume"]');
+    const under = await styles(touch.p, '[data-id="resume"]', ['background-color']);
+    assert.equal(under['background-color'], 'rgba(0, 0, 0, 0)', 'the row under the finger does not look chosen');
+  } finally {
+    await touch.close();
+  }
+});
+
+test('player menus open upwards from just above the dock while the player page shows', async () => {
+  const rows = (n) => Array.from({ length: n }, (_, i) => `<button class="listItem listItem-button actionSheetMenuItem">Track ${i + 1}</button>`).join('');
+  const fixture = ({ pageClass = 'page', sheetClass = 'actionsheet-not-fullscreen', viewport, count = 3 }) => render(page(`
+    <div id="videoOsdPage" class="${pageClass}"><div class="videoOsdBottom videoOsdBottom-maincontrols"><div class="osdControls">x</div></div></div>
+    <div class="dialogContainer"><div class="focuscontainer dialog ${sheetClass} actionSheet opened" style="position: fixed; margin: 0; left: 40px; top: 500px;">
+      <div class="actionSheetContent"><div class="actionSheetScroller">${rows(count)}</div></div>
+    </div></div>`, { upstreamHead: listItemUpstream }), { viewport });
+  const desktop = { width: 1440, height: 900 };
+  for (const [label, opts, check] of [
+    ['desktop: bottom edge 8px above the 118px dock clearance', { viewport: desktop }, (r) => assert.equal(r.bottom, 900 - 126)],
+    ['phone: bottom edge 8px above the 96px dock clearance', { viewport: { width: 390, height: 844 } }, (r) => assert.equal(r.bottom, 844 - 104)],
+    ['a long menu stops 16px short of the top', { viewport: desktop, count: 60 }, (r) => assert.deepEqual([r.top, r.bottom], [16, 900 - 126])],
+    ['a cached, hidden player page leaves menus where Jellyfin put them', { viewport: desktop, pageClass: 'page hide' }, (r) => assert.equal(r.top, 500)],
+    ['full-screen sheets (TV layout) are left alone', { viewport: desktop, sheetClass: 'actionsheet-fullscreen' }, (r) => assert.equal(r.top, 500)],
+  ]) {
+    const { p, close } = await fixture(opts);
+    try {
+      const r = await p.$eval('.actionSheet', (el) => {
+        const b = el.getBoundingClientRect();
+        return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left) };
+      });
+      check(r);
+      assert.equal(r.left, 40, `${label}: Jellyfin's horizontal placement is kept`);
+    } finally {
+      await close();
+    }
+  }
+});
+
+test('chapter markers: muted notches, and the one at the very start is hidden under the thumb', async () => {
+  const { p, close } = await render(page(`
+    <div class="sliderMarkerContainer" style="position: relative; width: 600px; height: 8px;">
+      <span class="sliderMarker" aria-hidden="true"></span><span class="sliderMarker" aria-hidden="true"></span><span class="sliderMarker" aria-hidden="true"></span>
+    </div>`));
+  try {
+    // Set the way emby-slider does: style.left = `calc(${percent}% - ${width / 2}px)`.
+    const seen = await p.evaluate(() => {
+      const markers = [...document.querySelectorAll('.sliderMarker')];
+      [[0, 'watched'], [0.5, 'watched'], [42.5, 'unwatched']].forEach(([pct, state], i) => {
+        markers[i].style.left = `calc(${pct}% - 1px)`;
+        markers[i].classList.add(state);
+      });
+      return markers.map((m) => [getComputedStyle(m).visibility, getComputedStyle(m).backgroundColor]);
+    });
+    assert.deepEqual(seen, [
+      ['hidden', 'rgb(199, 210, 254)'],
+      ['visible', 'rgb(199, 210, 254)'],
+      ['visible', 'rgb(162, 177, 198)'],
+    ]);
+  } finally {
+    await close();
+  }
+});
+
+test('episode rows: McHub cards, and the image play button is a media tag instead of a cyan zoom', async () => {
+  const upstreamHead = `${listItemUpstream}<style>
+    .vertical-list { display: flex; flex-direction: column; }
+    .listItem-content { display: flex; align-items: center; width: 100%; }
+    .listItemImage { display: flex; flex-shrink: 0; }
+    .listItemImage-large { height: 13vw; width: 19.5vw; margin-right: .75em; }
+    .listItemImageButton { align-self: center; background: rgba(0,0,0,.4); color: hsla(0,0%,100%,.6); display: flex; font-size: 1.6em; margin: auto; transition: .2s ease-out; }
+    .listItemImageButton:hover { background: rgba(0,164,220,.2); color: #00a4dc; transform: scale(1.2); }
+    .listItemImageButton-icon { align-items: center; border-radius: 100em; display: flex; justify-content: center; padding: .2em; }
+  </style>`;
+  const { p, close } = await render(page(`
+    <div class="itemsContainer vertical-list">
+      <div class="listItem listItem-largeImage listItem-withContentWrapper"><div class="listItem-content">
+        <div class="listItemImage listItemImage-large itemAction"><button is="paper-icon-button-light" class="listItemImageButton itemAction" data-action="resume"><span class="material-icons listItemImageButton-icon play_arrow" aria-hidden="true"></span></button></div>
+        <div class="listItemBody"><div class="listItemBodyText">1. The Lantern Keeper</div><div class="listItemBodyText secondary">47m</div></div>
+      </div></div>
+    </div>`, { upstreamHead }), { reducedMotion: 'reduce' });
+  try {
+    const row = await styles(p, '.listItem-largeImage', ['background-color', 'border-top-width', 'border-top-color', 'border-top-left-radius', 'padding-top']);
+    assert.deepEqual([row['background-color'], row['border-top-width'], row['border-top-color'], row['border-top-left-radius'], row['padding-top']],
+      ['rgb(12, 16, 24)', '1px', 'rgb(22, 29, 43)', '12px', '12px']);
+    const title = await styles(p, '.listItemBody > .listItemBodyText:first-child', ['font-weight', 'color']);
+    assert.deepEqual([title['font-weight'], title.color], ['600', 'rgb(241, 245, 249)']);
+    const btn = await styles(p, '.listItemImageButton', ['width', 'height', 'background-color', 'border-top-left-radius']);
+    assert.deepEqual([btn.width, btn.height, btn['background-color'], btn['border-top-left-radius']], ['44px', '44px', 'rgba(7, 9, 14, 0.88)', '6px']);
+    await p.hover('.listItemImageButton');
+    await p.waitForTimeout(50);
+    const hover = await styles(p, '.listItemImageButton', ['background-color', 'color', 'transform']);
+    assert.deepEqual([hover['background-color'], hover.color, hover.transform], ['rgb(88, 86, 235)', 'rgb(255, 255, 255)', 'none']);
+  } finally {
+    await close();
+  }
+});
+
+test('links: help and description links are underlined in indigo; series and season links keep their heading colour', async () => {
+  const { p, close } = await render(page(`
+    <div class="fieldDescription">Read <a href="#" id="doc">the subtitle guide</a> first.</div>
+    <p><a class="MuiTypography-root MuiTypography-inherit MuiLink-root MuiLink-underlineAlways" href="#" id="mui">Help</a></p>
+    <div class="nameContainer"><h3 class="parentName focuscontainer-x" id="h"><a is="emby-linkbutton" href="#" class="button-link emby-button" style="color: inherit;" id="series">The Quiet Harbor</a></h3></div>`, {
+    upstreamHead: '<style>.emby-button { text-decoration: none; } .button-link:hover { text-decoration: underline; }</style>',
+  }), { reducedMotion: 'reduce' });
+  try {
+    for (const id of ['#doc', '#mui']) {
+      const a = await styles(p, id, ['color', 'text-decoration-line']);
+      assert.deepEqual([a.color, a['text-decoration-line']], ['rgb(129, 140, 248)', 'underline'], id);
+    }
+    const heading = await styles(p, '#h', ['color']);
+    const link = await styles(p, '#series', ['color', 'text-decoration-line']);
+    assert.equal(link.color, heading.color, 'the series name keeps the heading colour');
+    assert.equal(link['text-decoration-line'], 'none');
+    await p.hover('#series');
+    await p.waitForTimeout(50);
+    const hover = await styles(p, '#series', ['text-decoration-line', 'text-decoration-color']);
+    assert.deepEqual([hover['text-decoration-line'], hover['text-decoration-color']], ['underline', 'rgb(129, 140, 248)']);
+  } finally {
+    await close();
+  }
+});
+
+test('sign-in user picker: three avatars a row in the 420px panel; the buttons below line up with it', async () => {
+  const user = (name) => `<button type="button" class="card squareCard scalableCard squareCard-scalable"><div class="cardBox cardBox-bottompadded">
+    <div class="cardScalable visualCardBox-cardScalable"><div class="cardPadder cardPadder-square"></div><div class="cardContent"><div class="cardImage flex align-items-center justify-content-center defaultCardBackground"><span class="material-icons cardImageIcon person" aria-hidden="true"></span></div></div></div>
+    <div class="cardFooter visualCardBox-cardFooter"><div class="cardText singleCardText cardTextCentered">${name}</div></div></div></button>`;
+  const { p, close } = await render(page(`
+    <div id="loginPage" class="page standalonePage backdropPage"><div class="padded-left padded-right padded-bottom-page margin-auto-y">
+      <form class="manualLoginForm margin-auto-x hide"></form>
+      <div class="visualLoginForm margin-auto-x"><h1>Who's watching?</h1>
+        <div id="divUsers" class="itemsContainer padded-top vertical-wrap centered">${['Alex', 'Jordan', 'Sam'].map(user).join('')}</div>
+      </div>
+      <div class="readOnlyContent">
+        <button is="emby-button" type="button" class="raised block btnManual emby-button"><span>Manual Login</span></button>
+        <button is="emby-button" type="button" class="raised block btnForgotPassword emby-button"><span>Forgot Password</span></button>
+      </div>
+    </div></div>`));
+  try {
+    const g = await p.evaluate(() => {
+      const r = (el) => el.getBoundingClientRect();
+      const form = r(document.querySelector('.visualLoginForm'));
+      const list = document.querySelector('#divUsers');
+      const inner = list.clientWidth - parseFloat(getComputedStyle(list).paddingLeft) - parseFloat(getComputedStyle(list).paddingRight);
+      const cards = [...list.children].map((c) => r(c));
+      const buttons = [...document.querySelectorAll('.readOnlyContent .raised.block')].map((b) => r(b));
+      return {
+        formWidth: form.width,
+        rows: new Set(cards.map((c) => Math.round(c.top))).size,
+        cardWidths: cards.map((c) => Math.round(c.width * 10) / 10),
+        expected: Math.round(((inner - 24) / 3) * 10) / 10,
+        buttonInsets: buttons.map((b) => [Math.round(b.left - form.left), Math.round(form.right - b.right)]),
+      };
+    });
+    assert.equal(g.formWidth, 420);
+    assert.equal(g.rows, 1, 'three users share one row');
+    assert.deepEqual(g.cardWidths, [g.expected, g.expected, g.expected]);
+    assert.deepEqual(g.buttonInsets, [[33, 33], [33, 33]], 'inset by the panel border and padding, like the buttons inside it');
+  } finally {
+    await close();
+  }
+});
+
+test('alphabet rail: no panel behind the letters on a phone, a surface-1 panel elsewhere', async () => {
+  const rail = `
+    <div class="mainAnimatedPage"><div class="alphaPicker-fixed-right">
+      <div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation1" id="rail"><div class="MuiToggleButtonGroup-root MuiToggleButtonGroup-vertical">
+        <button class="MuiButtonBase-root MuiToggleButton-root MuiToggleButton-sizeSmall MuiToggleButtonGroup-grouped" value="A">A</button>
+      </div></div>
+    </div></div>`;
+  for (const [label, viewport, bg] of [
+    ['phone', { width: 390, height: 844 }, 'rgba(0, 0, 0, 0)'],
+    ['desktop', { width: 1440, height: 900 }, 'rgb(12, 16, 24)'],
+  ]) {
+    const { p, close } = await render(page(rail), { viewport });
+    try {
+      const s = await styles(p, '#rail', ['background-color']);
+      assert.equal(s['background-color'], bg, label);
+      const letter = await styles(p, '.MuiToggleButton-root', ['border-top-color']);
+      assert.equal(letter['border-top-color'], 'rgba(0, 0, 0, 0)', `${label}: letters have no box`);
+    } finally {
+      await close();
+    }
+  }
+});
+
+test('filter menu: its sections read as menu rows, not stacked cards', async () => {
+  const upstreamHead = `<style>
+    .MuiAccordion-root { border-radius: 4px; background-color: #1c1c1c; }
+    .MuiAccordionSummary-root { display: flex; min-height: 48px; padding: 0 16px; background-color: rgba(255,255,255,.05); }
+    .MuiAccordionSummary-content { display: flex; flex-grow: 1; margin: 12px 0; }
+  </style>`;
+  const section = (id, label) => `<div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation1 MuiAccordion-root MuiAccordion-rounded MuiAccordion-gutters" id="${id}">
+    <div class="MuiButtonBase-root MuiAccordionSummary-root MuiAccordionSummary-gutters" role="button" tabindex="0"><div class="MuiAccordionSummary-content MuiAccordionSummary-contentGutters"><p class="MuiTypography-root MuiTypography-body1">${label}</p></div></div></div>`;
+  const { p, close } = await render(page(`
+    <div class="MuiPopover-root"><div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation8 MuiPopover-paper" style="max-height: 50%;">
+      ${section('s1', 'Filters')}${section('s2', 'Genres')}
+    </div></div>`, { upstreamHead }));
+  try {
+    const first = await styles(p, '#s1', ['background-color', 'border-top-width', 'border-top-left-radius']);
+    assert.deepEqual([first['background-color'], first['border-top-width'], first['border-top-left-radius']], ['rgba(0, 0, 0, 0)', '0px', '0px']);
+    const second = await styles(p, '#s2', ['border-top-width', 'border-top-color']);
+    assert.deepEqual([second['border-top-width'], second['border-top-color']], ['1px', 'rgb(22, 29, 43)'], 'a hairline between sections');
+    const summary = await styles(p, '#s1 .MuiAccordionSummary-root', ['background-color', 'min-height']);
+    assert.deepEqual([summary['background-color'], summary['min-height']], ['rgba(0, 0, 0, 0)', '40px']);
+    const content = await styles(p, '#s1 .MuiAccordionSummary-content', ['margin-top']);
+    assert.equal(content['margin-top'], '8px');
+  } finally {
+    await close();
+  }
+});
+
+test('lyrics: the current line is primary text, sung lines muted, lines to come faint, all fully opaque', async () => {
+  const upstreamHead = '<style>.futureLyric { opacity: .3; } .pastLyric { opacity: .7; }</style>';
+  const { p, close } = await render(page(`
+    <div class="lyricsContainer"><div class="lyricWrapper">
+      <div class="lyricsLine dynamicLyric pastLyric" id="past">The harbour lights</div>
+      <div class="lyricsLine dynamicLyric" id="now">are calling me home</div>
+      <div class="lyricsLine dynamicLyric futureLyric" id="next">across the water</div>
+    </div></div>`, { upstreamHead }));
+  try {
+    const lines = [];
+    for (const id of ['#past', '#now', '#next']) {
+      const s = await styles(p, id, ['color', 'opacity']);
+      lines.push([s.color, s.opacity]);
+    }
+    assert.deepEqual(lines, [['rgb(162, 177, 198)', '1'], ['rgb(241, 245, 249)', '1'], ['rgb(141, 157, 179)', '1']]);
+  } finally {
+    await close();
+  }
+});
+
+test('guide: the programme on air carries an indigo hairline that focus replaces with the focus ring', async () => {
+  const { p, close } = await render(page(`
+    <div class="tvguide"><div class="channelPrograms" style="position: relative; height: 80px;">
+      <button type="button" class="programCell itemAction programCell-active" id="now" style="position: absolute; left: 0; width: 40%; height: 100%;"><div class="guideProgramName"><div class="guideProgramNameText">Evening News</div></div></button>
+      <button type="button" class="programCell itemAction" id="later" style="position: absolute; left: 40%; width: 40%; height: 100%;"><div class="guideProgramName"><div class="guideProgramNameText">Harbour Lives</div></div></button>
+    </div></div>`), { reducedMotion: 'reduce' });
+  try {
+    const on = await styles(p, '#now', ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'border-left-color']);
+    assert.deepEqual([on['outline-style'], on['outline-width'], on['outline-color'], on['outline-offset']], ['solid', '1px', 'rgba(129, 140, 248, 0.35)', '-3px']);
+    assert.equal(on['border-left-color'], 'rgb(129, 140, 248)');
+    const later = await styles(p, '#later', ['outline-style']);
+    assert.equal(later['outline-style'], 'none');
+    await p.focus('#now');
+    await p.waitForTimeout(50);
+    const focused = await styles(p, '#now', ['outline-width', 'outline-color', 'outline-offset', 'background-color']);
+    assert.deepEqual([focused['outline-width'], focused['outline-color'], focused['outline-offset'], focused['background-color']],
+      ['2px', 'rgb(165, 180, 252)', '-2px', 'rgb(88, 86, 235)']);
+  } finally {
+    await close();
+  }
+});
+
+test('cards in a row share one height when their titles wrap differently', async () => {
+  const upstreamHead = `<style>
+    .vertical-wrap { display: flex; flex-direction: row; flex-wrap: wrap; }
+    .cardScalable { position: relative; }
+    .cardPadder-portrait { padding-bottom: 150%; }
+  </style>`;
+  const card = (footer) => `<div class="card portraitCard" style="width: 180px;"><div class="cardBox cardBox-bottompadded">
+    <div class="cardScalable"><div class="cardPadder cardPadder-portrait"></div></div>
+    <div class="cardFooter">${footer}</div></div></div>`;
+  const { p, close } = await render(page(`
+    <div class="itemsContainer vertical-wrap">
+      ${card('<div class="cardText cardText-first"><bdi>Arrival</bdi></div>')}
+      ${card('<div class="cardText cardText-first"><bdi>Arrival</bdi></div><div class="cardText cardText-secondary"><bdi>2016</bdi></div>')}
+    </div>`, { upstreamHead }));
+  try {
+    const heights = await p.$$eval('.cardBox', (boxes) => boxes.map((b) => Math.round(b.getBoundingClientRect().height)));
+    assert.equal(heights[0], heights[1], `card boxes ${heights.join(' / ')}`);
   } finally {
     await close();
   }

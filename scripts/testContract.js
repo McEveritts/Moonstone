@@ -69,6 +69,8 @@ test('the contract gate really rejects forbidden styling', () => {
     '.a { font-weight: bold; }',
     '.a { font-size: 11px; }',
     '.a { font-size: 0.8rem; }',
+    '.a { font-size: 8pt; }',
+    '.a { font-size: 2vw; }',
     '.a { filter: drop-shadow(0 0 2px #000); }',
     ':root { --ms-text-xs: 0.7rem; }'
   ];
@@ -76,6 +78,14 @@ test('the contract gate really rejects forbidden styling', () => {
     assert.throws(() => build.validateContract(css), undefined, css);
   }
   assert.doesNotThrow(() => build.validateContract('.a { box-shadow: var(--ms-shadow-popover); border-radius: 0 4px 4px 0; }'));
+});
+
+test('the syntax gate rejects unbalanced braces, brackets, parentheses, strings and comments', () => {
+  for (const css of ['.a { color: red;', '.a[href { color: red; }', '.a] { color: red; }', '.a:not(.b { color: red; }',
+    '.a { content: "x; }', '/* open .a { color: red; }']) {
+    assert.throws(() => build.validateSyntax(css), /Syntax/, css);
+  }
+  assert.doesNotThrow(() => build.validateSyntax('.a[data-x="]"]:not(.b) { content: "{"; }'));
 });
 
 test('every var(--ms-*) used is defined in 01-tokens.css, and every token is used', () => {
@@ -147,6 +157,13 @@ test('elements Jellyfin hides on transitionend keep a real opacity transition', 
       assert.doesNotMatch(t.value, /^none/, `${sel} never sets transition: none`);
     }
   }
+  // The OSD header and the audio dock also wait for transitionend upstream;
+  // Moonstone leaves their transitions to Jellyfin.
+  for (const sel of ['.osdHeader', '.skinHeader.osdHeader', '.nowPlayingBar']) {
+    const own = rulesFor(built, (s) => s.split(',').map((x) => x.trim()).includes(sel))
+      .filter((d) => d.prop.startsWith('transition'));
+    assert.deepEqual(own, [], `${sel} keeps Jellyfin's transition`);
+  }
   // The only `transition: none` allowed mirrors upstream's own .no-transition hook.
   const none = [...build.declarations(built)].filter((d) => d.prop === 'transition' && /^none\b/.test(d.value));
   assert.deepEqual(none.map((d) => d.selector), ['.skip-button.no-transition']);
@@ -155,6 +172,8 @@ test('elements Jellyfin hides on transitionend keep a real opacity transition', 
 test('reduced motion shortens transitions to 1ms instead of removing them', () => {
   const block = built.slice(built.indexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(block, /transition-duration:\s*1ms !important/);
+  // An id's weight, so it beats class-level `transition: ... !important` rules.
+  assert.match(block, /\*:not\(#ms-reduced-motion\)\s*,/);
   assert.doesNotMatch(block.slice(0, block.indexOf('@media (forced-colors')), /transition:\s*none/);
 });
 
@@ -162,13 +181,29 @@ test('subtitles are never restyled, only lifted clear of the dock', () => {
   const body = build.stripComments(built);
   assert.doesNotMatch(body, /::cue|videoSubtitlesInner|videoSecondarySubtitlesInner|libassjs/);
   // The only rules that reach the subtitle layers move them; none changes how captions look.
-  const rules = [...body.matchAll(/([^{}]*(?:\.videoSubtitles\b|::-webkit-media-text-track-container)[^{}]*)\{([^}]*)\}/g)];
-  assert.equal(rules.length, 4, 'transition + lift for the native cue layer and for .videoSubtitles');
-  for (const [, selector, decls] of rules) {
-    const props = decls.split(';').map((d) => d.split(':')[0].trim()).filter(Boolean);
-    assert.ok(props.length > 0 && props.every((prop) => prop === 'transform' || prop === 'transition'),
-      `${selector.trim()} sets ${props.join(', ')}`);
+  const decls = [...build.declarations(built)]
+    .filter((d) => /\.videoSubtitles\b|::-webkit-media-text-track-container/.test(d.selector));
+  assert.equal(new Set(decls.map((d) => d.selector)).size, 4, 'transition + lift for the native cue layer and for .videoSubtitles');
+  for (const d of decls) {
+    assert.ok(d.prop === 'transform' || d.prop === 'transition', `${d.selector} sets ${d.prop}`);
   }
+});
+
+test('the classic drawer keeps Jellyfin\'s motion, and its width on touch screens', () => {
+  const moves = /^(left|right|top|bottom|inset.*|transform|translate|transition.*|animation.*|position|display|visibility|margin.*)$/;
+  const widths = [];
+  for (const d of build.declarations(built)) {
+    for (const sel of d.selector.split(',')) {
+      const subject = sel.trim().split(/[\s>+~]+/).pop();
+      if (!/\.(mainDrawer|touch-menu-la|drawer-open)(?![-\w])/.test(subject)) continue;
+      assert.doesNotMatch(d.prop, moves, `${sel.trim()} sets ${d.prop}`);
+      if (d.prop === 'width') widths.push(sel.trim());
+    }
+  }
+  // navdrawer.js places the drawer one width off-screen and tracks swipes
+  // against that width, so Moonstone narrows it only without a touch screen.
+  assert.deepEqual(widths, ['.mainDrawer.touch-menu-la']);
+  assert.match(build.stripComments(built), /@media not all and \(any-pointer: coarse\)\s*\{\s*\.mainDrawer\.touch-menu-la\s*\{\s*width:/);
 });
 
 test('upstream gradients that Moonstone must flatten are overridden', () => {

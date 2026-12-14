@@ -2,10 +2,60 @@
  * Moonstone 0.1.0 - flat slate Custom CSS theme for Jellyfin Web 12.2+ & Jellyfin Media Player
  * Design language: McHub v0.2.0 / AetherFlow UI v2 ("Softened A")
  * https://github.com/McEveritts/Moonstone
- * License: MIT. Embedded Inter typeface: SIL Open Font License 1.1 (assets/fonts/LICENSE-Inter.txt)
+ * License: MIT. Embedded Inter typeface: SIL Open Font License 1.1 (full text below)
  *
  * Self-contained: no external fonts, images or imports.
  */
+
+/*! The embedded "Moonstone Inter" below is a latin subset of Inter, used under
+    the SIL Open Font License 1.1:
+
+    Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+    SIL OPEN FONT LICENSE
+
+    Version 1.1 - 26 February 2007
+
+    PREAMBLE
+
+    The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership with others.
+
+    The OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.
+
+    DEFINITIONS
+
+    "Font Software" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.
+
+    "Reserved Font Name" refers to any names specified as such after the copyright statement(s).
+
+    "Original Version" refers to the collection of Font Software components as distributed by the Copyright Holder(s).
+
+    "Modified Version" refers to any derivative made by adding to, deleting, or substituting — in part or in whole — any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.
+
+    "Author" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.
+
+    PERMISSION & CONDITIONS
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:
+
+    1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.
+
+    2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.
+
+    3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.
+
+    4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written permission.
+
+    5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.
+
+    TERMINATION
+
+    This license becomes null and void if any of the above conditions are not met.
+
+    DISCLAIMER
+
+    THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+*/
 
 /* >>> GENERATED: embedded Inter (latin, variable 100-900) as "Moonstone Inter" <<< */
 @font-face {
@@ -81,9 +131,11 @@
   /* --- Status --- */
   --ms-ok: #34d399;
   --ms-ok-tint: rgba(52, 211, 153, 0.16);
+  --ms-ok-tint-hover: rgba(52, 211, 153, 0.24);
   --ms-ok-fg: #a7f3d0;
   --ms-warn: #fbbf24;
   --ms-warn-tint: rgba(251, 191, 36, 0.14);
+  --ms-warn-tint-hover: rgba(251, 191, 36, 0.22);
   --ms-warn-fg: #fde68a;
   --ms-bad: #fb7185;
   --ms-bad-tint: rgba(251, 113, 133, 0.15);
@@ -106,14 +158,15 @@
   --ms-player-scrim: rgba(12, 16, 24, 0.94);
   --ms-player-border: rgba(148, 163, 184, 0.14);
   --ms-player-border-strong: rgba(148, 163, 184, 0.24);
-  --ms-player-btn-hover: rgba(241, 245, 249, 0.14);
-  --ms-player-btn-active: rgba(241, 245, 249, 0.22);
-  --ms-player-surface: rgba(241, 245, 249, 0.11);
-  --ms-player-track: rgba(241, 245, 249, 0.16);
-  --ms-player-buffered: rgba(241, 245, 249, 0.28);
+  --ms-player-btn-hover: var(--ms-surface-3);    /* the islands are surface 1, so controls step up the slate ramp */
+  --ms-player-btn-active: var(--ms-border-default);
+  --ms-player-surface: var(--ms-surface-2);
+  --ms-player-track: var(--ms-border-default);
+  --ms-player-buffered: var(--ms-border-strong);
   --ms-player-inset: 16px;
   --ms-player-live: #fb7185;
-  --ms-subtitle-lift: 118px; /* dock + inset: subtitles move up this far while the controls show */
+  --ms-player-dock-clearance: 118px; /* the dock's height plus its inset from the bottom */
+  --ms-subtitle-lift: var(--ms-player-dock-clearance); /* subtitles move up this far while the controls show */
 
   /* --- Typography (rem against Jellyfin's 93% / 90% / 125% root) --- */
   --ms-font-ui: "Moonstone Inter", "Noto Sans", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR",
@@ -234,17 +287,19 @@
 .layout-tv {
   --ms-touch-target: 56px;
   --ms-header-height: 64px;
-  --ms-subtitle-lift: 140px;
+  --ms-player-dock-clearance: 140px;
 }
 
-/* Narrow screens: the player dock wraps onto a second row of buttons. */
-@media (max-width: 600px) {
+/* Phones: the player islands sit 8px inside the frame, so the dock keeps its
+   buttons on one row (see 07-player-osd.css), and subtitles lift less. */
+@media (max-width: 30em) {
   :root {
-    --ms-subtitle-lift: 164px;
+    --ms-player-inset: 8px;
+    --ms-player-dock-clearance: 96px;
   }
 }
 
-/* Small phones: McHub's 60px mobile header and 48px coarse-pointer targets. */
+/* Touch screens: McHub's 48px coarse-pointer targets. */
 @media (pointer: coarse) {
   :root {
     --ms-touch-target: 48px;
@@ -308,15 +363,19 @@ textarea {
   caret-color: var(--ms-accent);
 }
 
-/* Thin slate scrollbars (Firefox + Chromium). */
+/* Thin slate scrollbars. Firefox and Chromium 121+ use the standard
+   properties, which also switch off Chromium's ::-webkit-scrollbar styling;
+   the ::-webkit- rules are for Safari and older Chromium engines (such as Qt
+   WebEngine apps). Upstream sizes them with .layout-* ::-webkit-scrollbar,
+   which outweighs a bare pseudo-element, hence !important. */
 * {
   scrollbar-color: var(--ms-scroll-thumb) transparent;
   scrollbar-width: thin;
 }
 
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 10px !important;
+  height: 10px !important;
 }
 
 ::-webkit-scrollbar-track,
@@ -345,7 +404,7 @@ textarea {
 /* Horizontal shelves keep their native hidden scrollbars. */
 .scrollX::-webkit-scrollbar,
 .emby-scroller::-webkit-scrollbar {
-  height: 0;
+  height: 0 !important;
 }
 
 /* >>> MODULE: 03-typography.css <<< */
@@ -476,8 +535,7 @@ p,
 .secondaryText,
 .cardText-secondary,
 .listItem .secondary,
-.listItemBodyText.secondary,
-.MuiTypography-colorTextSecondary {
+.listItemBodyText.secondary {
   color: var(--ms-fg-muted) !important;
 }
 
@@ -496,6 +554,31 @@ a:hover {
 .button-link,
 .button-flat:hover {
   color: var(--ms-accent) !important;
+}
+
+/* Links in help text look the same in every layout: accent text with a
+   softer accent underline. The React settings pages use MUI links, the TV
+   and classic layouts Jellyfin's own. */
+.MuiLink-underlineAlways,
+.MuiFormHelperText-root .MuiLink-root,
+.fieldDescription a,
+.fieldDescription .button-link,
+.learnHowToContributeContainer .button-link {
+  color: var(--ms-accent) !important;
+  text-decoration: underline !important;
+  text-decoration-color: rgb(var(--ms-accent-rgb) / 0.5) !important;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiLink-underlineAlways:hover,
+  .MuiFormHelperText-root .MuiLink-root:hover,
+  .fieldDescription a:hover,
+  .fieldDescription .button-link:hover,
+  .learnHowToContributeContainer .button-link:hover {
+    color: var(--ms-accent-fg) !important;
+    text-decoration-color: currentColor !important;
+  }
 }
 
 code,
@@ -694,6 +777,28 @@ kbd {
   outline-offset: -2px;
 }
 
+/* From 100em wide (the TV layout on a 1080p screen) Jellyfin pulls the section
+   tabs up into the header row with margin-top: -4.3em. The strip is made just
+   as tall, so tabs, logo, title and buttons share one centre line, the header
+   keeps one height on every page, and the active underline sits on the
+   header's bottom hairline. */
+@media (min-width: 100em) {
+  .skinHeader .headerTabs {
+    height: 4.3em;
+  }
+
+  .skinHeader .headerTabs .emby-tabs,
+  .skinHeader .headerTabs .emby-tabs-slider {
+    height: 100%;
+  }
+
+  .skinHeader .headerTabs .emby-tab-button {
+    height: 100%;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    3. Drawer (.mainDrawer, off-canvas; navdrawer.js controls position)
    -------------------------------------------------------------------------- */
@@ -703,15 +808,20 @@ kbd {
   background-color: var(--ms-canvas) !important;
   background-image: none !important;
   color: var(--ms-fg-muted) !important;
-  border-right: 1px solid var(--ms-border-subtle);
+  border-inline-end: 1px solid var(--ms-border-subtle);
 }
 
 .mainDrawer.drawer-open {
   box-shadow: var(--ms-shadow-popover) !important;
 }
 
-.mainDrawer.touch-menu-la {
-  width: var(--ms-drawer-width) !important;
+/* navdrawer.js sets the drawer's width (240-320px) inline, places it one width
+   off-screen and tracks swipes against that same width, so the narrower McHub
+   drawer is only used where there's no touch screen to swipe it with. */
+@media not all and (any-pointer: coarse) {
+  .mainDrawer.touch-menu-la {
+    width: var(--ms-drawer-width) !important;
+  }
 }
 
 .tmla-mask.backdrop {
@@ -761,11 +871,13 @@ kbd {
 .navMenuOption-selected::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 6px;
   bottom: 6px;
   width: 3px;
-  border-radius: 0 var(--ms-radius-control) var(--ms-radius-control) 0;
+  border-radius: 0;
+  border-start-end-radius: var(--ms-radius-control);
+  border-end-end-radius: var(--ms-radius-control);
   background-color: var(--ms-accent);
 }
 
@@ -1018,6 +1130,34 @@ a[data-role=button]:focus {
   outline: 2px solid var(--ms-focus) !important;
 }
 
+/* The library grid's React alphabet rail is a vertical toggle group. Its
+   letters drop the group's hairline between every button and come up to
+   12px, at the same 20px pitch as stock. */
+.alphaPicker-fixed-right .MuiToggleButton-root {
+  border-color: transparent !important;
+  font-size: var(--ms-text-xs) !important;
+  line-height: 1.65 !important;
+}
+
+/* Phones: Jellyfin pins the rail 144px from the top, 12px below its own
+   header. Moonstone's touch-size toolbar buttons make that header 149px tall,
+   so the rail moves down to keep the gap. With only a few pixels between the
+   rail and the last card column, the letters stand on the canvas without a
+   panel around them. (:not(#ms-rail) weighs as much as an id, so this wins
+   over the panel treatment every in-page MUI Paper gets.) */
+@media (max-width: 599.98px) {
+  .alphaPicker-fixed-right > .MuiPaper-root:not(#ms-rail) {
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
+}
+
+@media (max-width: 599.98px) and (pointer: coarse) {
+  .alphaPicker-fixed-right {
+    margin-top: 16px;
+  }
+}
+
 /* --------------------------------------------------------------------------
    6. Multi-select
    -------------------------------------------------------------------------- */
@@ -1063,8 +1203,10 @@ a[data-role=button]:focus {
 .infoBanner {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-body) !important;
-  border-left: 2px solid var(--ms-accent);
-  border-radius: 0 var(--ms-radius-sm) var(--ms-radius-sm) 0 !important;
+  border-inline-start: 2px solid var(--ms-accent);
+  border-radius: 0 !important;
+  border-start-end-radius: var(--ms-radius-sm) !important;
+  border-end-end-radius: var(--ms-radius-sm) !important;
 }
 
 .appfooter {
@@ -1105,6 +1247,17 @@ a[data-role=button]:focus {
     background-color: var(--ms-surface-2) !important;
     border-color: var(--ms-border-default) !important;
   }
+}
+
+/* Cards in a grid row share its height, so the tiles' bottom edges line up
+   when one title takes two lines. */
+.itemsContainer > .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.itemsContainer > .card > .cardBox {
+  flex: 1 0 auto;
 }
 
 /* Artwork sits flush inside the tile; the tile's corners do the rounding. */
@@ -1191,8 +1344,53 @@ a[data-role=button]:focus {
   background-color: transparent !important;
 }
 
+/* Chapter cards: the chapter name and its start time sit in a full-width strip
+   along the bottom of the image. */
+.chapterCardImageContainer ~ .innerCardFooter {
+  right: 0;
+  margin: 0 !important;
+  padding: 7px 12px 8px;
+  border-radius: 0 !important;
+}
+
+.chapterCardImageContainer ~ .innerCardFooter > .cardText {
+  padding: 0 !important;
+  font-size: var(--ms-text-xs);
+  line-height: 1.4;
+}
+
+.chapterCardImageContainer ~ .innerCardFooter > .cardText:first-child {
+  color: var(--ms-fg-primary);
+  font-size: var(--ms-text-sm);
+  font-weight: 600;
+}
+
+.chapterCardImageContainer ~ .innerCardFooter > .cardText + .cardText {
+  color: var(--ms-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phones: a little more room for titles, which may take two lines. */
+@media (max-width: 30em) {
+  .cardFooter,
+  .cardBox:not(.visualCardBox) > .cardText {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  .cardText-first {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
-   2. Placeholder artwork (no image): McHub's tinted dark poster fields
+   2. Placeholder artwork (no image)
+   Items that show their name as a placeholder keep McHub's tinted dark poster
+   fields. Library, folder and channel tiles that show an icon instead sit on a
+   quiet neutral surface.
    -------------------------------------------------------------------------- */
 .defaultCardBackground,
 .defaultCardBackground1 {
@@ -1228,6 +1426,11 @@ a[data-role=button]:focus {
 
 .cardBox:not(.visualCardBox) .cardPadder .cardImageIcon {
   color: var(--ms-fg-faint) !important;
+}
+
+.cardImageContainer.defaultCardBackground:has(> .cardImageIcon) {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-muted) !important;
 }
 
 .cardImageContainer > .cardDefaultText {
@@ -1373,6 +1576,19 @@ a[data-role=button]:focus {
   background-color: var(--ms-surface-3) !important;
 }
 
+/* The library grid's React cards draw the poster play button as a plain icon
+   button with no icon box, so the backing goes on the button itself, and it
+   sits just inside the corner like the badges at the top. */
+.MuiButtonGroup-root.cardOverlayButton-br {
+  margin: 4px;
+}
+
+.MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton {
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-media-tag-bg) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
 /* --------------------------------------------------------------------------
    5. Focus (keyboard, remote, controller)
    -------------------------------------------------------------------------- */
@@ -1387,16 +1603,21 @@ a[data-role=button]:focus {
   border-radius: var(--ms-radius-lg) !important;
 }
 
-.card:focus > .cardBox,
+/* Keyboard focus and remote focus (Jellyfin adds .show-focus in the TV layout)
+   get the ring; a mouse click on a card doesn't. */
 .card:focus-visible > .cardBox,
-.card:focus .cardBox.visualCardBox,
-.card:focus .cardBox:not(.visualCardBox) {
+.card.show-focus:focus > .cardBox,
+.card:focus-visible .cardBox.visualCardBox,
+.card:focus-visible .cardBox:not(.visualCardBox),
+.card.show-focus:focus .cardBox.visualCardBox,
+.card.show-focus:focus .cardBox:not(.visualCardBox) {
   border-color: var(--ms-accent) !important;
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: 2px;
 }
 
-.card:focus .cardBox:not(.visualCardBox) .cardScalable {
+.card:focus-visible .cardBox:not(.visualCardBox) .cardScalable,
+.card.show-focus:focus .cardBox:not(.visualCardBox) .cardScalable {
   border-color: transparent !important;
 }
 
@@ -1411,6 +1632,15 @@ a[data-role=button]:focus {
 .emby-scrollbuttons {
   gap: 4px;
   padding: 0 !important;
+}
+
+/* The arrows are pinned to the top of the shelf. With Moonstone's 32px
+   buttons and title size they sit on the title's centre line without
+   upstream's top padding, except under a title row, which has 1.25em of top
+   padding of its own: there they move down by that padding, plus half the
+   title's line box, minus half a button. */
+.sectionTitleContainer-cards ~ .emby-scrollbuttons {
+  padding-top: calc(1.25em + var(--ms-text-md) * 0.65 - 16px) !important;
 }
 
 .emby-scrollbuttons-button,
@@ -1444,6 +1674,12 @@ a[data-role=button]:focus {
   color: var(--ms-fg-muted) !important;
 }
 
+/* The React views' chevron is an SVG with 5px of top padding from upstream,
+   which drops it below the title's centre line. */
+.sectionTitleContainer .sectionTitleTextButton > svg {
+  padding-top: 0 !important;
+}
+
 /* --------------------------------------------------------------------------
    7. List rows (episodes, tracks, settings lists) and paper lists
    -------------------------------------------------------------------------- */
@@ -1466,15 +1702,25 @@ a[data-role=button]:focus {
   border-color: var(--ms-border-subtle) !important;
 }
 
-.listItem:hover {
-  background-color: var(--ms-row-hover) !important;
+/* Hover fills only follow a mouse: on a touch screen the row you tapped would
+   keep the fill after the tap. */
+@media (hover: hover) and (pointer: fine) {
+  .listItem:hover {
+    background-color: var(--ms-row-hover) !important;
+  }
 }
 
-.listItem:focus,
-.listItem.show-focus:focus {
+.listItem:focus {
   background-color: var(--ms-accent-soft) !important;
-  outline: 2px solid var(--ms-focus);
-  outline-offset: -2px;
+}
+
+/* Upstream sets .listItem { outline: none !important }, so the ring needs
+   !important too. Remote focus (.show-focus) always shows it; a mouse click
+   only fills the row. */
+.listItem:focus-visible,
+.listItem.show-focus:focus {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px !important;
 }
 
 .listItemImage,
@@ -1486,6 +1732,88 @@ a[data-role=button]:focus {
 
 .listItemBodyText:not(.secondary) {
   color: var(--ms-fg-primary);
+}
+
+/* Episode rows (season pages and other large-image lists) become McHub's
+   episode cards: surface 1, hairline, 12px corners, a 600-weight title. */
+.vertical-list > .listItem-largeImage {
+  margin-bottom: 12px;
+  padding: 12px !important;
+  border: 1px solid var(--ms-border-subtle);
+  border-radius: var(--ms-radius-lg) !important;
+  background-color: var(--ms-surface-1);
+}
+
+@media (hover: hover) {
+  .vertical-list > .listItem-largeImage:hover {
+    border-color: var(--ms-border-default);
+    background-color: var(--ms-surface-2) !important;
+  }
+}
+
+.vertical-list > .listItem-largeImage .listItemImage-large {
+  border-radius: var(--ms-radius-md) !important;
+}
+
+.vertical-list > .listItem-largeImage .listItemBody > .listItemBodyText:first-child {
+  color: var(--ms-fg-primary);
+  font-weight: 600;
+}
+
+/* Phones put the overview under the row; the card's padding is its bottom
+   margin. */
+.vertical-list > .listItem-largeImage .listItem-bottomoverview,
+.vertical-list > .listItem-largeImage .listItem-bottomoverview p:last-child {
+  margin-bottom: 0;
+}
+
+/* The play button on a row's image: a media-tag box that turns accent on
+   hover, instead of upstream's cyan tint and zoom. */
+.listItemImageButton {
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-media-tag-bg) !important;
+  color: var(--ms-fg-primary) !important;
+  transition: background-color var(--ms-duration) var(--ms-ease) !important;
+}
+
+.listItemImageButton:hover {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  transform: none !important;
+}
+
+.listItemImage-large .listItemImageButton {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.listItemImage-large .listItemImageButton-icon {
+  padding: 0 !important;
+  font-size: 24px !important;
+}
+
+@media (max-width: 64em) {
+  .listItemImage-large .listItemImageButton {
+    width: 32px;
+    height: 32px;
+  }
+
+  .listItemImage-large .listItemImageButton-icon {
+    font-size: 20px !important;
+  }
+}
+
+/* Track numbers: a right-aligned column of equal-width digits, so the titles
+   after them line up. */
+.listItem-indexnumberleft {
+  min-width: 1.5em;
+  color: var(--ms-fg-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end !important;
 }
 
 .listItemIndicators .indicator,
@@ -1556,6 +1884,12 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   box-sizing: border-box;
 }
 
+/* The TV layout has no hero, so the band starts right under the header; the
+   title needs room from the band's top edge. */
+.layout-tv .detailRibbon {
+  padding-top: 1em;
+}
+
 .detailPagePrimaryContainer {
   color: var(--ms-fg-body);
 }
@@ -1566,6 +1900,13 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   border: 2px solid var(--ms-surface-1) !important;
   border-radius: var(--ms-radius-lg) !important;
   background-color: var(--ms-surface-2) !important;
+}
+
+/* On phones the poster overlaps the veiled backdrop and the info band, and a
+   surface-1 ring disappears into both; a hairline-coloured ring keeps the
+   rounded frame visible. */
+.layout-mobile .detailImageContainer .card .cardBox {
+  border-color: var(--ms-border-default) !important;
 }
 
 .layout-mobile .detailImageContainer .card {
@@ -1603,6 +1944,26 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   letter-spacing: -0.01em;
 }
 
+/* On season and episode pages the series and season names are links. They
+   keep their heading colours and show an accent underline on hover and focus. */
+.nameContainer .button-link {
+  color: inherit !important;
+}
+
+.nameContainer .button-link:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--ms-accent);
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nameContainer .button-link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--ms-accent);
+    text-underline-offset: 4px;
+  }
+}
+
 .nameContainer .originalTitle {
   color: var(--ms-fg-muted) !important;
   font-size: var(--ms-text-sm) !important;
@@ -1621,6 +1982,13 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .itemMiscInfo .mediaInfoItem {
   display: inline-flex;
   align-items: center;
+}
+
+/* Upstream hides "Ends at" on phones; the rule above would bring it back. */
+@media (max-width: 31.25em) {
+  .itemMiscInfo .endsAt {
+    display: none;
+  }
 }
 
 /* Chips: official rating, resolution, audio/subtitle facts. */
@@ -1661,10 +2029,11 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-fg-muted);
 }
 
-/* Live TV program flags as McHub status chips. */
+/* Live TV program flags as McHub status chips; NEW is indigo, as in McHub's
+   guide. */
 .newTvProgram {
-  background-color: var(--ms-ok-tint) !important;
-  color: var(--ms-ok-fg) !important;
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-accent-fg) !important;
 }
 
 .liveTvProgram {
@@ -1827,8 +2196,12 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 }
 
 /* React renders a wrapper per fact, empty when the item has none; empty
-   wrappers must not hold grid cells. */
-.itemDetailsGroup > div:empty,
+   wrappers must not hold grid cells. Two rules, so an engine without :has()
+   still drops the empty ones. */
+.itemDetailsGroup > div:empty {
+  display: none;
+}
+
 .itemDetailsGroup > div:not(:has(.detailsGroupItem)) {
   display: none;
 }
@@ -1847,14 +2220,18 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-accent) !important;
 }
 
-/* Audio / subtitle / version selectors use the McHub select field. */
-.trackSelections {
-  gap: 8px;
-}
-
+/* Audio / subtitle / version selectors use the McHub select field, 8px
+   apart. */
 .trackSelections .selectContainer {
   align-items: center;
-  margin: 0.3em 0 !important;
+  margin: 8px 0 !important;
+}
+
+/* A track with only one choice is a disabled select that reads as plain
+   text; the general disabled-field dimming would turn it grey. */
+.trackSelections .detailTrackSelect[disabled] {
+  opacity: 1;
+  color: var(--ms-fg-secondary) !important;
 }
 
 .trackSelections .selectLabel {
@@ -1997,7 +2374,7 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .skinHeader.osdHeader .headerTop {
   box-sizing: border-box;
   min-height: 52px;
-  padding: 4px 14px 4px 4px;
+  padding: 4px 14px 4px 4px !important; /* beats the page header's gutter */
   border: 1px solid var(--ms-player-border);
   border-radius: var(--ms-radius-md);
   background-color: var(--ms-player-scrim);
@@ -2025,12 +2402,15 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
 }
 
+/* .skinHeader.osdHeader outweighs the page header's own hover and press fills. */
 .videoOsd-appBar .MuiIconButton-root:hover,
-.osdHeader .headerButton:hover {
+.osdHeader .headerButton:hover,
+.skinHeader.osdHeader .headerButton:hover:not(:disabled) {
   background-color: var(--ms-player-btn-hover) !important;
 }
 
-.videoOsd-appBar .MuiIconButton-root:active {
+.videoOsd-appBar .MuiIconButton-root:active,
+.skinHeader.osdHeader .headerButton:active:not(:disabled) {
   background-color: var(--ms-player-btn-active) !important;
 }
 
@@ -2168,6 +2548,30 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   width: 7em !important;
 }
 
+/* Phones: 40px buttons (Jellyfin's own size there) with no gaps keep the dock
+   on one row down to 360px wide, and the title island becomes a full-width
+   bar that truncates the title instead of wrapping its buttons. */
+@media (max-width: 30em) {
+  .osdHeader .videoOsd-appBar,
+  .videoOsd-appBar {
+    align-self: stretch;
+    flex-wrap: nowrap;
+  }
+
+  .videoOsdBottom .osdControls {
+    padding: 8px 6px 6px !important;
+  }
+
+  .videoOsdBottom .buttons {
+    gap: 0;
+  }
+
+  .videoOsdBottom .paper-icon-button-light {
+    min-width: 40px;
+    padding: 0 8px !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    3. Sliders (emby-slider / .mdl-slider): 4px track that grows to 6px,
       28% buffered, indigo progress, 12px white thumb
@@ -2241,7 +2645,13 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 }
 
 .sliderMarker.unwatched {
-  background-color: rgba(241, 245, 249, 0.45) !important;
+  background-color: var(--ms-fg-muted) !important;
+}
+
+/* Jellyfin places a marker at every chapter start, including one at 0%,
+   which would sit under the thumb at the start of the bar. */
+.sliderMarker[style*="calc(0%"] {
+  visibility: hidden;
 }
 
 .sliderMarker.watched {
@@ -2519,17 +2929,34 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 }
 
 /* --------------------------------------------------------------------------
-   9. Subtitles clear of the dock
+   9. Player menus and subtitles clear of the dock
    -------------------------------------------------------------------------- */
+/* Jellyfin opens the player's settings, audio and subtitle menus over the
+   button that opened them, which puts them across the dock. While the player
+   page is showing, they open upwards from just above it instead; Jellyfin's
+   horizontal placement is kept. */
+html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen) {
+  box-sizing: border-box;
+  top: auto !important;
+  bottom: calc(var(--ms-player-dock-clearance) + 8px) !important;
+  max-height: calc(100% - var(--ms-player-dock-clearance) - 24px) !important;
+}
+
 /* Subtitle appearance stays Jellyfin's (Settings > Subtitles). Upstream lets
    captions show through the dock's gradient; Moonstone's dock is opaque, so
    while the controls are showing the subtitle layer moves up by the dock's
    height and slides back as they fade. With Jellyfin's default subtitle
-   styling, Chromium-based clients (Chrome, Edge, Jellyfin Media Player) draw
-   native cues, moved through their WebKit cue container; Firefox and Safari
-   use Jellyfin's own .videoSubtitles layer. Firefox's native cues (styling set
-   to Native) can't be moved, so there they stay put.
-   --ms-subtitle-lift: 0px turns this off. */
+   styling, Chrome and other Chromium browsers draw native cues, moved through
+   their WebKit cue container; Edge, Firefox, Safari and the TV platforms use
+   Jellyfin's own .videoSubtitles layer. Firefox's native cues (styling set to
+   Native) can't be moved, and neither can captions drawn by a native player
+   (mpv in Jellyfin Media Player), so those stay put.
+
+   Only the player page that is showing counts: Jellyfin keeps up to three
+   pages in the DOM and hides the others with .hide, and a cached player page
+   can still hold a dock that never got .videoOsdBottom-hidden. A .videoSubtitles
+   layer anchored to the top (Vertical position 0 or above sets an inline top)
+   stays where it is. --ms-subtitle-lift: 0px turns this off. */
 video::-webkit-media-text-track-container {
   transition: transform var(--ms-duration) var(--ms-ease);
 }
@@ -2538,11 +2965,11 @@ video::-webkit-media-text-track-container {
   transition: transform var(--ms-duration) var(--ms-ease);
 }
 
-html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) video::-webkit-media-text-track-container {
+html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) video::-webkit-media-text-track-container {
   transform: translateY(calc(-1 * var(--ms-subtitle-lift)));
 }
 
-html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles {
+html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles:not([style*="top:"]) {
   transform: translateY(calc(-1 * var(--ms-subtitle-lift)));
 }
 
@@ -2671,17 +3098,42 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   background-color: transparent !important;
 }
 
-.actionSheetMenuItem:hover {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
+/* Rows are full-width buttons; the 6px inset comes out of that width so they
+   don't run past the sheet's edge. */
+.actionSheetMenuItem.listItem-button {
+  width: calc(100% - 12px) !important;
 }
 
-.actionSheetMenuItem:focus,
-.actionSheetMenuItem.show-focus:focus {
+@media (pointer: coarse) {
+  .actionSheetMenuItem,
+  .actionSheetMenuItem.listItem {
+    min-height: 44px;
+  }
+}
+
+/* Delete reads in the bad tone. */
+.actionSheetMenuItem[data-id="delete"],
+.actionSheetMenuItem[data-id="delete"] .actionsheetMenuItemIcon {
+  color: var(--ms-bad) !important;
+}
+
+/* Only a mouse gets the hover fill: a menu often opens under the finger that
+   opened it, and the row there would otherwise look chosen. */
+@media (hover: hover) and (pointer: fine) {
+  .actionSheetMenuItem:hover {
+    background-color: var(--ms-surface-3) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+/* Jellyfin focuses a menu's first row when it opens, even from a mouse
+   click, so focus always shows the ring as well as the fill: that row is the
+   one Enter would choose. */
+.actionSheetMenuItem:focus {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
-  outline: 2px solid var(--ms-focus);
-  outline-offset: -2px;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px !important;
 }
 
 .actionsheetMenuItemIcon {
@@ -2698,6 +3150,7 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
 }
 
 .actionSheetItemAsideText {
+  margin-inline-end: 12px !important;
   color: var(--ms-fg-muted);
   font-size: var(--ms-text-xs) !important;
   opacity: 1 !important;
@@ -2783,10 +3236,16 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   font-size: var(--ms-text-sm) !important;
 }
 
-.MuiMenuItem-root:hover,
 .MuiMenuItem-root.Mui-focusVisible {
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiMenuItem-root:hover {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .MuiMenuItem-root.Mui-selected,
@@ -2836,10 +3295,12 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   box-shadow: var(--ms-shadow-popover) !important;
 }
 
-/* Alerts follow McHub's callout: tint + 2px left rule. */
+/* Alerts follow McHub's callout: tint + 2px rule on the starting edge. */
 .MuiAlert-root {
-  border-radius: 0 var(--ms-radius-sm) var(--ms-radius-sm) 0 !important;
-  border-left: 2px solid var(--ms-accent);
+  border-radius: 0 !important;
+  border-start-end-radius: var(--ms-radius-sm) !important;
+  border-end-end-radius: var(--ms-radius-sm) !important;
+  border-inline-start: 2px solid var(--ms-accent);
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-body) !important;
   box-shadow: none !important;
@@ -2848,21 +3309,21 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
 .MuiAlert-standardSuccess,
 .MuiAlert-filledSuccess,
 .MuiAlert-outlinedSuccess {
-  border-left-color: var(--ms-ok);
+  border-inline-start-color: var(--ms-ok);
   background-color: var(--ms-ok-tint) !important;
 }
 
 .MuiAlert-standardWarning,
 .MuiAlert-filledWarning,
 .MuiAlert-outlinedWarning {
-  border-left-color: var(--ms-warn);
+  border-inline-start-color: var(--ms-warn);
   background-color: var(--ms-warn-surface) !important;
 }
 
 .MuiAlert-standardError,
 .MuiAlert-filledError,
 .MuiAlert-outlinedError {
-  border-left-color: var(--ms-bad);
+  border-inline-start-color: var(--ms-bad);
   background-color: var(--ms-bad-tint) !important;
 }
 
@@ -2871,19 +3332,27 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   opacity: 0.9;
 }
 
-.MuiAlert-standardSuccess .MuiAlert-icon {
+.MuiAlert-standardSuccess .MuiAlert-icon,
+.MuiAlert-filledSuccess .MuiAlert-icon,
+.MuiAlert-outlinedSuccess .MuiAlert-icon {
   color: var(--ms-ok) !important;
 }
 
-.MuiAlert-standardWarning .MuiAlert-icon {
+.MuiAlert-standardWarning .MuiAlert-icon,
+.MuiAlert-filledWarning .MuiAlert-icon,
+.MuiAlert-outlinedWarning .MuiAlert-icon {
   color: var(--ms-warn) !important;
 }
 
-.MuiAlert-standardError .MuiAlert-icon {
+.MuiAlert-standardError .MuiAlert-icon,
+.MuiAlert-filledError .MuiAlert-icon,
+.MuiAlert-outlinedError .MuiAlert-icon {
   color: var(--ms-bad) !important;
 }
 
-.MuiAlert-standardInfo .MuiAlert-icon {
+.MuiAlert-standardInfo .MuiAlert-icon,
+.MuiAlert-filledInfo .MuiAlert-icon,
+.MuiAlert-outlinedInfo .MuiAlert-icon {
   color: var(--ms-accent) !important;
 }
 
@@ -2907,6 +3376,43 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   border-bottom-right-radius: var(--ms-radius-md) !important;
 }
 
+/* The library's filter menu is a stack of accordions inside a popover. There
+   they read as McHub menu rows: no boxes, a hairline between rows, and, with
+   a mouse, 40px rows, so all of them fit in the menu's height. */
+.MuiPopover-paper .MuiAccordion-root {
+  border: 0;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+}
+
+.MuiPopover-paper .MuiAccordion-root + .MuiAccordion-root {
+  border-top: 1px solid var(--ms-border-subtle);
+}
+
+.MuiPopover-paper .MuiAccordionSummary-root {
+  background-color: transparent !important;
+}
+
+.MuiPopover-paper .MuiAccordionSummary-root.Mui-focusVisible {
+  background-color: var(--ms-accent-soft) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiPopover-paper .MuiAccordionSummary-root:hover {
+    background-color: var(--ms-surface-3) !important;
+  }
+
+  .MuiPopover-paper .MuiAccordionSummary-root,
+  .MuiPopover-paper .MuiAccordionSummary-root.Mui-expanded {
+    min-height: 40px !important;
+  }
+
+  .MuiPopover-paper .MuiAccordionSummary-content,
+  .MuiPopover-paper .MuiAccordionSummary-content.Mui-expanded {
+    margin: 8px 0 !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    4. MUI buttons
    -------------------------------------------------------------------------- */
@@ -2918,6 +3424,38 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   font-weight: 500 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
+}
+
+/* Text and outlined button groups share one outline, as in MUI: only the
+   group's outer corners round, so the separators between grouped icon buttons
+   stay straight. */
+.MuiButtonGroup-root:not(.MuiButtonGroup-contained) > .MuiButtonGroup-groupedHorizontal.MuiButtonGroup-firstButton,
+.MuiButtonGroup-root:not(.MuiButtonGroup-contained) > .MuiButtonGroup-groupedHorizontal.MuiButtonGroup-middleButton {
+  border-start-end-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+}
+
+.MuiButtonGroup-root:not(.MuiButtonGroup-contained) > .MuiButtonGroup-groupedHorizontal.MuiButtonGroup-middleButton,
+.MuiButtonGroup-root:not(.MuiButtonGroup-contained) > .MuiButtonGroup-groupedHorizontal.MuiButtonGroup-lastButton {
+  border-start-start-radius: 0 !important;
+  border-end-start-radius: 0 !important;
+}
+
+/* A contained group (the library's Play All | Shuffle) follows McHub's one
+   filled primary per group: the first button keeps the indigo fill, the rest
+   become separate surface-2 secondary buttons. */
+.MuiButtonGroup-contained > .MuiButtonGroup-grouped {
+  border: 0 !important;
+}
+
+.MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton) {
+  margin-inline-start: 8px !important;
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):hover {
+  background-color: var(--ms-surface-3) !important;
 }
 
 .MuiButton-contained,
@@ -2942,9 +3480,42 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   background-color: var(--ms-surface-3) !important;
 }
 
+/* Status variants keep their tone, also on hover (the generic contained hover
+   above would turn them indigo). */
 .MuiButton-containedError {
   background-color: var(--ms-bad-tint) !important;
   color: var(--ms-bad-fg) !important;
+}
+
+.MuiButton-containedError:hover {
+  background-color: var(--ms-bad-tint-hover) !important;
+}
+
+.MuiButton-containedSuccess {
+  background-color: var(--ms-ok-tint) !important;
+  color: var(--ms-ok-fg) !important;
+}
+
+.MuiButton-containedWarning {
+  background-color: var(--ms-warn-tint) !important;
+  color: var(--ms-warn-fg) !important;
+}
+
+.MuiButton-containedInfo {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-accent-fg) !important;
+}
+
+.MuiButton-containedSuccess:hover {
+  background-color: var(--ms-ok-tint-hover) !important;
+}
+
+.MuiButton-containedWarning:hover {
+  background-color: var(--ms-warn-tint-hover) !important;
+}
+
+.MuiButton-containedInfo:hover {
+  background-color: var(--ms-accent-soft-hover) !important;
 }
 
 .MuiButton-outlined {
@@ -3292,6 +3863,26 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   color: var(--ms-focus) !important;
 }
 
+/* Radio rows in dialogs (sort and filter menus in the TV and classic
+   layouts): remote and keyboard focus highlights the whole row, not only the
+   radio dot. The rows reach 8px past the text so the fill has room. Two
+   rules, so a browser without :has() still gets the TV one. */
+.dialog .radio-label-block {
+  margin-inline: -8px;
+  padding: 2px 8px;
+  border-radius: var(--ms-radius-sm);
+}
+
+.dialog .radio-label-block.show-focus:focus-within {
+  background-color: var(--ms-accent-soft);
+  outline: 2px solid var(--ms-focus);
+}
+
+.dialog .radio-label-block:has(> .mdl-radio__button:focus-visible) {
+  background-color: var(--ms-accent-soft);
+  outline: 2px solid var(--ms-focus);
+}
+
 .mdl-switch__track {
   background-color: var(--ms-surface-3) !important;
   border: 1px solid var(--ms-border-default);
@@ -3414,9 +4005,10 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
  * McHub's sign-in panel: max 420px, surface-1, hairline border with a 2px
  * accent-strong top rule, 12px corners, 32/32/24 padding, a 19px title,
  * sunken fields and one full-width indigo button. Secondary actions (Quick
- * Connect, forgot password, change server) sit below as quiet full-width
- * buttons, and the server's login disclaimer reads as McHub footer copy.
- * User-picker cards keep Obsidian's fixed sizing so avatars never stretch.
+ * Connect, forgot password, change server) sit below as secondary buttons
+ * as wide as the panel's own, and the server's login disclaimer reads as
+ * McHub footer copy. The user picker shares the panel's width, three avatars
+ * to a row.
  * ============================================================================
  */
 
@@ -3434,6 +4026,13 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   width: 100%;
   margin-top: auto;
   margin-bottom: auto;
+}
+
+/* McHub's sign-in has no header. Jellyfin's header there holds only the logo,
+   so it loses its hairline, as it has none in the TV layout. */
+html:has(#loginPage:not(.hide)) .MuiAppBar-root:not(.osdHeader),
+html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
+  border-bottom-color: transparent !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -3458,10 +4057,14 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
 }
 
 #loginPage .visualLoginForm {
-  width: fit-content;
-  min-width: min(100%, 420px);
-  max-width: min(100%, 62rem) !important;
+  width: 100%;
+  max-width: 420px !important;
   padding: 28px 32px 24px !important;
+}
+
+/* TV: a wider panel for 10-foot avatars. */
+.layout-tv #loginPage .visualLoginForm {
+  max-width: 42em !important;
 }
 
 #loginPage .manualLoginForm > .flex:first-child {
@@ -3512,36 +4115,36 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
 
 /* --------------------------------------------------------------------------
    2. Secondary actions and disclaimer
+   They sit under the panel, inset by its border and padding, so they line
+   up with the buttons inside it, and use the same secondary style as Cancel.
    -------------------------------------------------------------------------- */
 #loginPage .readOnlyContent {
   box-sizing: border-box;
   width: 100%;
   max-width: 420px !important;
   margin: 12px auto 0 !important;
+  padding-inline: 33px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.layout-tv #loginPage .visualLoginForm:not(.hide) ~ .readOnlyContent {
+  max-width: 42em !important;
 }
 
 #loginPage .readOnlyContent .raised.block {
   width: 100%;
   min-height: 40px;
   margin: 0 !important;
-  background-color: transparent !important;
-  border: 1px solid var(--ms-border-default) !important;
-  color: var(--ms-fg-secondary) !important;
 }
 
-#loginPage .readOnlyContent .raised.block:hover {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
-}
-
-#loginPage .readOnlyContent .raised.block:focus,
-#loginPage .readOnlyContent .raised.block.show-focus:focus {
-  background-color: var(--ms-accent-soft) !important;
-  border-color: var(--ms-accent) !important;
-  color: var(--ms-fg-primary) !important;
+@media (pointer: coarse) {
+  #loginPage .manualLoginForm .button-submit,
+  #loginPage .manualLoginForm .btnCancel,
+  #loginPage .readOnlyContent .raised.block {
+    min-height: 44px;
+  }
 }
 
 #loginPage .readOnlyContent .raised.block.hide {
@@ -3581,7 +4184,7 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
 }
 
 #loginPage #divUsers > .card {
-  width: 10rem !important;
+  width: calc((100% - 24px) / 3) !important;
   max-width: 100%;
   flex: 0 0 auto;
 }
@@ -3627,10 +4230,6 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   font-weight: 600 !important;
 }
 
-.layout-tv #loginPage #divUsers > .card {
-  width: 12.5em !important;
-}
-
 /* --------------------------------------------------------------------------
    4. Small screens
    -------------------------------------------------------------------------- */
@@ -3640,13 +4239,11 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
   }
 
   #loginPage .visualLoginForm {
-    width: 100%;
-    min-width: 0;
-    padding: 22px 16px 18px !important;
+    padding: 22px 20px 18px !important;
   }
 
-  #loginPage #divUsers > .card {
-    width: calc(50% - 6px) !important;
+  #loginPage .readOnlyContent {
+    padding-inline: 21px;
   }
 }
 
@@ -3675,7 +4272,9 @@ html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles
  * - TV / 10-foot: controls scale with the 125% TV root; rings get thicker.
  * - Touch: 44-48px targets on coarse pointers.
  * - Reduced motion: transitions shorten to 1ms instead of `none`, so every
- *   opacity `transitionend` that Jellyfin waits for still fires.
+ *   opacity `transitionend` that Jellyfin waits for still fires. The rule
+ *   carries an id's weight so it also beats the theme's and Jellyfin's own
+ *   `transition: ... !important` declarations.
  * - Forced colors: McHub's system-colour borders and Highlight focus.
  * ============================================================================
  */
@@ -3774,9 +4373,16 @@ a[is=emby-linkbutton]:focus-visible,
    4. Reduced motion (keeps transitionend alive with a 1ms duration)
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root {
+    --ms-duration: 1ms;
+    --ms-duration-fast: 1ms;
+  }
+
+  /* :not(#ms-reduced-motion) matches every element but weighs as much as an
+     id, so this wins over class-level `transition: ... !important` rules. */
+  *:not(#ms-reduced-motion),
+  *:not(#ms-reduced-motion)::before,
+  *:not(#ms-reduced-motion)::after {
     transition-duration: 1ms !important;
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
@@ -3800,40 +4406,46 @@ a[is=emby-linkbutton]:focus-visible,
    5. Forced colours / Windows high contrast
    -------------------------------------------------------------------------- */
 @media (forced-colors: active) {
-  .cardBox,
-  .visualCardBox,
-  .dialog,
-  .paperList,
-  .toast,
-  .MuiPaper-root,
-  .videoOsd-appBar,
-  .videoOsdBottom .osdControls,
-  .upNextContainer,
-  .iconOsd,
+  /* :not(#ms-forced-colors) weighs as much as an id, so these borders win over
+     the theme's own `border: 0 !important` on raised buttons, cards and fields. */
+  .cardBox:not(#ms-forced-colors),
+  .visualCardBox:not(#ms-forced-colors),
+  .dialog:not(#ms-forced-colors),
+  .paperList:not(#ms-forced-colors),
+  .toast:not(#ms-forced-colors),
+  .MuiPaper-root:not(#ms-forced-colors),
+  .videoOsd-appBar:not(#ms-forced-colors),
+  .videoOsdBottom .osdControls:not(#ms-forced-colors),
+  .skinHeader.osdHeader .headerTop:not(#ms-forced-colors),
+  .upNextContainer:not(#ms-forced-colors),
+  .iconOsd:not(#ms-forced-colors),
   #loginPage .manualLoginForm,
   #loginPage .visualLoginForm {
     border: 1px solid CanvasText !important;
   }
 
-  .emby-button,
-  .raised,
-  .button-submit,
-  .emby-input,
-  .emby-select-withcolor,
-  .emby-textarea,
-  .MuiButton-root {
+  .emby-button:not(#ms-forced-colors),
+  .raised:not(#ms-forced-colors),
+  .button-submit:not(#ms-forced-colors),
+  .emby-input:not(#ms-forced-colors),
+  .emby-select-withcolor:not(#ms-forced-colors),
+  .emby-textarea:not(#ms-forced-colors),
+  .MuiButton-root:not(#ms-forced-colors) {
     border: 1px solid ButtonText !important;
   }
 
   :focus-visible,
   .card:focus > .cardBox,
   .emby-button.show-focus:focus,
-  .paper-icon-button-light.show-focus:focus {
+  .paper-icon-button-light.show-focus:focus,
+  .listItem.show-focus:focus,
+  .actionSheetMenuItem.show-focus:focus {
     outline: 2px solid Highlight !important;
   }
 
   .navMenuOption-selected::before,
-  .emby-tab-button-active::after {
+  .emby-tab-button-active::after,
+  .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
     background-color: Highlight !important;
   }
 }
@@ -3879,14 +4491,16 @@ a[is=emby-linkbutton]:focus-visible,
 
 .tvguide .timeslotHeader {
   color: var(--ms-fg-muted) !important;
-  border-left: 1px solid var(--ms-border-subtle);
+  border-inline-start: 1px solid var(--ms-border-subtle);
 }
 
 .guideHeaderDateSelection {
   font-size: var(--ms-text-sm) !important;
 }
 
+/* The date picker uses McHub's selected chip: accent tint with an indigo hairline. */
 .guide-date-tab-button {
+  border: 1px solid transparent !important;
   border-radius: var(--ms-radius-control) !important;
 }
 
@@ -3894,6 +4508,7 @@ a[is=emby-linkbutton]:focus-visible,
 .guide-date-tab-button:focus {
   color: var(--ms-accent-fg) !important;
   background-color: var(--ms-accent-tint) !important;
+  border-color: rgb(var(--ms-accent-rgb) / 0.6) !important;
 }
 
 .guide-date-tab-button.emby-tab-button-active::after {
@@ -3955,10 +4570,18 @@ a[is=emby-linkbutton]:focus-visible,
   background-color: #1f1c18 !important;
 }
 
-/* Airing now: accent-soft fill and McHub's 2px indigo rule. */
+/* Airing now: accent-soft fill, an indigo hairline just inside the tile and
+   McHub's straight 2px indigo rule at its start, so the starting corners are
+   square. A program that began earlier can have its start scrolled under
+   the channel column; the hairline still marks it. Focus replaces the
+   hairline with the focus ring. */
 .tvguide .programCell-active {
   background-color: var(--ms-guide-airing) !important;
-  border-left-color: var(--ms-accent) !important;
+  border-inline-start-color: var(--ms-accent) !important;
+  border-start-start-radius: 0 !important;
+  border-end-start-radius: 0 !important;
+  outline: 1px solid rgb(var(--ms-accent-rgb) / 0.35) !important;
+  outline-offset: -3px;
   color: var(--ms-fg-primary) !important;
 }
 
@@ -4069,9 +4692,10 @@ a[is=emby-linkbutton]:focus-visible,
 /* --------------------------------------------------------------------------
    5. Home "Live TV" shortcut buttons (Programs, Guide, Recordings, ...)
    -------------------------------------------------------------------------- */
+/* The row starts where the section title and the cards below it do. */
 .homeSectionsContainer .emby-scroller:has(> .scrollSlider > a[is=emby-linkbutton].raised[href*="/livetv"]) {
-  padding-left: max(1.5rem, 3.3%, env(safe-area-inset-left)) !important;
-  padding-right: max(1.5rem, 3.3%, env(safe-area-inset-right)) !important;
+  padding-left: max(3.3%, env(safe-area-inset-left)) !important;
+  padding-right: max(3.3%, env(safe-area-inset-right)) !important;
 }
 
 .homeSectionsContainer .focuscontainer-x:has(> a[is=emby-linkbutton].raised[href*="/livetv"]) {
@@ -4158,6 +4782,7 @@ a[is=emby-linkbutton]:focus-visible,
 }
 
 .nowPlayingBar .nowPlayingImage {
+  margin-inline-start: 8px;
   border-radius: var(--ms-radius-sm);
 }
 
@@ -4200,10 +4825,21 @@ a[is=emby-linkbutton]:focus-visible,
   background-color: var(--ms-surface-2) !important;
 }
 
+/* Play / pause is the dock's one filled control: a 36px accent disc inside a
+   44px target, so it sits clear of the dock's edges and its progress line. */
 .nowPlayingBar .playPauseButton {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  background-clip: content-box;
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
   border-radius: 50% !important;
+}
+
+.nowPlayingBar .playPauseButton > .material-icons {
+  font-size: 24px;
 }
 
 .nowPlayingBar .playPauseButton:hover:not(:disabled) {
@@ -4217,18 +4853,46 @@ a[is=emby-linkbutton]:focus-visible,
   background-color: var(--ms-track) !important;
 }
 
+/* The progress line sits on the dock's top edge, so its thumb would hang over
+   the page above. It shows while the dock is hovered, focused or dragged. */
 .nowPlayingBarPositionSlider::-webkit-slider-thumb {
   width: 12px !important;
   height: 12px !important;
+  opacity: 0;
+}
+
+.nowPlayingBarPositionSlider::-moz-range-thumb {
+  opacity: 0;
+}
+
+.nowPlayingBar:hover .nowPlayingBarPositionSlider::-webkit-slider-thumb,
+.nowPlayingBarPositionSlider:focus-visible::-webkit-slider-thumb,
+.nowPlayingBarPositionSlider:active::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+.nowPlayingBar:hover .nowPlayingBarPositionSlider::-moz-range-thumb,
+.nowPlayingBarPositionSlider:focus-visible::-moz-range-thumb,
+.nowPlayingBarPositionSlider:active::-moz-range-thumb {
+  opacity: 1;
 }
 
 /* --------------------------------------------------------------------------
    2. Now playing / remote control page
    -------------------------------------------------------------------------- */
 .nowPlayingPageImage {
+  box-sizing: border-box;
   border-radius: var(--ms-radius-lg) !important;
   box-shadow: none !important;
   border: 1px solid var(--ms-border-subtle);
+}
+
+/* McHub's 24px between the album art and the track details. Phones in
+   portrait stack the art above the controls and keep upstream's centring. */
+@media not all and (orientation: portrait) and (max-width: 43em) {
+  .nowPlayingInfoContainer > .nowPlayingPageImageContainer {
+    margin-inline-end: 24px !important;
+  }
 }
 
 .nowPlayingPageTitle,
@@ -4290,6 +4954,15 @@ a[is=emby-linkbutton]:focus-visible,
   color: var(--ms-fg-secondary) !important;
 }
 
+/* In the desktop and TV layouts the queue follows the player on the page, and
+   its toolbar is a filled strip here (stock leaves it transparent), so it
+   needs room to start below the album art. Phones pin the toolbar to the
+   bottom of the screen instead. */
+.layout-desktop .playlistSection,
+.layout-tv .playlistSection {
+  margin-top: 24px;
+}
+
 .playlistSectionButton .paper-icon-button-light:hover:not(:disabled) {
   color: var(--ms-fg-primary) !important;
 }
@@ -4318,6 +4991,15 @@ a[is=emby-linkbutton]:focus-visible,
   font-weight: 600;
   letter-spacing: -0.01em;
   transition-property: opacity, color !important;
+}
+
+/* Jellyfin fades past and upcoming lines with opacity (.7 and .3), which leaves
+   upcoming lines near 1.6:1 on the canvas. Moonstone dims them with colour
+   instead, so every line stays readable and the current one stands out: sung
+   lines in muted text, lines still to come in faint text. */
+.lyricsLine.pastLyric,
+.lyricsLine.futureLyric {
+  opacity: 1;
 }
 
 .lyricsLine.pastLyric {
@@ -4549,13 +5231,43 @@ a[is=emby-linkbutton]:focus-visible,
 .MuiDrawer-paper {
   background-color: var(--ms-canvas) !important;
   background-image: none !important;
-  border-right: 1px solid var(--ms-border-subtle) !important;
+  border-inline-end: 1px solid var(--ms-border-subtle) !important;
   box-shadow: none !important;
   color: var(--ms-fg-muted) !important;
 }
 
 .MuiDrawer-modal .MuiDrawer-paper {
   box-shadow: var(--ms-shadow-popover) !important;
+}
+
+/* The phone drawer is as wide as its widest row. Moonstone's row text is
+   smaller than stock's, so it keeps McHub's sidebar width as a minimum. */
+.MuiDrawer-modal .MuiDrawer-paper {
+  min-width: var(--ms-drawer-width);
+  max-width: calc(100vw - 56px);
+}
+
+/* Drawer header: the server's logo is wider than Moonstone's icon column,
+   so it carries its own gap; a long server name or version ends in an
+   ellipsis instead of widening the drawer. */
+.MuiDrawer-paper .MuiListItemIcon-root > img {
+  margin-inline-end: 12px;
+}
+
+.MuiDrawer-paper .MuiListItemText-multiline {
+  min-width: 0;
+}
+
+.MuiDrawer-paper .MuiListItemText-multiline > .MuiTypography-root {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.MuiDrawer-paper .MuiListItemText-multiline > .MuiListItemText-primary {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-md) !important;
+  font-weight: 600 !important;
 }
 
 .MuiDrawer-paper .MuiDivider-root {
@@ -4565,11 +5277,17 @@ a[is=emby-linkbutton]:focus-visible,
 .MuiDrawer-paper .MuiListItemButton-root {
   position: relative;
   min-height: 40px;
-  padding-left: 26px !important;
-  padding-right: 16px !important;
+  padding-inline-start: 26px !important;
+  padding-inline-end: 16px !important;
   border-radius: 0 !important;
   color: var(--ms-fg-muted) !important;
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
+}
+
+@media (pointer: coarse) {
+  .MuiDrawer-paper .MuiListItemButton-root {
+    min-height: var(--ms-touch-target);
+  }
 }
 
 .MuiDrawer-paper .MuiListItemButton-root:hover {
@@ -4586,11 +5304,13 @@ a[is=emby-linkbutton]:focus-visible,
 .MuiDrawer-paper .MuiListItemButton-root.Mui-selected::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 6px;
   bottom: 6px;
   width: 3px;
-  border-radius: 0 var(--ms-radius-control) var(--ms-radius-control) 0;
+  border-radius: 0;
+  border-start-end-radius: var(--ms-radius-control);
+  border-end-end-radius: var(--ms-radius-control);
   background-color: var(--ms-accent);
 }
 
@@ -4613,7 +5333,7 @@ a[is=emby-linkbutton]:focus-visible,
 }
 
 .MuiDrawer-paper .MuiListSubheader-root {
-  padding-left: 26px !important;
+  padding-inline-start: 26px !important;
   background-color: transparent !important;
   color: var(--ms-fg-faint) !important;
   font-weight: 600 !important;

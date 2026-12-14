@@ -21,6 +21,7 @@
 }
 
 .nowPlayingBar .nowPlayingImage {
+  margin-inline-start: 8px;
   border-radius: var(--ms-radius-sm);
 }
 
@@ -63,10 +64,21 @@
   background-color: var(--ms-surface-2) !important;
 }
 
+/* Play / pause is the dock's one filled control: a 36px accent disc inside a
+   44px target, so it sits clear of the dock's edges and its progress line. */
 .nowPlayingBar .playPauseButton {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  background-clip: content-box;
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
   border-radius: 50% !important;
+}
+
+.nowPlayingBar .playPauseButton > .material-icons {
+  font-size: 24px;
 }
 
 .nowPlayingBar .playPauseButton:hover:not(:disabled) {
@@ -80,18 +92,46 @@
   background-color: var(--ms-track) !important;
 }
 
+/* The progress line sits on the dock's top edge, so its thumb would hang over
+   the page above. It shows while the dock is hovered, focused or dragged. */
 .nowPlayingBarPositionSlider::-webkit-slider-thumb {
   width: 12px !important;
   height: 12px !important;
+  opacity: 0;
+}
+
+.nowPlayingBarPositionSlider::-moz-range-thumb {
+  opacity: 0;
+}
+
+.nowPlayingBar:hover .nowPlayingBarPositionSlider::-webkit-slider-thumb,
+.nowPlayingBarPositionSlider:focus-visible::-webkit-slider-thumb,
+.nowPlayingBarPositionSlider:active::-webkit-slider-thumb {
+  opacity: 1;
+}
+
+.nowPlayingBar:hover .nowPlayingBarPositionSlider::-moz-range-thumb,
+.nowPlayingBarPositionSlider:focus-visible::-moz-range-thumb,
+.nowPlayingBarPositionSlider:active::-moz-range-thumb {
+  opacity: 1;
 }
 
 /* --------------------------------------------------------------------------
    2. Now playing / remote control page
    -------------------------------------------------------------------------- */
 .nowPlayingPageImage {
+  box-sizing: border-box;
   border-radius: var(--ms-radius-lg) !important;
   box-shadow: none !important;
   border: 1px solid var(--ms-border-subtle);
+}
+
+/* McHub's 24px between the album art and the track details. Phones in
+   portrait stack the art above the controls and keep upstream's centring. */
+@media not all and (orientation: portrait) and (max-width: 43em) {
+  .nowPlayingInfoContainer > .nowPlayingPageImageContainer {
+    margin-inline-end: 24px !important;
+  }
 }
 
 .nowPlayingPageTitle,
@@ -153,6 +193,15 @@
   color: var(--ms-fg-secondary) !important;
 }
 
+/* In the desktop and TV layouts the queue follows the player on the page, and
+   its toolbar is a filled strip here (stock leaves it transparent), so it
+   needs room to start below the album art. Phones pin the toolbar to the
+   bottom of the screen instead. */
+.layout-desktop .playlistSection,
+.layout-tv .playlistSection {
+  margin-top: 24px;
+}
+
 .playlistSectionButton .paper-icon-button-light:hover:not(:disabled) {
   color: var(--ms-fg-primary) !important;
 }
@@ -181,6 +230,15 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   transition-property: opacity, color !important;
+}
+
+/* Jellyfin fades past and upcoming lines with opacity (.7 and .3), which leaves
+   upcoming lines near 1.6:1 on the canvas. Moonstone dims them with colour
+   instead, so every line stays readable and the current one stands out: sung
+   lines in muted text, lines still to come in faint text. */
+.lyricsLine.pastLyric,
+.lyricsLine.futureLyric {
+  opacity: 1;
 }
 
 .lyricsLine.pastLyric {

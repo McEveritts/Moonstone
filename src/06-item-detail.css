@@ -45,6 +45,12 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   box-sizing: border-box;
 }
 
+/* The TV layout has no hero, so the band starts right under the header; the
+   title needs room from the band's top edge. */
+.layout-tv .detailRibbon {
+  padding-top: 1em;
+}
+
 .detailPagePrimaryContainer {
   color: var(--ms-fg-body);
 }
@@ -55,6 +61,13 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   border: 2px solid var(--ms-surface-1) !important;
   border-radius: var(--ms-radius-lg) !important;
   background-color: var(--ms-surface-2) !important;
+}
+
+/* On phones the poster overlaps the veiled backdrop and the info band, and a
+   surface-1 ring disappears into both; a hairline-coloured ring keeps the
+   rounded frame visible. */
+.layout-mobile .detailImageContainer .card .cardBox {
+  border-color: var(--ms-border-default) !important;
 }
 
 .layout-mobile .detailImageContainer .card {
@@ -92,6 +105,26 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   letter-spacing: -0.01em;
 }
 
+/* On season and episode pages the series and season names are links. They
+   keep their heading colours and show an accent underline on hover and focus. */
+.nameContainer .button-link {
+  color: inherit !important;
+}
+
+.nameContainer .button-link:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--ms-accent);
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nameContainer .button-link:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--ms-accent);
+    text-underline-offset: 4px;
+  }
+}
+
 .nameContainer .originalTitle {
   color: var(--ms-fg-muted) !important;
   font-size: var(--ms-text-sm) !important;
@@ -110,6 +143,13 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .itemMiscInfo .mediaInfoItem {
   display: inline-flex;
   align-items: center;
+}
+
+/* Upstream hides "Ends at" on phones; the rule above would bring it back. */
+@media (max-width: 31.25em) {
+  .itemMiscInfo .endsAt {
+    display: none;
+  }
 }
 
 /* Chips: official rating, resolution, audio/subtitle facts. */
@@ -150,10 +190,11 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-fg-muted);
 }
 
-/* Live TV program flags as McHub status chips. */
+/* Live TV program flags as McHub status chips; NEW is indigo, as in McHub's
+   guide. */
 .newTvProgram {
-  background-color: var(--ms-ok-tint) !important;
-  color: var(--ms-ok-fg) !important;
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-accent-fg) !important;
 }
 
 .liveTvProgram {
@@ -316,8 +357,12 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 }
 
 /* React renders a wrapper per fact, empty when the item has none; empty
-   wrappers must not hold grid cells. */
-.itemDetailsGroup > div:empty,
+   wrappers must not hold grid cells. Two rules, so an engine without :has()
+   still drops the empty ones. */
+.itemDetailsGroup > div:empty {
+  display: none;
+}
+
 .itemDetailsGroup > div:not(:has(.detailsGroupItem)) {
   display: none;
 }
@@ -336,14 +381,18 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-accent) !important;
 }
 
-/* Audio / subtitle / version selectors use the McHub select field. */
-.trackSelections {
-  gap: 8px;
-}
-
+/* Audio / subtitle / version selectors use the McHub select field, 8px
+   apart. */
 .trackSelections .selectContainer {
   align-items: center;
-  margin: 0.3em 0 !important;
+  margin: 8px 0 !important;
+}
+
+/* A track with only one choice is a disabled select that reads as plain
+   text; the general disabled-field dimming would turn it grey. */
+.trackSelections .detailTrackSelect[disabled] {
+  opacity: 1;
+  color: var(--ms-fg-secondary) !important;
 }
 
 .trackSelections .selectLabel {

@@ -25,7 +25,13 @@ const C = require('./lib/common');
 const K = require('./lib/catalog');
 
 const args = process.argv.slice(2);
-const SCAN_TIMEOUT_MS = Number((args[args.indexOf('--scan-timeout-min') + 1]) || 20) * 60000;
+const scanFlag = args.indexOf('--scan-timeout-min');
+const SCAN_TIMEOUT_MIN = scanFlag >= 0 ? Number(args[scanFlag + 1]) : 20;
+if (!Number.isFinite(SCAN_TIMEOUT_MIN) || SCAN_TIMEOUT_MIN <= 0) {
+  console.error('provision: --scan-timeout-min needs a positive number of minutes');
+  process.exit(2);
+}
+const SCAN_TIMEOUT_MS = SCAN_TIMEOUT_MIN * 60000;
 const ASSETS = path.join(C.HARNESS_DIR, 'assets');
 
 const LIBRARIES = [

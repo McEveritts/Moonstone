@@ -8,8 +8,12 @@
  *
  *   MOONSTONE_UPSTREAM_DIR=/usr/share/jellyfin/web node scripts/precise_audit.js
  *
- * Material UI classes are generated at runtime ("MuiButton" + "-root"), so a
- * Mui<Component>-<slot> token passes when the component name occurs upstream.
+ * Material UI classes are generated at runtime ("MuiButton" + "-root"). The
+ * bundle lists each component's slots (generateUtilityClasses("MuiButton",
+ * ["root", "text", ...])), so a Mui<Component>-<slot> token passes only when
+ * that slot is in the list. A component with no list upstream falls back to
+ * checking that its name occurs. Translation chunks (*-json.*.chunk.js) are
+ * left out of the corpus: they hold prose, not class names.
  */
 
 'use strict';
@@ -50,6 +54,8 @@ function resolveUpstreamDir() {
   return null;
 }
 
+const LOCALE_CHUNK = /-json\.[0-9a-f]+\.chunk\.js$/;
+
 let corpusCache = null;
 function loadCorpus(dir) {
   if (corpusCache && corpusCache.dir === dir) return corpusCache.text;
@@ -67,7 +73,7 @@ function loadCorpus(dir) {
       if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
       const full = path.join(cur, entry.name);
       if (entry.isDirectory()) stack.push(full);
-      else if (entry.isFile() && TEXT_EXT.has(path.extname(entry.name))) {
+      else if (entry.isFile() && TEXT_EXT.has(path.extname(entry.name)) && !LOCALE_CHUNK.test(entry.name)) {
         chunks.push(fs.readFileSync(full, 'utf8'));
       }
     }
@@ -109,12 +115,30 @@ function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// "MuiButton" -> Set of slot names, from generateUtilityClasses calls.
+const slotCache = new Map();
+function muiSlots(corpus) {
+  if (slotCache.has(corpus)) return slotCache.get(corpus);
+  const slots = new Map();
+  for (const m of corpus.matchAll(/"(Mui[A-Za-z]+)",\[((?:"[A-Za-z0-9]+",?)+)\]/g)) {
+    const set = slots.get(m[1]) || new Set();
+    for (const slot of m[2].matchAll(/"([A-Za-z0-9]+)"/g)) set.add(slot[1]);
+    slots.set(m[1], set);
+  }
+  slotCache.set(corpus, slots);
+  return slots;
+}
+
 function tokenExists(token, corpus) {
   if (ALLOWLIST.has(token)) return true;
   if (token.startsWith('ms-')) return true; // Moonstone-owned hooks
+  const mui = /^(Mui[A-Za-z]+)-([A-Za-z][A-Za-z0-9]*)$/.exec(token);
+  if (mui) {
+    const listed = muiSlots(corpus).get(mui[1]);
+    if (listed) return listed.has(mui[2]);
+  }
   const re = new RegExp(`(?<![-_a-zA-Z0-9])${escapeRe(token)}(?![-_a-zA-Z0-9])`);
   if (re.test(corpus)) return true;
-  const mui = /^(Mui[A-Za-z]+)-[A-Za-z][A-Za-z0-9]*$/.exec(token);
   if (mui && new RegExp(`(?<![A-Za-z])${mui[1]}(?![A-Za-z])`).test(corpus)) return true;
   return false;
 }

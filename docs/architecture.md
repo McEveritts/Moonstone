@@ -35,8 +35,8 @@ A theme can break Jellyfin, not only restyle it. These rules keep it working:
 
 - **Hidden player controls still finish hiding.** Jellyfin hides the player's bottom controls, the volume and brightness pills, the skip-intro button and Up Next by waiting for an opacity `transitionend` event. Every one of them keeps a real opacity transition. Reduced motion shortens transitions to 1ms instead of removing them, and the only `transition: none` in the theme is on `.skip-button.no-transition`, which Jellyfin uses when it wants no animation.
 - **Pages stay transparent.** Only the root element and Jellyfin's fixed background layer get the canvas colour. The body and page containers stay transparent, as they are upstream, so the video player and item backdrops (on a `z-index: -1` layer) still show through.
-- **Subtitles are never restyled.** Caption font, size, colour, background and position belong to Jellyfin's subtitle settings. The one change is a lift: while the player controls are showing, the subtitle layer moves up by the dock's height (`--ms-subtitle-lift`) so the opaque dock doesn't cover it, and moves back as the controls fade.
-- **Drawer behaviour is untouched.** Moonstone styles the drawer but doesn't change how it opens, slides or closes.
+- **Subtitles are never restyled.** Caption font, size, colour, background and position belong to Jellyfin's subtitle settings. The one change is a lift: while the player controls are showing, the subtitle layer moves up by the dock's height (`--ms-subtitle-lift`, which follows `--ms-player-dock-clearance`) so the opaque dock doesn't cover it, and moves back as the controls fade.
+- **Drawer behaviour is untouched.** Moonstone styles the drawer but doesn't change how it opens, slides or closes. On touch screens the classic drawer also keeps Jellyfin's width (240 to 320px), because its swipe gestures are measured against that width; the narrower 232px McHub drawer is only used without a touch screen.
 
 Each rule has a test (see [Testing](./verification.md)).
 
@@ -52,7 +52,7 @@ Each rule has a test (see [Testing](./verification.md)).
 | [`06-item-detail.css`](../src/06-item-detail.css) | Item pages: backdrop, info band, poster ring, chips, action row, overview, fact grid, track selectors, chapters |
 | [`07-player-osd.css`](../src/07-player-osd.css) | Video player: top bar and control dock islands, seek bar, volume and brightness pills, skip button, Up Next, stats, subtitle sync, subtitles lifted clear of the dock |
 | [`08-dialogs-inputs.css`](../src/08-dialogs-inputs.css) | Dialogs, action sheets, MUI menus and popovers, form fields, checkboxes, radios, switches, sliders, spinners |
-| [`09-login.css`](../src/09-login.css) | Sign-in panel, user picker, Quick Connect and forgot-password screens |
+| [`09-login.css`](../src/09-login.css) | Sign-in panel and its secondary buttons (Quick Connect, forgot password, change server), the server's login disclaimer, user picker, and the forgot-password and PIN pages |
 | [`10-accessibility.css`](../src/10-accessibility.css) | Focus rings, TV sizing, touch targets, reduced motion, forced colours |
 | [`11-live-tv.css`](../src/11-live-tv.css) | Guide grid and program tiles, channel cards, Home Live TV shortcuts |
 | [`12-music-readers.css`](../src/12-music-readers.css) | Audio dock, now playing, remote control, lyrics, photo slideshow, book, comic and PDF readers, screensaver |
@@ -64,8 +64,8 @@ Each rule has a test (see [Testing](./verification.md)).
 
 1. **Syntax:** balanced braces, brackets, parentheses, strings and comments.
 2. **Offline:** no active `@import` and no `http(s)://` URLs, so the theme never fetches anything.
-3. **Design contract:** no gradients, `backdrop-filter`, text shadows or blur and drop-shadow filters; only the overlay shadow; only the 4/6/8/12px corner radii; font weights of 600 or less; no font size under 12px.
-4. **Selectors** (when `MOONSTONE_UPSTREAM_DIR` points at a Jellyfin Web build or source tree): every class Moonstone targets must exist upstream, so renamed or removed classes are caught.
+3. **Design contract:** no gradients, `backdrop-filter`, text shadows or blur and drop-shadow filters; only the overlay shadow; only 0, 4, 6, 8 and 12px corners (and 50% for circles); font weights of 600 or less; no font size under 12px (9pt, or `0.84rem`/`em`), none in units the gate can't check, and no `font` shorthand.
+4. **Selectors** (when `MOONSTONE_UPSTREAM_DIR` points at a Jellyfin Web build or source tree): every class and id Moonstone targets must exist upstream, so renamed or removed classes are caught. CI has no Jellyfin Web build, so this gate runs locally.
 
 `node build.js --check` runs the same steps and fails if the committed `moonstone.css` differs from a fresh build.
 

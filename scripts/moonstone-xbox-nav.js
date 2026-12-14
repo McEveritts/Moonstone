@@ -1,17 +1,24 @@
 /**
  * Moonstone Xbox / TV / Keyboard Navigation Companion for Jellyfin 12.2+
  *
- * Same controller logic as Obsidian's obsidian-xbox-nav.js (it is theme-agnostic).
- * Both scripts share one load guard, so installing Moonstone's copy next to an
- * existing Obsidian copy never attaches the handlers twice.
+ * Based on Obsidian's obsidian-xbox-nav.js (the logic is theme-agnostic). Both
+ * scripts share one load guard, so installing Moonstone's copy next to an
+ * existing Obsidian copy never attaches the handlers twice: whichever loads
+ * first runs.
  *
  * Fixes three upstream Jellyfin 12.2 controller & keyboard regressions:
- *  1. Popover auto-entry & <li class="MuiMenuItem-root"> focusability in #selectview-popover
- *     and #filter-popover (plus legacy .dialog.filterDialog.opened in layout-tv).
- *  2. GamepadB (keyCode 196) / TV Back closing open MUI popovers/modals instead of
- *     bubbling to Jellyfin's inputManager("back") -> appRouter.back().
- *  3. ArrowUp / ArrowDown roving focus inside #filter-popover and #selectview-popover
- *     when not handled by Jellyfin's focusManager (e.g. layout-desktop).
+ *  1. Focus moves into an MUI popover opened with a keyboard or remote (the
+ *     filter, sort and view popovers, and any other MUI popover), and
+ *     <li class="MuiMenuItem-root"> items become focusable (plus legacy
+ *     .dialog.filterDialog.opened in layout-tv).
+ *  2. GamepadB (keyCode 196) / TV Back closes the top MUI popover or modal
+ *     instead of bubbling to Jellyfin's inputManager("back") -> appRouter.back().
+ *     Escape is left to MUI and to the controls inside the overlay (an open
+ *     select or autocomplete closes first); it is only kept from reaching
+ *     Jellyfin's back handler while an overlay is open.
+ *  3. ArrowUp / ArrowDown roving focus inside #filter-popover, #sort-popover and
+ *     #selectview-popover when not handled by Jellyfin's focusManager (e.g.
+ *     layout-desktop).
  */
 (function () {
   'use strict';
@@ -41,6 +48,9 @@
   var autoEnteredPopovers = new WeakSet();
   var autoEnteredLegacyDialogs = new WeakSet();
   var pendingFocusRaf = 0;
+  var pendingObserverRaf = 0;
+  var OVERLAY_SELECTOR = '.MuiPopover-root, .MuiModal-root, .dialog';
+  var CLOSE_WAIT_FRAMES = 90;
 
   function isTvLayout() {
     return Boolean(
@@ -258,6 +268,21 @@
     }
   }
 
+  // MUI plays an exit transition before it removes or hides a closed overlay,
+  // so wait for that (up to about 1.5s) before giving focus back.
+  function restoreFocusWhenClosed(triggerEl, closedModal) {
+    var frames = 0;
+    function check() {
+      frames += 1;
+      if (closedModal.isConnected && isOverlayVisible(closedModal)) {
+        if (frames < CLOSE_WAIT_FRAMES) window.requestAnimationFrame(check);
+        return;
+      }
+      restoreFocusToTrigger(triggerEl, closedModal);
+    }
+    window.requestAnimationFrame(check);
+  }
+
   function closeTopModal(topModal) {
     var triggerEl = modalTriggers.get(topModal) || null;
     var target =
@@ -276,20 +301,18 @@
     escEvent.__moonstoneSyntheticEscape = true;
     target.dispatchEvent(escEvent);
 
-    Promise.resolve().then(function () {
-      if (topModal.isConnected && isOverlayVisible(topModal)) {
-        var backdrop = topModal.querySelector('.MuiBackdrop-root');
-        if (backdrop) {
-          backdrop.click();
-        }
+    // MUI closes on Escape and stops the event before it reaches the document.
+    // Only if it got there did nothing handle it, so only then use the backdrop.
+    if (escEvent.__moonstoneReachedDocument && topModal.isConnected && isOverlayVisible(topModal)) {
+      var backdrop = topModal.querySelector('.MuiBackdrop-root');
+      if (backdrop) {
+        backdrop.click();
       }
-      window.requestAnimationFrame(function () {
-        restoreFocusToTrigger(triggerEl, topModal);
-      });
-    });
+    }
+    restoreFocusWhenClosed(triggerEl, topModal);
   }
 
-  function isBackOrCancelKey(e) {
+  function isBackKey(e) {
     return (
       e.key === 'GamepadB' ||
       e.keyCode === 196 ||
@@ -297,10 +320,12 @@
       e.key === 'GoBack' ||
       e.key === 'BrowserBack' ||
       e.keyCode === 461 ||
-      e.keyCode === 10009 ||
-      e.key === 'Escape' ||
-      e.keyCode === 27
+      e.keyCode === 10009
     );
+  }
+
+  function isEscapeKey(e) {
+    return e.key === 'Escape' || e.keyCode === 27;
   }
 
   function isActivateKey(e) {
@@ -392,7 +417,8 @@
     }
   }, true);
 
-  // Capture-phase window keydown: track keyboard usage & intercept GamepadB / Back on open MUI overlays
+  // Capture-phase window keydown: track keyboard usage & intercept GamepadB / Back on open MUI overlays.
+  // Escape is intercepted only when focus is outside the top overlay, where MUI can't see it.
   window.addEventListener('keydown', function (e) {
     if (e.isTrusted === false && e.__moonstoneSyntheticEscape) {
       return;
@@ -411,22 +437,38 @@
       lastNonModalFocusedElement = active;
     }
 
-    if (!isBackOrCancelKey(e)) return;
+    var back = isBackKey(e);
+    if (!back && !isEscapeKey(e)) return;
 
     var openOverlays = getOpenOverlays();
     if (!openOverlays.length) return;
+    var topModal = openOverlays[openOverlays.length - 1];
+
+    if (!back) {
+      var keyTarget = e.target && e.target.nodeType === 1 ? e.target : null;
+      if (keyTarget && topModal.contains(keyTarget)) return;
+    }
 
     e.preventDefault();
     e.stopPropagation();
     e.stopImmediatePropagation();
 
-    closeTopModal(openOverlays[openOverlays.length - 1]);
+    closeTopModal(topModal);
   }, true);
 
-  // Prevent our synthetic Escape from bubbling past document to Jellyfin's window listener
+  // Bubble-phase document keydown, before Jellyfin's window listener:
+  // - our synthetic Escape stops here, and is marked as unhandled by MUI;
+  // - a real Escape that nothing in an open overlay handled (a dialog that
+  //   ignores Escape) is marked handled, so Jellyfin doesn't treat it as Back.
   document.addEventListener('keydown', function (e) {
     if (e.isTrusted === false && e.__moonstoneSyntheticEscape) {
+      e.__moonstoneReachedDocument = true;
       e.stopPropagation();
+      return;
+    }
+    if (e.defaultPrevented || !isEscapeKey(e)) return;
+    if (getOpenOverlays().length) {
+      e.preventDefault();
     }
   }, false);
 
@@ -458,7 +500,7 @@
     active.click();
   }, false);
 
-  // Bubble-phase window keydown: ArrowUp / ArrowDown roving focus in #filter-popover & #selectview-popover
+  // Bubble-phase window keydown: ArrowUp / ArrowDown roving focus in #filter-popover, #sort-popover & #selectview-popover
   window.addEventListener('keydown', function (e) {
     if (e.defaultPrevented) return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -472,7 +514,7 @@
     var contextEl = active && active !== document.body && active !== document.documentElement ? active : targetEl;
     if (!contextEl || !contextEl.closest) return;
 
-    var popover = contextEl.closest('#filter-popover, #selectview-popover');
+    var popover = contextEl.closest('#filter-popover, #sort-popover, #selectview-popover');
     if (!popover || popover.getAttribute('aria-hidden') === 'true') return;
     if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return;
 
@@ -501,11 +543,36 @@
     }
   }, false);
 
+  // Only mutations that add, show or hide an overlay (or touch one) matter,
+  // and they are handled at most once per frame.
+  function touchesOverlay(records) {
+    for (var i = 0; i < records.length; i++) {
+      var record = records[i];
+      if (record.type === 'attributes') {
+        if (record.target.nodeType === 1 && record.target.closest(OVERLAY_SELECTOR)) return true;
+        continue;
+      }
+      var added = record.addedNodes;
+      for (var j = 0; j < added.length; j++) {
+        var node = added[j];
+        if (node.nodeType !== 1) continue;
+        if (node.matches(OVERLAY_SELECTOR) || node.closest(OVERLAY_SELECTOR) || node.querySelector(OVERLAY_SELECTOR)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function startObserver() {
     if (!document.body) return;
     processOpenOverlays();
-    var observer = new MutationObserver(function () {
-      processOpenOverlays();
+    var observer = new MutationObserver(function (records) {
+      if (pendingObserverRaf || !touchesOverlay(records)) return;
+      pendingObserverRaf = window.requestAnimationFrame(function () {
+        pendingObserverRaf = 0;
+        processOpenOverlays();
+      });
     });
     observer.observe(document.body, {
       childList: true,

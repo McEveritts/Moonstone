@@ -32,6 +32,17 @@
   }
 }
 
+/* Cards in a grid row share its height, so the tiles' bottom edges line up
+   when one title takes two lines. */
+.itemsContainer > .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.itemsContainer > .card > .cardBox {
+  flex: 1 0 auto;
+}
+
 /* Artwork sits flush inside the tile; the tile's corners do the rounding. */
 .cardBox .cardScalable,
 .cardBox .cardPadder,
@@ -116,8 +127,53 @@
   background-color: transparent !important;
 }
 
+/* Chapter cards: the chapter name and its start time sit in a full-width strip
+   along the bottom of the image. */
+.chapterCardImageContainer ~ .innerCardFooter {
+  right: 0;
+  margin: 0 !important;
+  padding: 7px 12px 8px;
+  border-radius: 0 !important;
+}
+
+.chapterCardImageContainer ~ .innerCardFooter > .cardText {
+  padding: 0 !important;
+  font-size: var(--ms-text-xs);
+  line-height: 1.4;
+}
+
+.chapterCardImageContainer ~ .innerCardFooter > .cardText:first-child {
+  color: var(--ms-fg-primary);
+  font-size: var(--ms-text-sm);
+  font-weight: 600;
+}
+
+.chapterCardImageContainer ~ .innerCardFooter > .cardText + .cardText {
+  color: var(--ms-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phones: a little more room for titles, which may take two lines. */
+@media (max-width: 30em) {
+  .cardFooter,
+  .cardBox:not(.visualCardBox) > .cardText {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  .cardText-first {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
-   2. Placeholder artwork (no image): McHub's tinted dark poster fields
+   2. Placeholder artwork (no image)
+   Items that show their name as a placeholder keep McHub's tinted dark poster
+   fields. Library, folder and channel tiles that show an icon instead sit on a
+   quiet neutral surface.
    -------------------------------------------------------------------------- */
 .defaultCardBackground,
 .defaultCardBackground1 {
@@ -153,6 +209,11 @@
 
 .cardBox:not(.visualCardBox) .cardPadder .cardImageIcon {
   color: var(--ms-fg-faint) !important;
+}
+
+.cardImageContainer.defaultCardBackground:has(> .cardImageIcon) {
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-muted) !important;
 }
 
 .cardImageContainer > .cardDefaultText {
@@ -298,6 +359,19 @@
   background-color: var(--ms-surface-3) !important;
 }
 
+/* The library grid's React cards draw the poster play button as a plain icon
+   button with no icon box, so the backing goes on the button itself, and it
+   sits just inside the corner like the badges at the top. */
+.MuiButtonGroup-root.cardOverlayButton-br {
+  margin: 4px;
+}
+
+.MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton {
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-media-tag-bg) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
 /* --------------------------------------------------------------------------
    5. Focus (keyboard, remote, controller)
    -------------------------------------------------------------------------- */
@@ -312,16 +386,21 @@
   border-radius: var(--ms-radius-lg) !important;
 }
 
-.card:focus > .cardBox,
+/* Keyboard focus and remote focus (Jellyfin adds .show-focus in the TV layout)
+   get the ring; a mouse click on a card doesn't. */
 .card:focus-visible > .cardBox,
-.card:focus .cardBox.visualCardBox,
-.card:focus .cardBox:not(.visualCardBox) {
+.card.show-focus:focus > .cardBox,
+.card:focus-visible .cardBox.visualCardBox,
+.card:focus-visible .cardBox:not(.visualCardBox),
+.card.show-focus:focus .cardBox.visualCardBox,
+.card.show-focus:focus .cardBox:not(.visualCardBox) {
   border-color: var(--ms-accent) !important;
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: 2px;
 }
 
-.card:focus .cardBox:not(.visualCardBox) .cardScalable {
+.card:focus-visible .cardBox:not(.visualCardBox) .cardScalable,
+.card.show-focus:focus .cardBox:not(.visualCardBox) .cardScalable {
   border-color: transparent !important;
 }
 
@@ -336,6 +415,15 @@
 .emby-scrollbuttons {
   gap: 4px;
   padding: 0 !important;
+}
+
+/* The arrows are pinned to the top of the shelf. With Moonstone's 32px
+   buttons and title size they sit on the title's centre line without
+   upstream's top padding, except under a title row, which has 1.25em of top
+   padding of its own: there they move down by that padding, plus half the
+   title's line box, minus half a button. */
+.sectionTitleContainer-cards ~ .emby-scrollbuttons {
+  padding-top: calc(1.25em + var(--ms-text-md) * 0.65 - 16px) !important;
 }
 
 .emby-scrollbuttons-button,
@@ -369,6 +457,12 @@
   color: var(--ms-fg-muted) !important;
 }
 
+/* The React views' chevron is an SVG with 5px of top padding from upstream,
+   which drops it below the title's centre line. */
+.sectionTitleContainer .sectionTitleTextButton > svg {
+  padding-top: 0 !important;
+}
+
 /* --------------------------------------------------------------------------
    7. List rows (episodes, tracks, settings lists) and paper lists
    -------------------------------------------------------------------------- */
@@ -391,15 +485,25 @@
   border-color: var(--ms-border-subtle) !important;
 }
 
-.listItem:hover {
-  background-color: var(--ms-row-hover) !important;
+/* Hover fills only follow a mouse: on a touch screen the row you tapped would
+   keep the fill after the tap. */
+@media (hover: hover) and (pointer: fine) {
+  .listItem:hover {
+    background-color: var(--ms-row-hover) !important;
+  }
 }
 
-.listItem:focus,
-.listItem.show-focus:focus {
+.listItem:focus {
   background-color: var(--ms-accent-soft) !important;
-  outline: 2px solid var(--ms-focus);
-  outline-offset: -2px;
+}
+
+/* Upstream sets .listItem { outline: none !important }, so the ring needs
+   !important too. Remote focus (.show-focus) always shows it; a mouse click
+   only fills the row. */
+.listItem:focus-visible,
+.listItem.show-focus:focus {
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px !important;
 }
 
 .listItemImage,
@@ -411,6 +515,88 @@
 
 .listItemBodyText:not(.secondary) {
   color: var(--ms-fg-primary);
+}
+
+/* Episode rows (season pages and other large-image lists) become McHub's
+   episode cards: surface 1, hairline, 12px corners, a 600-weight title. */
+.vertical-list > .listItem-largeImage {
+  margin-bottom: 12px;
+  padding: 12px !important;
+  border: 1px solid var(--ms-border-subtle);
+  border-radius: var(--ms-radius-lg) !important;
+  background-color: var(--ms-surface-1);
+}
+
+@media (hover: hover) {
+  .vertical-list > .listItem-largeImage:hover {
+    border-color: var(--ms-border-default);
+    background-color: var(--ms-surface-2) !important;
+  }
+}
+
+.vertical-list > .listItem-largeImage .listItemImage-large {
+  border-radius: var(--ms-radius-md) !important;
+}
+
+.vertical-list > .listItem-largeImage .listItemBody > .listItemBodyText:first-child {
+  color: var(--ms-fg-primary);
+  font-weight: 600;
+}
+
+/* Phones put the overview under the row; the card's padding is its bottom
+   margin. */
+.vertical-list > .listItem-largeImage .listItem-bottomoverview,
+.vertical-list > .listItem-largeImage .listItem-bottomoverview p:last-child {
+  margin-bottom: 0;
+}
+
+/* The play button on a row's image: a media-tag box that turns accent on
+   hover, instead of upstream's cyan tint and zoom. */
+.listItemImageButton {
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-media-tag-bg) !important;
+  color: var(--ms-fg-primary) !important;
+  transition: background-color var(--ms-duration) var(--ms-ease) !important;
+}
+
+.listItemImageButton:hover {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+  transform: none !important;
+}
+
+.listItemImage-large .listItemImageButton {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.listItemImage-large .listItemImageButton-icon {
+  padding: 0 !important;
+  font-size: 24px !important;
+}
+
+@media (max-width: 64em) {
+  .listItemImage-large .listItemImageButton {
+    width: 32px;
+    height: 32px;
+  }
+
+  .listItemImage-large .listItemImageButton-icon {
+    font-size: 20px !important;
+  }
+}
+
+/* Track numbers: a right-aligned column of equal-width digits, so the titles
+   after them line up. */
+.listItem-indexnumberleft {
+  min-width: 1.5em;
+  color: var(--ms-fg-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end !important;
 }
 
 .listItemIndicators .indicator,

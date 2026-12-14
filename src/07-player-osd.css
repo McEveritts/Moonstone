@@ -54,7 +54,7 @@
 .skinHeader.osdHeader .headerTop {
   box-sizing: border-box;
   min-height: 52px;
-  padding: 4px 14px 4px 4px;
+  padding: 4px 14px 4px 4px !important; /* beats the page header's gutter */
   border: 1px solid var(--ms-player-border);
   border-radius: var(--ms-radius-md);
   background-color: var(--ms-player-scrim);
@@ -82,12 +82,15 @@
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
 }
 
+/* .skinHeader.osdHeader outweighs the page header's own hover and press fills. */
 .videoOsd-appBar .MuiIconButton-root:hover,
-.osdHeader .headerButton:hover {
+.osdHeader .headerButton:hover,
+.skinHeader.osdHeader .headerButton:hover:not(:disabled) {
   background-color: var(--ms-player-btn-hover) !important;
 }
 
-.videoOsd-appBar .MuiIconButton-root:active {
+.videoOsd-appBar .MuiIconButton-root:active,
+.skinHeader.osdHeader .headerButton:active:not(:disabled) {
   background-color: var(--ms-player-btn-active) !important;
 }
 
@@ -225,6 +228,30 @@
   width: 7em !important;
 }
 
+/* Phones: 40px buttons (Jellyfin's own size there) with no gaps keep the dock
+   on one row down to 360px wide, and the title island becomes a full-width
+   bar that truncates the title instead of wrapping its buttons. */
+@media (max-width: 30em) {
+  .osdHeader .videoOsd-appBar,
+  .videoOsd-appBar {
+    align-self: stretch;
+    flex-wrap: nowrap;
+  }
+
+  .videoOsdBottom .osdControls {
+    padding: 8px 6px 6px !important;
+  }
+
+  .videoOsdBottom .buttons {
+    gap: 0;
+  }
+
+  .videoOsdBottom .paper-icon-button-light {
+    min-width: 40px;
+    padding: 0 8px !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    3. Sliders (emby-slider / .mdl-slider): 4px track that grows to 6px,
       28% buffered, indigo progress, 12px white thumb
@@ -298,7 +325,13 @@
 }
 
 .sliderMarker.unwatched {
-  background-color: rgba(241, 245, 249, 0.45) !important;
+  background-color: var(--ms-fg-muted) !important;
+}
+
+/* Jellyfin places a marker at every chapter start, including one at 0%,
+   which would sit under the thumb at the start of the bar. */
+.sliderMarker[style*="calc(0%"] {
+  visibility: hidden;
 }
 
 .sliderMarker.watched {
@@ -576,17 +609,34 @@
 }
 
 /* --------------------------------------------------------------------------
-   9. Subtitles clear of the dock
+   9. Player menus and subtitles clear of the dock
    -------------------------------------------------------------------------- */
+/* Jellyfin opens the player's settings, audio and subtitle menus over the
+   button that opened them, which puts them across the dock. While the player
+   page is showing, they open upwards from just above it instead; Jellyfin's
+   horizontal placement is kept. */
+html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen) {
+  box-sizing: border-box;
+  top: auto !important;
+  bottom: calc(var(--ms-player-dock-clearance) + 8px) !important;
+  max-height: calc(100% - var(--ms-player-dock-clearance) - 24px) !important;
+}
+
 /* Subtitle appearance stays Jellyfin's (Settings > Subtitles). Upstream lets
    captions show through the dock's gradient; Moonstone's dock is opaque, so
    while the controls are showing the subtitle layer moves up by the dock's
    height and slides back as they fade. With Jellyfin's default subtitle
-   styling, Chromium-based clients (Chrome, Edge, Jellyfin Media Player) draw
-   native cues, moved through their WebKit cue container; Firefox and Safari
-   use Jellyfin's own .videoSubtitles layer. Firefox's native cues (styling set
-   to Native) can't be moved, so there they stay put.
-   --ms-subtitle-lift: 0px turns this off. */
+   styling, Chrome and other Chromium browsers draw native cues, moved through
+   their WebKit cue container; Edge, Firefox, Safari and the TV platforms use
+   Jellyfin's own .videoSubtitles layer. Firefox's native cues (styling set to
+   Native) can't be moved, and neither can captions drawn by a native player
+   (mpv in Jellyfin Media Player), so those stay put.
+
+   Only the player page that is showing counts: Jellyfin keeps up to three
+   pages in the DOM and hides the others with .hide, and a cached player page
+   can still hold a dock that never got .videoOsdBottom-hidden. A .videoSubtitles
+   layer anchored to the top (Vertical position 0 or above sets an inline top)
+   stays where it is. --ms-subtitle-lift: 0px turns this off. */
 video::-webkit-media-text-track-container {
   transition: transform var(--ms-duration) var(--ms-ease);
 }
@@ -595,10 +645,10 @@ video::-webkit-media-text-track-container {
   transition: transform var(--ms-duration) var(--ms-ease);
 }
 
-html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) video::-webkit-media-text-track-container {
+html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) video::-webkit-media-text-track-container {
   transform: translateY(calc(-1 * var(--ms-subtitle-lift)));
 }
 
-html:has(.videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles {
+html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):not(.hide)) .videoSubtitles:not([style*="top:"]) {
   transform: translateY(calc(-1 * var(--ms-subtitle-lift)));
 }

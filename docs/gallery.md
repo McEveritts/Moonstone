@@ -11,6 +11,8 @@ Jellyfin Web 12.4.0 with Moonstone 0.1.0. The library is the [screenshot harness
 | [![Home](./screenshots/home-desktop.png)](./screenshots/home-desktop.png) | [![Movies library](./screenshots/movies-library-desktop.png)](./screenshots/movies-library-desktop.png) |
 | **Item page** | **Series** |
 | [![Movie item page](./screenshots/movie-detail-desktop.png)](./screenshots/movie-detail-desktop.png) | [![Series item page](./screenshots/series-detail-desktop.png)](./screenshots/series-detail-desktop.png) |
+| **Season** | **User picker** |
+| [![Season page with episode cards](./screenshots/season-episodes-desktop.png)](./screenshots/season-episodes-desktop.png) | [![Sign-in user picker](./screenshots/login-users-desktop.png)](./screenshots/login-users-desktop.png) |
 | **Album and audio dock** | **Synced lyrics** |
 | [![Album page with the audio dock](./screenshots/now-playing-bar-desktop.png)](./screenshots/now-playing-bar-desktop.png) | [![Synced lyrics](./screenshots/lyrics-desktop.png)](./screenshots/lyrics-desktop.png) |
 | **TV guide** | **Search** |

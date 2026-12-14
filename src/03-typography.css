@@ -125,8 +125,7 @@ p,
 .secondaryText,
 .cardText-secondary,
 .listItem .secondary,
-.listItemBodyText.secondary,
-.MuiTypography-colorTextSecondary {
+.listItemBodyText.secondary {
   color: var(--ms-fg-muted) !important;
 }
 
@@ -145,6 +144,31 @@ a:hover {
 .button-link,
 .button-flat:hover {
   color: var(--ms-accent) !important;
+}
+
+/* Links in help text look the same in every layout: accent text with a
+   softer accent underline. The React settings pages use MUI links, the TV
+   and classic layouts Jellyfin's own. */
+.MuiLink-underlineAlways,
+.MuiFormHelperText-root .MuiLink-root,
+.fieldDescription a,
+.fieldDescription .button-link,
+.learnHowToContributeContainer .button-link {
+  color: var(--ms-accent) !important;
+  text-decoration: underline !important;
+  text-decoration-color: rgb(var(--ms-accent-rgb) / 0.5) !important;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiLink-underlineAlways:hover,
+  .MuiFormHelperText-root .MuiLink-root:hover,
+  .fieldDescription a:hover,
+  .fieldDescription .button-link:hover,
+  .learnHowToContributeContainer .button-link:hover {
+    color: var(--ms-accent-fg) !important;
+    text-decoration-color: currentColor !important;
+  }
 }
 
 code,

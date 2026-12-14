@@ -6,9 +6,10 @@
  * McHub's sign-in panel: max 420px, surface-1, hairline border with a 2px
  * accent-strong top rule, 12px corners, 32/32/24 padding, a 19px title,
  * sunken fields and one full-width indigo button. Secondary actions (Quick
- * Connect, forgot password, change server) sit below as quiet full-width
- * buttons, and the server's login disclaimer reads as McHub footer copy.
- * User-picker cards keep Obsidian's fixed sizing so avatars never stretch.
+ * Connect, forgot password, change server) sit below as secondary buttons
+ * as wide as the panel's own, and the server's login disclaimer reads as
+ * McHub footer copy. The user picker shares the panel's width, three avatars
+ * to a row.
  * ============================================================================
  */
 
@@ -26,6 +27,13 @@
   width: 100%;
   margin-top: auto;
   margin-bottom: auto;
+}
+
+/* McHub's sign-in has no header. Jellyfin's header there holds only the logo,
+   so it loses its hairline, as it has none in the TV layout. */
+html:has(#loginPage:not(.hide)) .MuiAppBar-root:not(.osdHeader),
+html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
+  border-bottom-color: transparent !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -50,10 +58,14 @@
 }
 
 #loginPage .visualLoginForm {
-  width: fit-content;
-  min-width: min(100%, 420px);
-  max-width: min(100%, 62rem) !important;
+  width: 100%;
+  max-width: 420px !important;
   padding: 28px 32px 24px !important;
+}
+
+/* TV: a wider panel for 10-foot avatars. */
+.layout-tv #loginPage .visualLoginForm {
+  max-width: 42em !important;
 }
 
 #loginPage .manualLoginForm > .flex:first-child {
@@ -104,36 +116,36 @@
 
 /* --------------------------------------------------------------------------
    2. Secondary actions and disclaimer
+   They sit under the panel, inset by its border and padding, so they line
+   up with the buttons inside it, and use the same secondary style as Cancel.
    -------------------------------------------------------------------------- */
 #loginPage .readOnlyContent {
   box-sizing: border-box;
   width: 100%;
   max-width: 420px !important;
   margin: 12px auto 0 !important;
+  padding-inline: 33px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.layout-tv #loginPage .visualLoginForm:not(.hide) ~ .readOnlyContent {
+  max-width: 42em !important;
 }
 
 #loginPage .readOnlyContent .raised.block {
   width: 100%;
   min-height: 40px;
   margin: 0 !important;
-  background-color: transparent !important;
-  border: 1px solid var(--ms-border-default) !important;
-  color: var(--ms-fg-secondary) !important;
 }
 
-#loginPage .readOnlyContent .raised.block:hover {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
-}
-
-#loginPage .readOnlyContent .raised.block:focus,
-#loginPage .readOnlyContent .raised.block.show-focus:focus {
-  background-color: var(--ms-accent-soft) !important;
-  border-color: var(--ms-accent) !important;
-  color: var(--ms-fg-primary) !important;
+@media (pointer: coarse) {
+  #loginPage .manualLoginForm .button-submit,
+  #loginPage .manualLoginForm .btnCancel,
+  #loginPage .readOnlyContent .raised.block {
+    min-height: 44px;
+  }
 }
 
 #loginPage .readOnlyContent .raised.block.hide {
@@ -173,7 +185,7 @@
 }
 
 #loginPage #divUsers > .card {
-  width: 10rem !important;
+  width: calc((100% - 24px) / 3) !important;
   max-width: 100%;
   flex: 0 0 auto;
 }
@@ -219,10 +231,6 @@
   font-weight: 600 !important;
 }
 
-.layout-tv #loginPage #divUsers > .card {
-  width: 12.5em !important;
-}
-
 /* --------------------------------------------------------------------------
    4. Small screens
    -------------------------------------------------------------------------- */
@@ -232,13 +240,11 @@
   }
 
   #loginPage .visualLoginForm {
-    width: 100%;
-    min-width: 0;
-    padding: 22px 16px 18px !important;
+    padding: 22px 20px 18px !important;
   }
 
-  #loginPage #divUsers > .card {
-    width: calc(50% - 6px) !important;
+  #loginPage .readOnlyContent {
+    padding-inline: 21px;
   }
 }
 

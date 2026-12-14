@@ -1,6 +1,7 @@
 {
   "name": "jellyfin-moonstone",
   "version": "0.1.0",
+  "private": true,
   "description": "Flat slate Custom CSS theme for Jellyfin Web 12.2+ and Jellyfin Media Player, in the McHub v0.2.0 design language",
   "main": "moonstone.css",
   "files": [
@@ -15,7 +16,7 @@
     "check:syntax": "node scripts/checkSyntax.js",
     "check:build": "node build.js --check",
     "audit:selectors": "node scripts/precise_audit.js",
-    "test": "node scripts/checkSyntax.js && node build.js && node --test scripts/testContract.js scripts/testDocs.js",
+    "test": "node scripts/checkSyntax.js && node build.js --check && node --test scripts/testContract.js scripts/testDocs.js",
     "test:browser": "node --test --test-timeout=120000 scripts/testComponents.js",
     "test:xbox-nav": "node --test --test-timeout=120000 scripts/testXboxNav.js",
     "test:all": "npm test && npm run test:browser && npm run test:xbox-nav"

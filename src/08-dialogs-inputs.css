@@ -122,17 +122,42 @@
   background-color: transparent !important;
 }
 
-.actionSheetMenuItem:hover {
-  background-color: var(--ms-surface-2) !important;
-  color: var(--ms-fg-primary) !important;
+/* Rows are full-width buttons; the 6px inset comes out of that width so they
+   don't run past the sheet's edge. */
+.actionSheetMenuItem.listItem-button {
+  width: calc(100% - 12px) !important;
 }
 
-.actionSheetMenuItem:focus,
-.actionSheetMenuItem.show-focus:focus {
+@media (pointer: coarse) {
+  .actionSheetMenuItem,
+  .actionSheetMenuItem.listItem {
+    min-height: 44px;
+  }
+}
+
+/* Delete reads in the bad tone. */
+.actionSheetMenuItem[data-id="delete"],
+.actionSheetMenuItem[data-id="delete"] .actionsheetMenuItemIcon {
+  color: var(--ms-bad) !important;
+}
+
+/* Only a mouse gets the hover fill: a menu often opens under the finger that
+   opened it, and the row there would otherwise look chosen. */
+@media (hover: hover) and (pointer: fine) {
+  .actionSheetMenuItem:hover {
+    background-color: var(--ms-surface-3) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+/* Jellyfin focuses a menu's first row when it opens, even from a mouse
+   click, so focus always shows the ring as well as the fill: that row is the
+   one Enter would choose. */
+.actionSheetMenuItem:focus {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
-  outline: 2px solid var(--ms-focus);
-  outline-offset: -2px;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px !important;
 }
 
 .actionsheetMenuItemIcon {
@@ -149,6 +174,7 @@
 }
 
 .actionSheetItemAsideText {
+  margin-inline-end: 12px !important;
   color: var(--ms-fg-muted);
   font-size: var(--ms-text-xs) !important;
   opacity: 1 !important;
@@ -234,10 +260,16 @@
   font-size: var(--ms-text-sm) !important;
 }
 
-.MuiMenuItem-root:hover,
 .MuiMenuItem-root.Mui-focusVisible {
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiMenuItem-root:hover {
+    background-color: var(--ms-surface-2) !important;
+    color: var(--ms-fg-primary) !important;
+  }
 }
 
 .MuiMenuItem-root.Mui-selected,
@@ -287,10 +319,12 @@
   box-shadow: var(--ms-shadow-popover) !important;
 }
 
-/* Alerts follow McHub's callout: tint + 2px left rule. */
+/* Alerts follow McHub's callout: tint + 2px rule on the starting edge. */
 .MuiAlert-root {
-  border-radius: 0 var(--ms-radius-sm) var(--ms-radius-sm) 0 !important;
-  border-left: 2px solid var(--ms-accent);
+  border-radius: 0 !important;
+  border-start-end-radius: var(--ms-radius-sm) !important;
+  border-end-end-radius: var(--ms-radius-sm) !important;
+  border-inline-start: 2px solid var(--ms-accent);
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-body) !important;
   box-shadow: none !important;
@@ -299,21 +333,21 @@
 .MuiAlert-standardSuccess,
 .MuiAlert-filledSuccess,
 .MuiAlert-outlinedSuccess {
-  border-left-color: var(--ms-ok);
+  border-inline-start-color: var(--ms-ok);
   background-color: var(--ms-ok-tint) !important;
 }
 
 .MuiAlert-standardWarning,
 .MuiAlert-filledWarning,
 .MuiAlert-outlinedWarning {
-  border-left-color: var(--ms-warn);
+  border-inline-start-color: var(--ms-warn);
   background-color: var(--ms-warn-surface) !important;
 }
 
 .MuiAlert-standardError,
 .MuiAlert-filledError,
 .MuiAlert-outlinedError {
-  border-left-color: var(--ms-bad);
+  border-inline-start-color: var(--ms-bad);
   background-color: var(--ms-bad-tint) !important;
 }
 
@@ -322,19 +356,27 @@
   opacity: 0.9;
 }
 
-.MuiAlert-standardSuccess .MuiAlert-icon {
+.MuiAlert-standardSuccess .MuiAlert-icon,
+.MuiAlert-filledSuccess .MuiAlert-icon,
+.MuiAlert-outlinedSuccess .MuiAlert-icon {
   color: var(--ms-ok) !important;
 }
 
-.MuiAlert-standardWarning .MuiAlert-icon {
+.MuiAlert-standardWarning .MuiAlert-icon,
+.MuiAlert-filledWarning .MuiAlert-icon,
+.MuiAlert-outlinedWarning .MuiAlert-icon {
   color: var(--ms-warn) !important;
 }
 
-.MuiAlert-standardError .MuiAlert-icon {
+.MuiAlert-standardError .MuiAlert-icon,
+.MuiAlert-filledError .MuiAlert-icon,
+.MuiAlert-outlinedError .MuiAlert-icon {
   color: var(--ms-bad) !important;
 }
 
-.MuiAlert-standardInfo .MuiAlert-icon {
+.MuiAlert-standardInfo .MuiAlert-icon,
+.MuiAlert-filledInfo .MuiAlert-icon,
+.MuiAlert-outlinedInfo .MuiAlert-icon {
   color: var(--ms-accent) !important;
 }
 
@@ -358,6 +400,43 @@
   border-bottom-right-radius: var(--ms-radius-md) !important;
 }
 
+/* The library's filter menu is a stack of accordions inside a popover. There
+   they read as McHub menu rows: no boxes, a hairline between rows, and, with
+   a mouse, 40px rows, so all of them fit in the menu's height. */
+.MuiPopover-paper .MuiAccordion-root {
+  border: 0;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+}
+
+.MuiPopover-paper .MuiAccordion-root + .MuiAccordion-root {
+  border-top: 1px solid var(--ms-border-subtle);
+}
+
+.MuiPopover-paper .MuiAccordionSummary-root {
+  background-color: transparent !important;
+}
+
+.MuiPopover-paper .MuiAccordionSummary-root.Mui-focusVisible {
+  background-color: var(--ms-accent-soft) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiPopover-paper .MuiAccordionSummary-root:hover {
+    background-color: var(--ms-surface-3) !important;
+  }
+
+  .MuiPopover-paper .MuiAccordionSummary-root,
+  .MuiPopover-paper .MuiAccordionSummary-root.Mui-expanded {
+    min-height: 40px !important;
+  }
+
+  .MuiPopover-paper .MuiAccordionSummary-content,
+  .MuiPopover-paper .MuiAccordionSummary-content.Mui-expanded {
+    margin: 8px 0 !important;
+  }
+}
+
 /* --------------------------------------------------------------------------
    4. MUI buttons
    -------------------------------------------------------------------------- */
@@ -369,6 +448,38 @@
   font-weight: 500 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
+}
+
+/* Text and outlined button groups share one outline, as in MUI: only the
+   group's outer corners round, so the separators between grouped icon buttons
+   stay straight. */
+.MuiButtonGroup-root:not(.MuiButtonGroup-contained) > .MuiButtonGroup-groupedHorizontal.MuiButtonGroup-firstButton,
+.MuiButtonGroup-root:not(.MuiButtonGroup-contained) > .MuiButtonGroup-groupedHorizontal.MuiButtonGroup-middleButton {
+  border-start-end-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+}
+
+.MuiButtonGroup-root:not(.MuiButtonGroup-contained) > .MuiButtonGroup-groupedHorizontal.MuiButtonGroup-middleButton,
+.MuiButtonGroup-root:not(.MuiButtonGroup-contained) > .MuiButtonGroup-groupedHorizontal.MuiButtonGroup-lastButton {
+  border-start-start-radius: 0 !important;
+  border-end-start-radius: 0 !important;
+}
+
+/* A contained group (the library's Play All | Shuffle) follows McHub's one
+   filled primary per group: the first button keeps the indigo fill, the rest
+   become separate surface-2 secondary buttons. */
+.MuiButtonGroup-contained > .MuiButtonGroup-grouped {
+  border: 0 !important;
+}
+
+.MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton) {
+  margin-inline-start: 8px !important;
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):hover {
+  background-color: var(--ms-surface-3) !important;
 }
 
 .MuiButton-contained,
@@ -393,9 +504,42 @@
   background-color: var(--ms-surface-3) !important;
 }
 
+/* Status variants keep their tone, also on hover (the generic contained hover
+   above would turn them indigo). */
 .MuiButton-containedError {
   background-color: var(--ms-bad-tint) !important;
   color: var(--ms-bad-fg) !important;
+}
+
+.MuiButton-containedError:hover {
+  background-color: var(--ms-bad-tint-hover) !important;
+}
+
+.MuiButton-containedSuccess {
+  background-color: var(--ms-ok-tint) !important;
+  color: var(--ms-ok-fg) !important;
+}
+
+.MuiButton-containedWarning {
+  background-color: var(--ms-warn-tint) !important;
+  color: var(--ms-warn-fg) !important;
+}
+
+.MuiButton-containedInfo {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-accent-fg) !important;
+}
+
+.MuiButton-containedSuccess:hover {
+  background-color: var(--ms-ok-tint-hover) !important;
+}
+
+.MuiButton-containedWarning:hover {
+  background-color: var(--ms-warn-tint-hover) !important;
+}
+
+.MuiButton-containedInfo:hover {
+  background-color: var(--ms-accent-soft-hover) !important;
 }
 
 .MuiButton-outlined {
@@ -741,6 +885,26 @@
 .mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__outer-circle,
 .mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__inner-circle {
   color: var(--ms-focus) !important;
+}
+
+/* Radio rows in dialogs (sort and filter menus in the TV and classic
+   layouts): remote and keyboard focus highlights the whole row, not only the
+   radio dot. The rows reach 8px past the text so the fill has room. Two
+   rules, so a browser without :has() still gets the TV one. */
+.dialog .radio-label-block {
+  margin-inline: -8px;
+  padding: 2px 8px;
+  border-radius: var(--ms-radius-sm);
+}
+
+.dialog .radio-label-block.show-focus:focus-within {
+  background-color: var(--ms-accent-soft);
+  outline: 2px solid var(--ms-focus);
+}
+
+.dialog .radio-label-block:has(> .mdl-radio__button:focus-visible) {
+  background-color: var(--ms-accent-soft);
+  outline: 2px solid var(--ms-focus);
 }
 
 .mdl-switch__track {

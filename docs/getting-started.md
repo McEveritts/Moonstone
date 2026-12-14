@@ -49,12 +49,13 @@ Add any override from [Presets](./presets.md) **after** the `@import` (or the pa
 
 If you run Jellyfin Web on your own server and use a keyboard, TV remote or Xbox controller, [`scripts/moonstone-xbox-nav.js`](../scripts/moonstone-xbox-nav.js) fixes a few Jellyfin 12.2+ navigation problems in MUI popovers:
 
-- Moves focus into the filter and view popovers when they're opened with a keyboard or remote.
-- Makes MUI view-menu items focusable and activates them with Enter, Space or `GamepadA`.
-- Back/B closes an open popover instead of leaving the library.
-- Up/Down moves focus inside the desktop filter and view popovers.
+- When a popover (filter, sort, view or any other MUI popover) opens from a keyboard or remote, focus moves into it. The TV layout's legacy filter dialog gets the same fix.
+- MUI menu items become focusable, and Enter, Space or `GamepadA` activates them.
+- Back/B closes the open popover or dialog instead of leaving the page, and focus goes back to the button that opened it.
+- Up/Down moves focus inside the filter, sort and view popovers in the desktop layout.
+- Escape is left to MUI, so an open list inside a popover closes before the popover does. While a popover is open, Escape never reaches Jellyfin's Back handler.
 
-It's the same script as Obsidian's `obsidian-xbox-nav.js`, and the two share a load guard, so having both installed never attaches the handlers twice. You only need one of them.
+It's based on Obsidian's `obsidian-xbox-nav.js`, and the two share a load guard: if both are installed, whichever loads first runs and the other does nothing. You only need one of them.
 
 ### Manual install
 
@@ -76,10 +77,13 @@ On Debian and Ubuntu package installs (`/usr/share/jellyfin/web`), upgrading `je
 1. Install the companion script and the helper into root-owned paths, then run the helper once:
 
    ```bash
-   sudo install -m 0644 -o root -g root scripts/moonstone-xbox-nav.js /etc/jellyfin/moonstone-xbox-nav.js
+   sudo install -d -m 0755 -o root -g root /usr/local/share/moonstone
+   sudo install -m 0644 -o root -g root scripts/moonstone-xbox-nav.js /usr/local/share/moonstone/moonstone-xbox-nav.js
    sudo install -m 0755 -o root -g root scripts/ensure-moonstone-jellyfin-web.sh /usr/local/sbin/ensure-moonstone-jellyfin-web
    sudo /usr/local/sbin/ensure-moonstone-jellyfin-web
    ```
+
+   Don't keep the source in `/etc/jellyfin`: the Jellyfin service account can write to that folder. The helper runs as root, so it refuses a source that is a symbolic link, or that sits in a file or folder anyone but root can change. It also refuses a web or backup folder like that.
 
 2. Add the APT hook:
 
@@ -93,7 +97,7 @@ On Debian and Ubuntu package installs (`/usr/share/jellyfin/web`), upgrading `je
 3. To update the script later:
 
    ```bash
-   sudo install -m 0644 -o root -g root scripts/moonstone-xbox-nav.js /etc/jellyfin/moonstone-xbox-nav.js
+   sudo install -m 0644 -o root -g root scripts/moonstone-xbox-nav.js /usr/local/share/moonstone/moonstone-xbox-nav.js
    sudo /usr/local/sbin/ensure-moonstone-jellyfin-web
    ```
 
@@ -102,8 +106,8 @@ On Debian and Ubuntu package installs (`/usr/share/jellyfin/web`), upgrading `je
    ```bash
    sudo /usr/local/sbin/ensure-moonstone-jellyfin-web --remove
    sudo rm -f /etc/apt/apt.conf.d/99-moonstone-jellyfin-web \
-     /usr/local/sbin/ensure-moonstone-jellyfin-web \
-     /etc/jellyfin/moonstone-xbox-nav.js
+     /usr/local/sbin/ensure-moonstone-jellyfin-web
+   sudo rm -rf /usr/local/share/moonstone
    ```
 
 The helper backs up `index.html` to `/var/backups/jellyfin` before changing it. If you already use Obsidian's helper, keep one of the two hooks, not both.

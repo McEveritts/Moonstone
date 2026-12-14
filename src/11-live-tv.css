@@ -38,14 +38,16 @@
 
 .tvguide .timeslotHeader {
   color: var(--ms-fg-muted) !important;
-  border-left: 1px solid var(--ms-border-subtle);
+  border-inline-start: 1px solid var(--ms-border-subtle);
 }
 
 .guideHeaderDateSelection {
   font-size: var(--ms-text-sm) !important;
 }
 
+/* The date picker uses McHub's selected chip: accent tint with an indigo hairline. */
 .guide-date-tab-button {
+  border: 1px solid transparent !important;
   border-radius: var(--ms-radius-control) !important;
 }
 
@@ -53,6 +55,7 @@
 .guide-date-tab-button:focus {
   color: var(--ms-accent-fg) !important;
   background-color: var(--ms-accent-tint) !important;
+  border-color: rgb(var(--ms-accent-rgb) / 0.6) !important;
 }
 
 .guide-date-tab-button.emby-tab-button-active::after {
@@ -114,10 +117,18 @@
   background-color: #1f1c18 !important;
 }
 
-/* Airing now: accent-soft fill and McHub's 2px indigo rule. */
+/* Airing now: accent-soft fill, an indigo hairline just inside the tile and
+   McHub's straight 2px indigo rule at its start, so the starting corners are
+   square. A program that began earlier can have its start scrolled under
+   the channel column; the hairline still marks it. Focus replaces the
+   hairline with the focus ring. */
 .tvguide .programCell-active {
   background-color: var(--ms-guide-airing) !important;
-  border-left-color: var(--ms-accent) !important;
+  border-inline-start-color: var(--ms-accent) !important;
+  border-start-start-radius: 0 !important;
+  border-end-start-radius: 0 !important;
+  outline: 1px solid rgb(var(--ms-accent-rgb) / 0.35) !important;
+  outline-offset: -3px;
   color: var(--ms-fg-primary) !important;
 }
 
@@ -228,9 +239,10 @@
 /* --------------------------------------------------------------------------
    5. Home "Live TV" shortcut buttons (Programs, Guide, Recordings, ...)
    -------------------------------------------------------------------------- */
+/* The row starts where the section title and the cards below it do. */
 .homeSectionsContainer .emby-scroller:has(> .scrollSlider > a[is=emby-linkbutton].raised[href*="/livetv"]) {
-  padding-left: max(1.5rem, 3.3%, env(safe-area-inset-left)) !important;
-  padding-right: max(1.5rem, 3.3%, env(safe-area-inset-right)) !important;
+  padding-left: max(3.3%, env(safe-area-inset-left)) !important;
+  padding-right: max(3.3%, env(safe-area-inset-right)) !important;
 }
 
 .homeSectionsContainer .focuscontainer-x:has(> a[is=emby-linkbutton].raised[href*="/livetv"]) {
