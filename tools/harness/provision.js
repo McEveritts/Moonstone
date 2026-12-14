@@ -128,7 +128,7 @@ async function ensureUsers(creds) {
       EnableLiveTvAccess: true,
       EnableLiveTvManagement: !!u.admin,
       EnableMediaPlayback: true,
-      EnableRemoteAccess: true,
+      EnableRemoteAccess: false, // the server only listens on 127.0.0.1
       EnableContentDownloading: true,
       EnableCollectionManagement: !!u.admin,
     };

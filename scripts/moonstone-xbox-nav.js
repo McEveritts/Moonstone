@@ -15,7 +15,8 @@
  *     instead of bubbling to Jellyfin's inputManager("back") -> appRouter.back().
  *     Escape is left to MUI and to the controls inside the overlay (an open
  *     select or autocomplete closes first); it is only kept from reaching
- *     Jellyfin's back handler while an overlay is open.
+ *     Jellyfin's back handler while an overlay is open. A classic Jellyfin
+ *     dialog opened over the overlay handles Back and Escape itself.
  *  3. ArrowUp / ArrowDown roving focus inside #filter-popover, #sort-popover and
  *     #selectview-popover when not handled by Jellyfin's focusManager (e.g.
  *     layout-desktop).
@@ -226,6 +227,32 @@
       });
     }
     return open;
+  }
+
+  // The z-index of the element's top-level container under <body>: Jellyfin's
+  // .dialogContainer for a classic dialog, the portal root for an MUI overlay.
+  function layerOf(el) {
+    var node = el;
+    while (node.parentElement && node.parentElement !== document.body) {
+      node = node.parentElement;
+    }
+    return parseInt(window.getComputedStyle(node).zIndex, 10) || 0;
+  }
+
+  // A classic Jellyfin dialog (an action sheet, a confirmation) opened over
+  // the top MUI overlay. Back and Escape are then its to handle, through
+  // Jellyfin's dialog helper, so the overlay under it stays open.
+  function hasClassicDialogAbove(topModal) {
+    var dialogs = document.querySelectorAll('.dialog.opened');
+    var topLayer = layerOf(topModal);
+    for (var i = 0; i < dialogs.length; i++) {
+      var dlg = dialogs[i];
+      if (topModal.contains(dlg) || dlg.closest('.MuiPopover-root, .MuiModal-root') || !isOverlayVisible(dlg)) continue;
+      var layer = layerOf(dlg);
+      if (layer > topLayer) return true;
+      if (layer === topLayer && (topModal.compareDocumentPosition(dlg) & Node.DOCUMENT_POSITION_FOLLOWING)) return true;
+    }
+    return false;
   }
 
   function recordTriggerForOverlay(overlay) {
@@ -443,6 +470,7 @@
     var openOverlays = getOpenOverlays();
     if (!openOverlays.length) return;
     var topModal = openOverlays[openOverlays.length - 1];
+    if (hasClassicDialogAbove(topModal)) return;
 
     if (!back) {
       var keyTarget = e.target && e.target.nodeType === 1 ? e.target : null;
@@ -467,7 +495,8 @@
       return;
     }
     if (e.defaultPrevented || !isEscapeKey(e)) return;
-    if (getOpenOverlays().length) {
+    var open = getOpenOverlays();
+    if (open.length && !hasClassicDialogAbove(open[open.length - 1])) {
       e.preventDefault();
     }
   }, false);

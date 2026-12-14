@@ -88,6 +88,9 @@ test('the contract gate really rejects forbidden styling', () => {
     '.a { -moz-box-shadow: 0 0 8px #000; }',
     ':root { --ms-heavy: 800; } .a { font-weight: var(--ms-heavy); }',
     '.a { font-weight: calc(700); }',
+    // The radius tokens are held to the corner scale too.
+    ':root { --ms-radius-lg: 20px; }',
+    ':root { --ms-radius-sm: 5px !important; }',
     // A string can't end a rule early or open a comment that hides the rest.
     '.a::after { content: "}"; box-shadow: 0 0 8px #000; }',
     '.a::after { content: "/*"; } .b { box-shadow: 0 0 8px #000; } /* */'
@@ -102,6 +105,7 @@ test('the contract gate really rejects forbidden styling', () => {
     '.a { font-size: calc(2em * 20 / 24); }',
     '.a { font-size: var(--ms-nowhere, 13px); }',
     ':root { --ms-weight: 600; } .a { font-weight: var(--ms-weight) !important; }',
+    ':root { --ms-radius-lg: 8px; --ms-radius-sm: 4px !important; }',
     '.a::after { content: "font-size: 2px; box-shadow: 0 0 8px red"; }'
   ];
   for (const css of good) {
@@ -166,6 +170,35 @@ test('the selector gate tells ids from classes and other words', () => {
   assert.ok(!tokenExists('forgotPassword', corpus));
 });
 
+test('the selector gate counts a word as a class only where upstream uses it as one', () => {
+  const { corpusFrom, tokenExists } = require('./precise_audit');
+  const corpus = corpusFrom([
+    { name: 'app.js', text: [
+      'for (var i = 0; i < list.length; i++) list.forEach(f); export default x; e.prototype.content = c;',
+      'throw new TypeError("Cannot set read only .length"); log("Reduce max buffer length to " + n);',
+      'el.classList.add("hide", "focusable"); dom.removeClass(el, "cardBox-focused");',
+      'cls += " listItem-largeImage"; var c = "card " + shape + "Card";',
+      'clsx({ "itemAction listItem-button": a, "listItem-focusscale": tv });',
+      'page.querySelectorAll(".paging"); page.querySelector("div.itemsContainer > .emby-scroller");',
+      'var html = \'<div class="cardBox cardBox-bottompadded">\' + `<button class="${cls} btnPlay">`;',
+      '// a comment naming .commentedOut and "class=\\"inComment\\""',
+      'var re = /class="inRegex"/;'
+    ].join('\n') },
+    { name: 'app.css', text: '/* .commentedCss */ .detailPagePrimaryContainer, .layout-tv .padded-left { background: url(x.png); }' },
+    { name: 'index.html', text: '<body class="force-scroll"><div class="mainDrawer hide"></div></body>' }
+  ]);
+  for (const cls of ['hide', 'focusable', 'cardBox-focused', 'listItem-largeImage', 'card', 'itemAction', 'listItem-button',
+    'listItem-focusscale', 'paging', 'itemsContainer', 'emby-scroller', 'cardBox', 'cardBox-bottompadded', 'btnPlay',
+    'detailPagePrimaryContainer', 'padded-left', 'force-scroll', 'mainDrawer']) {
+    assert.ok(tokenExists(cls, corpus), `${cls} is used as a class upstream`);
+  }
+  // JavaScript identifiers, words in messages, comments and regular expressions aren't classes.
+  for (const word of ['length', 'forEach', 'default', 'prototype', 'content', 'buffer', 'commentedOut', 'inComment',
+    'inRegex', 'commentedCss', 'png', 'xyzNotAClass']) {
+    assert.ok(!tokenExists(word, corpus), `${word} is not a class upstream`);
+  }
+});
+
 test('the syntax gate rejects unbalanced braces, brackets, parentheses, strings and comments', () => {
   for (const css of ['.a { color: red;', '.a[href { color: red; }', '.a] { color: red; }', '.a:not(.b { color: red; }',
     '.a { content: "x; }', '/* open .a { color: red; }']) {
@@ -222,7 +255,11 @@ test('McHub v0.2.0 dark tokens are carried verbatim', () => {
     '--ms-accent-strong': '#5856eb',
     '--ms-focus': '#a5b4fc',
     '--ms-player-scrim': 'rgba(12, 16, 24, 0.94)',
-    '--ms-shadow-popover': '0 24px 60px -20px rgba(0, 0, 0, 0.9)'
+    '--ms-shadow-popover': '0 24px 60px -20px rgba(0, 0, 0, 0.9)',
+    '--ms-radius-control': '4px',
+    '--ms-radius-sm': '6px',
+    '--ms-radius-md': '8px',
+    '--ms-radius-lg': '12px'
   };
   for (const [name, value] of Object.entries(expect)) {
     const m = tokensCss.match(new RegExp(`${name}:\\s*([^;]+);`));

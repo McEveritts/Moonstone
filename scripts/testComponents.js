@@ -131,6 +131,43 @@ test('canvas, body text and the embedded font', async () => {
   }
 });
 
+test('the regional Noto Sans family follows the UI language as in stock Jellyfin, also with the System font preset', async () => {
+  // Jellyfin 12.4's per-language stacks, as in its 73560.*.css.
+  const ORDER = {
+    en: ['HK', 'JP', 'KR', 'SC', 'TC'],
+    ja: ['JP', 'HK', 'KR', 'SC', 'TC'],
+    'ja-JP': ['JP', 'HK', 'KR', 'SC', 'TC'],
+    ko: ['KR', 'HK', 'JP', 'SC', 'TC'],
+    'zh-CN': ['SC', 'HK', 'JP', 'KR', 'TC'],
+    'zh-TW': ['TC', 'HK', 'JP', 'KR', 'SC'],
+    'zh-HK': ['HK', 'JP', 'KR', 'SC', 'TC']
+  };
+  const stack = (o) => `Noto Sans,${o.map((r) => `Noto Sans ${r}`).join(',')},sans-serif`;
+  const stock = `<style>html{font-family:${stack(ORDER.en)}}${['ja', 'ko', 'zh-CN', 'zh-TW', 'zh-HK']
+    .map((l) => `html[lang|=${l}]{font-family:${stack(ORDER[l])}}`).join('')}</style>`;
+  const presets = fs.readFileSync(path.join(__dirname, '..', 'docs', 'presets.md'), 'utf8');
+  const systemFont = [...presets.matchAll(/^```css\n([\s\S]*?)^```/gm)].map((m) => m[1]).find((css) => /PRESET: SYSTEM FONT/.test(css));
+  assert.ok(systemFont, 'presets.md has the System font preset');
+  for (const [label, extraHead, lead] of [
+    ['Moonstone', '', 'Moonstone Inter, Noto Sans'],
+    ['System font preset', `<style>${systemFont}</style>`, 'Noto Sans']
+  ]) {
+    const { p, close } = await render(page('<p id="t">漢字 ひらがな 한글</p>', { upstreamHead: stock, extraHead }));
+    try {
+      for (const [lang, order] of Object.entries(ORDER)) {
+        const family = await p.evaluate((l) => {
+          document.documentElement.lang = l;
+          return getComputedStyle(document.getElementById('t')).fontFamily.replace(/"/g, '');
+        }, lang);
+        const expected = `${lead}, ${order.map((r) => `Noto Sans ${r}`).join(', ')}, `;
+        assert.ok(family.startsWith(expected), `${label}, lang="${lang}": ${family}`);
+      }
+    } finally {
+      await close();
+    }
+  }
+});
+
 /** Red channel of one rendered pixel, read from a 1x1 PNG screenshot (8-bit RGB or RGBA). */
 async function redAt(p, x, y) {
   const png = await p.screenshot({ clip: { x, y, width: 1, height: 1 } });
@@ -143,19 +180,20 @@ async function redAt(p, x, y) {
   return zlib.inflateSync(Buffer.concat(chunks))[1]; // [filter byte, R, G, B(, A)]
 }
 
-test('backdrops show through a flat veil: 90% on pages, 50% on the item-page hero band', async () => {
+test('backdrops show through a flat veil: 90% on pages, 50% on the item-page hero band; a splash screen stays behind sign-in', async () => {
   // A red backdrop on Jellyfin's z-index -1 layer under the fixed background layer.
-  const fixture = (pageClass) => page(`
+  const fixture = (pageClass, id) => page(`
     <div class="backdropContainer" style="position:fixed;inset:0;z-index:-1;background:rgb(200,40,40)"></div>
     <div class="backgroundContainer withBackdrop" style="position:fixed;inset:0"></div>
-    <div class="page ${pageClass}"><div class="itemBackdrop" style="height:200px"></div></div>`);
-  // [page classes, veil, expected red channel: 200 * (1 - a) + 7 * a]
-  for (const [pageClass, veil, red] of [
+    <div${id ? ` id="${id}"` : ''} class="page ${pageClass}"><div class="itemBackdrop" style="height:200px"></div></div>`);
+  // [page classes, veil, expected red channel: 200 * (1 - a) + 7 * a, page id]
+  for (const [pageClass, veil, red, id] of [
     ['libraryPage homePage', 'rgba(7, 9, 14, 0.9)', 26],
     ['libraryPage itemDetailPage noBackdropTransparency', 'rgba(7, 9, 14, 0.5)', 104],
     ['libraryPage itemDetailPage noBackdropTransparency hide', 'rgba(7, 9, 14, 0.9)', 26],
+    ['page standalonePage', 'rgb(7, 9, 14)', 7, 'loginPage'],
   ]) {
-    const { p, close } = await render(fixture(pageClass));
+    const { p, close } = await render(fixture(pageClass, id));
     try {
       const s = await styles(p, '.backgroundContainer', ['background-color', 'opacity']);
       assert.equal(s['background-color'], veil, pageClass);
@@ -373,6 +411,51 @@ test('media card: surface-1 tile, 12px radius, hairline, flush art, 600 title', 
   }
 });
 
+test('played checks are in the ok tone and favourite hearts in the bad tone, in classic and React rows alike', async () => {
+  const check = '<path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path>';
+  const heart = '<path d="m12 21.35-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"></path>';
+  const reactButton = (id, title, testid, on) => `<button id="${id}" class="MuiButtonBase-root MuiIconButton-root MuiIconButton-sizeSmall listItemButton" type="button" data-action="none" title="${title}"><svg class="MuiSvgIcon-root${on ? ' MuiSvgIcon-colorError' : ''} MuiSvgIcon-fontSizeMedium" viewBox="0 0 24 24" data-testid="${testid}">${testid === 'CheckIcon' ? check : heart}</svg></button>`;
+  // MUI colours an icon from a runtime style; this stands in for it.
+  const muiIcons = '<style>.MuiSvgIcon-root { width: 1em; height: 1em; fill: currentColor; } .MuiSvgIcon-colorError { color: var(--jf-palette-error-main, #d32f2f); }</style>';
+  const { p, close } = await render(page(`
+    <div class="listItem">
+      <div class="listItemBody"><div class="listItemBodyText">Arrival</div></div>
+      <div class="listViewUserDataButtons">
+        <button is="paper-icon-button-light" class="paper-icon-button-light listItemButton itemAction" data-action="none" title="Watched"><span id="cplayed" class="material-icons check playstatebutton-icon-played" aria-hidden="true"></span></button>
+        <button is="paper-icon-button-light" class="paper-icon-button-light listItemButton itemAction" data-action="none" title="Favorite"><span id="cfav" class="material-icons favorite ratingbutton-icon-withrating" aria-hidden="true"></span></button>
+      </div>
+    </div>
+    <div class="listItem MuiListItem-root">
+      <div class="listItemBody"><div class="listItemBodyText">Arrival</div></div>
+      <div class="listViewUserDataButtons MuiBox-root">
+        ${reactButton('rplayed', 'Watched', 'CheckIcon', true)}
+        ${reactButton('rfav', 'Favorite', 'FavoriteIcon', true)}
+        ${reactButton('runplayed', 'Mark played', 'CheckIcon', false)}
+        ${reactButton('runfav', 'Add to favorites', 'FavoriteIcon', false)}
+      </div>
+    </div>
+    <div class="card" style="width:180px"><div class="cardBox"><div class="cardScalable" style="height:240px">
+      <div class="cardOverlayContainer"><div class="MuiButtonGroup-root cardOverlayButton-br">
+        ${reactButton('oplayed', 'Watched', 'CheckIcon', true).replace('listItemButton', 'cardOverlayButton')}
+      </div></div>
+    </div></div></div>`, { upstreamHead: muiIcons }));
+  try {
+    const color = (sel) => p.$eval(sel, (el) => getComputedStyle(el).color);
+    const ok = 'rgb(52, 211, 153)';
+    const bad = 'rgb(251, 113, 133)';
+    const muted = 'rgb(162, 177, 198)';
+    assert.equal(await color('#cplayed'), ok, 'classic played check');
+    assert.equal(await color('#cfav'), bad, 'classic favourite heart');
+    assert.equal(await color('#rplayed svg'), ok, 'React played check');
+    assert.equal(await color('#rfav svg'), bad, 'React favourite heart');
+    assert.equal(await color('#runplayed svg'), muted, 'React check, not played');
+    assert.equal(await color('#runfav svg'), muted, 'React heart, not a favourite');
+    assert.equal(await color('#oplayed svg'), ok, 'React played check on a card');
+  } finally {
+    await close();
+  }
+});
+
 test('keyboard focus on a card draws the McHub focus ring', async () => {
   const { p, close } = await render(page(`
     <div class="card portraitCard" tabindex="0" id="c"><div class="cardBox"><div class="cardScalable"><div class="cardPadder cardPadder-portrait"></div></div></div></div>`));
@@ -544,7 +627,12 @@ test('player OSD: transparent frames, flat header bar and dock island, no gradie
       <div class="headerLeft"><h3 class="pageTitle">The Quiet Harbor</h3></div><div class="headerRight"></div>
     </div></div>
     <div class="videoOsdBottom videoOsdBottom-maincontrols"><div class="osdControls">
-      <div class="buttons focuscontainer-x"><button is="paper-icon-button-light" class="btnPause autoSize paper-icon-button-light"><span class="xlargePaperIconButton material-icons pause"></span></button></div>
+      <div class="flex flex-direction-row align-items-center" dir="ltr">
+        <div class="osdTextContainer startTimeText osdPositionText" style="margin:0 .25em 0 0">0:01</div>
+        <div class="sliderContainer flex-grow" style="margin:.5em 0 .25em"></div>
+        <div class="osdTextContainer endTimeText osdDurationText" style="margin:0 0 0 .25em">-1:51:59</div>
+      </div>
+      <div class="buttons focuscontainer-x"><button is="paper-icon-button-light" class="btnRewind autoSize paper-icon-button-light"><span class="xlargePaperIconButton material-icons fast_rewind"></span></button><button is="paper-icon-button-light" class="btnPause autoSize paper-icon-button-light"><span class="xlargePaperIconButton material-icons pause"></span></button></div>
     </div></div>`));
   try {
     const header = await styles(p, '.osdHeader', ['background-image', 'background-color', 'pointer-events']);
@@ -563,6 +651,14 @@ test('player OSD: transparent frames, flat header bar and dock island, no gradie
     assert.equal(dock['border-top-color'], 'rgba(148, 163, 184, 0.14)');
     const btn = await styles(p, '.btnPause', ['min-width', 'min-height', 'border-top-left-radius']);
     assert.deepEqual([btn['min-width'], btn['min-height'], btn['border-top-left-radius']], ['44px', '44px', '8px']);
+    const look = ['background-color', 'border-top-width', 'border-top-style', 'color'];
+    const [pause, rewind] = [await styles(p, '.btnPause', look), await styles(p, '.btnRewind', look)];
+    assert.deepEqual(pause, rewind, 'play/pause is a bare glyph like the rest of the dock, as in McHub');
+    assert.equal(pause['background-color'], 'rgba(0, 0, 0, 0)');
+    const pad = ['padding-left', 'padding-right'];
+    const [start, end] = [await styles(p, '.startTimeText', pad), await styles(p, '.endTimeText', pad)];
+    assert.deepEqual([start['padding-left'], end['padding-right']], ['4px', '4px'], 'both times sit 4px in from the dock edge');
+    assert.deepEqual([start['padding-right'], end['padding-left']], ['0px', '0px']);
   } finally {
     await close();
   }
@@ -578,7 +674,7 @@ test('subtitles move above the dock only while the controls show; their appearan
   const desktop = { width: 1440, height: 900 };
   for (const [label, opts, lift] of [
     ['controls showing', { osdClass: 'videoOsdBottom-maincontrols', viewport: desktop, subtitleStyle: 'bottom: 0px;' }, -118],
-    ['controls showing on a phone', { osdClass: 'videoOsdBottom-maincontrols', viewport: { width: 390, height: 844 } }, -96],
+    ['controls showing on a phone', { osdClass: 'videoOsdBottom-maincontrols', viewport: { width: 390, height: 844 } }, -105],
     ['controls hidden', { osdClass: 'videoOsdBottom-maincontrols videoOsdBottom-hidden', viewport: desktop }, 0],
     ['controls hidden and removed', { osdClass: 'videoOsdBottom-maincontrols videoOsdBottom-hidden hide', viewport: desktop }, 0],
     ['a cached, hidden player page still holds a showing dock', {
@@ -908,6 +1004,11 @@ test('action sheet: menu corners, no scrim beside its button, rows inside the sh
     const f = await styles(p, '[data-id="resume"]', ['background-color', 'outline-style', 'outline-width', 'outline-color', 'outline-offset']);
     assert.deepEqual([f['background-color'], f['outline-style'], f['outline-width'], f['outline-color'], f['outline-offset']],
       ['rgba(99, 102, 241, 0.14)', 'solid', '2px', 'rgb(165, 180, 252)', '-2px'], 'the row Enter would choose is marked');
+    await p.focus('[data-id="delete"]');
+    await p.hover('[data-id="delete"]');
+    await p.waitForTimeout(50);
+    const delFocused = await styles(p, '[data-id="delete"]', ['color', 'background-color']);
+    assert.equal(delFocused.color, 'rgb(251, 113, 133)', 'Delete keeps its tone when focused and hovered, like its icon');
   } finally {
     await close();
   }
@@ -924,29 +1025,40 @@ test('action sheet: menu corners, no scrim beside its button, rows inside the sh
 });
 
 test('player menus open upwards from just above the dock while the player page shows', async () => {
-  const rows = (n) => Array.from({ length: n }, (_, i) => `<button class="listItem listItem-button actionSheetMenuItem">Track ${i + 1}</button>`).join('');
-  const fixture = ({ pageClass = 'page', sheetClass = 'actionsheet-not-fullscreen', viewport, count = 3 }) => render(page(`
+  // Menus opened with border: true (SyncPlay's and Play On) get bordered rows.
+  const rows = (n, rowClass = '') => Array.from({ length: n }, (_, i) => `<button class="listItem listItem-button actionSheetMenuItem${rowClass}">Track ${i + 1}</button>`).join('');
+  const fixture = ({ pageClass = 'page', sheetClass = 'actionsheet-not-fullscreen', viewport, count = 3, rowClass = '' }) => render(page(`
     <div id="videoOsdPage" class="${pageClass}"><div class="videoOsdBottom videoOsdBottom-maincontrols"><div class="osdControls">x</div></div></div>
     <div class="dialogContainer"><div class="focuscontainer dialog ${sheetClass} actionSheet opened" style="position: fixed; margin: 0; left: 40px; top: 500px;">
-      <div class="actionSheetContent"><div class="actionSheetScroller">${rows(count)}</div></div>
+      <div class="actionSheetContent"><div class="actionSheetScroller">${rows(count, rowClass)}</div></div>
     </div></div>`, { upstreamHead: listItemUpstream }), { viewport });
   const desktop = { width: 1440, height: 900 };
-  for (const [label, opts, check] of [
+  const phone = { width: 390, height: 844 };
+  const byButton = (r) => assert.equal(r.left, 40, "Jellyfin's horizontal placement is kept");
+  for (const [label, opts, check, across = byButton] of [
     ['desktop: bottom edge 8px above the 118px dock clearance', { viewport: desktop }, (r) => assert.equal(r.bottom, 900 - 126)],
-    ['phone: bottom edge 8px above the 96px dock clearance', { viewport: { width: 390, height: 844 } }, (r) => assert.equal(r.bottom, 844 - 104)],
+    ['phone: bottom edge 8px above the 105px dock clearance, end edge on the dock\'s', { viewport: phone },
+      (r) => assert.equal(r.bottom, 844 - 113), (r) => assert.equal(r.right, 390 - 8)],
+    ['phone, right to left: the end edge is the left one', { viewport: phone, dir: 'rtl' },
+      (r) => assert.equal(r.bottom, 844 - 113), (r) => assert.equal(r.left, 8)],
     ['a long menu stops 16px short of the top', { viewport: desktop, count: 60 }, (r) => assert.deepEqual([r.top, r.bottom], [16, 900 - 126])],
     ['a cached, hidden player page leaves menus where Jellyfin put them', { viewport: desktop, pageClass: 'page hide' }, (r) => assert.equal(r.top, 500)],
     ['full-screen sheets (TV layout) are left alone', { viewport: desktop, sheetClass: 'actionsheet-fullscreen' }, (r) => assert.equal(r.top, 500)],
     ['the SyncPlay menu stays by its button in the top bar', { viewport: desktop, sheetClass: 'actionsheet-not-fullscreen syncPlayGroupMenu' }, (r) => assert.equal(r.top, 500)],
+    ['the Play On menu (TV and legacy top bar) stays by its button', { viewport: desktop, rowClass: ' listItem-border' }, (r) => assert.equal(r.top, 500)],
   ]) {
     const { p, close } = await fixture(opts);
     try {
+      if (opts.dir) await p.evaluate((dir) => { document.documentElement.dir = dir; }, opts.dir);
       const r = await p.$eval('.actionSheet', (el) => {
         const b = el.getBoundingClientRect();
-        return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left) };
+        return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) };
       });
       check(r);
-      assert.equal(r.left, 40, `${label}: Jellyfin's horizontal placement is kept`);
+      across(r);
+    } catch (err) {
+      err.message = `${label}: ${err.message}`;
+      throw err;
     } finally {
       await close();
     }
@@ -994,7 +1106,7 @@ test('chapter markers: muted notches, and the one at the very start is hidden un
   }
 });
 
-test('episode rows: McHub cards; the image play button is a round island, in the corner on phones', async () => {
+test('episode rows: McHub cards; the image play button is an indigo play disc, in the corner on phones', async () => {
   const upstreamHead = `${listItemUpstream}<style>
     .vertical-list { display: flex; flex-direction: column; }
     .listItem-content { display: flex; align-items: center; width: 100%; }
@@ -1012,7 +1124,7 @@ test('episode rows: McHub cards; the image play button is a round island, in the
   const markup = page(`
     <div class="itemsContainer vertical-list">
       <div class="listItem listItem-largeImage listItem-withContentWrapper"><div class="listItem-content">
-        <div class="listItemImage listItemImage-large itemAction"><div class="indicators listItemIndicators"><div class="playedIndicator indicator"><span class="material-icons indicatorIcon check" aria-hidden="true"></span></div></div><button is="paper-icon-button-light" class="listItemImageButton itemAction" data-action="resume"><span class="material-icons listItemImageButton-icon play_arrow" aria-hidden="true"></span></button></div>
+        <div class="listItemImage listItemImage-large itemAction"><div class="indicators listItemIndicators"><div class="playedIndicator indicator"><span class="material-icons indicatorIcon check" aria-hidden="true"></span></div></div><button is="paper-icon-button-light" class="listItemImageButton itemAction paper-icon-button-light" data-action="resume"><span class="material-icons listItemImageButton-icon play_arrow" aria-hidden="true"></span></button></div>
         <div class="listItemBody"><div class="listItemBodyText">1. The Lantern Keeper</div><div class="listItemBodyText secondary">47m</div></div>
       </div></div>
     </div>`, { upstreamHead });
@@ -1023,12 +1135,15 @@ test('episode rows: McHub cards; the image play button is a round island, in the
       ['rgb(12, 16, 24)', '1px', 'rgb(22, 29, 43)', '12px', '12px']);
     const title = await styles(p, '.listItemBody > .listItemBodyText:first-child', ['font-weight', 'color']);
     assert.deepEqual([title['font-weight'], title.color], ['600', 'rgb(241, 245, 249)']);
-    const btn = await styles(p, '.listItemImageButton', ['width', 'height', 'background-color', 'border-top-left-radius']);
-    assert.deepEqual([btn.width, btn.height, btn['background-color'], btn['border-top-left-radius']], ['44px', '44px', 'rgba(12, 16, 24, 0.94)', '50%']);
+    const ratio = await p.$eval('.listItemImage-large', (el) => { const b = el.getBoundingClientRect(); return Math.round((b.width / b.height) * 100) / 100; });
+    assert.equal(ratio, 1.78, 'the still keeps its 16:9 shape, uncropped');
+    const btn = await styles(p, '.listItemImageButton', ['width', 'height', 'background-color', 'color', 'border-top-left-radius']);
+    assert.deepEqual([btn.width, btn.height, btn['background-color'], btn.color, btn['border-top-left-radius']],
+      ['44px', '44px', 'rgb(88, 86, 235)', 'rgb(255, 255, 255)', '50%'], "McHub's indigo play disc");
     await p.hover('.listItemImageButton');
     await p.waitForTimeout(50);
     const hover = await styles(p, '.listItemImageButton', ['background-color', 'color', 'transform']);
-    assert.deepEqual([hover['background-color'], hover.color, hover.transform], ['rgb(88, 86, 235)', 'rgb(255, 255, 255)', 'none']);
+    assert.deepEqual([hover['background-color'], hover.color, hover.transform], ['rgb(79, 70, 229)', 'rgb(255, 255, 255)', 'none']);
   } finally {
     await close();
   }
@@ -1041,8 +1156,10 @@ test('episode rows: McHub cards; the image play button is a round island, in the
         button: [Math.round(btn.width), Math.round(btn.height), Math.round(btn.left - img.left), Math.round(img.bottom - btn.bottom)],
         badge: [Math.round(badge.width), Math.round(badge.height), Math.round(img.right - badge.right), Math.round(badge.top - img.top)],
         apart: btn.right < badge.left && btn.top > badge.bottom,
+        ratio: Math.round((img.width / img.height) * 100) / 100,
       };
     });
+    assert.equal(geo.ratio, 1.78, 'phones: the still keeps its 16:9 shape too');
     assert.deepEqual(geo.button, [28, 28, 4, 4], 'phones: a 28px button 4px inside the bottom-left corner');
     assert.deepEqual(geo.badge, [20, 20, 4, 4], 'phones: a 20px badge 4px inside the top-right corner');
     assert.ok(geo.apart, 'the button and the badge sit diagonally apart');
@@ -1051,11 +1168,12 @@ test('episode rows: McHub cards; the image play button is a round island, in the
   }
 });
 
-test('links: help and description links are underlined in indigo; series and season links keep their heading colour', async () => {
+test('links: help and description links are underlined in indigo; series and season links keep their heading colour and weight', async () => {
   const { p, close } = await render(page(`
     <div class="fieldDescription">Read <a href="#" id="doc">the subtitle guide</a> first.</div>
     <p><a class="MuiTypography-root MuiTypography-inherit MuiLink-root MuiLink-underlineAlways" href="#" id="mui">Help</a></p>
-    <div class="nameContainer"><h3 class="parentName focuscontainer-x" id="h"><a is="emby-linkbutton" href="#" class="button-link emby-button" style="color: inherit;" id="series">The Quiet Harbor</a></h3></div>`, {
+    <div class="nameContainer"><h1 class="parentName focuscontainer-x" id="title"><bdi><a is="emby-linkbutton" href="#" class="button-link itemAction emby-button" style="color: inherit;" id="titleLink">Harborlight</a></bdi></h1>
+    <h3 class="parentName focuscontainer-x" id="h"><a is="emby-linkbutton" href="#" class="button-link emby-button" style="color: inherit;" id="series">The Quiet Harbor</a></h3></div>`, {
     upstreamHead: '<style>.emby-button { text-decoration: none; } .button-link:hover { text-decoration: underline; }</style>',
   }), { reducedMotion: 'reduce' });
   try {
@@ -1066,6 +1184,9 @@ test('links: help and description links are underlined in indigo; series and sea
     const heading = await styles(p, '#h', ['color']);
     const link = await styles(p, '#series', ['color', 'text-decoration-line']);
     assert.equal(link.color, heading.color, 'the series name keeps the heading colour');
+    const title = await styles(p, '#titleLink', ['font-weight', 'font-size']);
+    assert.deepEqual([title['font-weight'], title['font-size']], ['600', (await styles(p, '#title', ['font-size']))['font-size']],
+      'a season or episode page title that is a link has the 600 weight of every item title');
     assert.equal(link['text-decoration-line'], 'none');
     await p.hover('#series');
     await p.waitForTimeout(50);
@@ -1133,6 +1254,38 @@ test('sign-in user picker: three avatars a row in the 420px panel, whose footer 
   }
 });
 
+test('sign-in on TV: the user picker and the manual form are one wider panel, so it keeps its width between steps', async () => {
+  const { p, close } = await render(page(`
+    <div id="loginPage" class="page standalonePage backdropPage"><div class="padded-left padded-right padded-bottom-page margin-auto-y">
+      <form class="manualLoginForm margin-auto-x hide"><div class="inputContainer"><input is="emby-input" type="text" id="txtManualName"></div></form>
+      <div class="visualLoginForm margin-auto-x"><h1>Who's watching?</h1>
+        <div id="divUsers" class="itemsContainer padded-top vertical-wrap centered"><button type="button" class="card squareCard scalableCard"><div class="cardBox"></div></button></div>
+      </div>
+      <div class="readOnlyContent"><button is="emby-button" type="button" class="raised block btnManual emby-button"><span>Manual Login</span></button></div>
+    </div></div>`, { htmlClass: 'layout-tv', upstreamHead: '<style>.layout-tv { font-size: 125%; }</style>' }), { viewport: { width: 1920, height: 1080 } });
+  try {
+    const measure = () => p.evaluate(() => {
+      const shown = document.querySelector('.manualLoginForm:not(.hide), .visualLoginForm:not(.hide)');
+      return {
+        panel: Math.round(shown.getBoundingClientRect().width),
+        footer: Math.round(document.querySelector('.readOnlyContent').getBoundingClientRect().width),
+        em: Math.round(32 * parseFloat(getComputedStyle(shown).fontSize)),
+      };
+    });
+    const users = await measure();
+    await p.evaluate(() => {
+      document.querySelector('.visualLoginForm').classList.add('hide');
+      document.querySelector('.manualLoginForm').classList.remove('hide');
+    });
+    const manual = await measure();
+    assert.equal(users.panel, users.em, 'the user picker is 32em wide');
+    assert.ok(users.panel > 420, 'wider than the desktop panel, for 10-foot avatars');
+    assert.deepEqual([manual.panel, manual.footer, users.footer], [users.panel, users.panel, users.panel], 'every step and its footer share the width');
+  } finally {
+    await close();
+  }
+});
+
 test('alphabet rail: no panel behind the letters on a phone, a surface-1 panel elsewhere', async () => {
   const rail = `
     <div class="mainAnimatedPage"><div class="alphaPicker-fixed-right">
@@ -1156,7 +1309,7 @@ test('alphabet rail: no panel behind the letters on a phone, a surface-1 panel e
   }
 });
 
-test('filter menu: its sections read as menu rows, with hairlines only around an open section', async () => {
+test('filter panel: 6px below its button; its sections read as menu rows, with hairlines only around an open section', async () => {
   const upstreamHead = `<style>
     .MuiAccordion-root { border-radius: 4px; background-color: #1c1c1c; }
     .MuiAccordionSummary-root { display: flex; min-height: 48px; padding: 0 16px; background-color: rgba(255,255,255,.05); }
@@ -1167,9 +1320,12 @@ test('filter menu: its sections read as menu rows, with hairlines only around an
   const { p, close } = await render(page(`
     <div class="MuiPopover-root"><div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation8 MuiPopover-paper" style="max-height: 50%;">
       ${section('s1', 'Filters')}${section('s2', 'Genres')}${section('s3', 'Years')}${section('s4', 'Studios')}
-    </div></div>`, { upstreamHead }));
+    </div></div>
+    <div class="MuiPopover-root MuiMenu-root"><div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation8 MuiPopover-paper MuiMenu-paper" id="menu"></div></div>`, { upstreamHead }));
     await p.evaluate(() => document.getElementById('s3').classList.add('Mui-expanded'));
   try {
+    const gaps = [(await styles(p, '.MuiPopover-paper:not(.MuiMenu-paper)', ['margin-top']))['margin-top'], (await styles(p, '#menu', ['margin-top']))['margin-top']];
+    assert.deepEqual(gaps, ['6px', '0px'], 'the panel floats 6px below its toolbar button; menus keep their placement');
     const first = await styles(p, '#s1', ['background-color', 'border-top-width', 'border-top-left-radius']);
     assert.deepEqual([first['background-color'], first['border-top-width'], first['border-top-left-radius']], ['rgba(0, 0, 0, 0)', '0px', '0px']);
     const second = await styles(p, '#s2', ['border-top-width', 'border-bottom-width']);
@@ -1207,22 +1363,38 @@ test('lyrics: the current line is primary text, sung lines muted, lines to come 
   }
 });
 
+// Jellyfin 12.4's own guide rules that the guide tests depend on.
+const guideUpstream = `<style>
+  .channelPrograms { box-sizing: border-box; contain: strict; display: flex; flex-direction: column; height: 4.42em; white-space: nowrap; }
+  .programCell { align-items: center; background: transparent; border-style: solid; border-width: 0 0 0 1px; bottom: 0; color: inherit;
+    contain: strict; display: flex; font: inherit; margin: 0 !important; outline: none !important; overflow: hidden; padding: 0 !important;
+    position: absolute; text-align: left; top: 0; width: 100%; }
+  .guideProgramName { contain: layout style paint; flex-grow: 1; overflow: hidden; padding: 0 .7em 0; position: relative; text-overflow: ellipsis; }
+  .guide-programNameCaret, .guideProgramName { align-items: center; display: flex; }
+  .guide-programNameCaret { font-size: 200%; justify-content: center; }
+  .guideProgramNameText { font-weight: 400; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+  .guideProgramSecondaryInfo { align-items: center; display: flex; margin-top: .1em; }
+</style>`;
+
 test('guide: the programme on air carries an indigo hairline and start bar; focus draws the double ring', async () => {
   const { p, close } = await render(page(`
     <div class="tvguide"><div class="channelPrograms" style="position: relative; height: 80px;">
       <button type="button" class="programCell itemAction programCell-active" id="now" style="position: absolute; left: 0; width: 40%; height: 100%;"><div class="guideProgramName"><div class="guideProgramNameText">Evening News</div></div></button>
       <button type="button" class="programCell itemAction" id="later" style="position: absolute; left: 40%; width: 40%; height: 100%;"><div class="guideProgramName"><div class="guideProgramNameText">Harbour Lives</div></div></button>
-    </div></div>`), { reducedMotion: 'reduce' });
+    </div></div>`, { upstreamHead: guideUpstream }), { reducedMotion: 'reduce' });
   try {
     const on = await styles(p, '#now', ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'border-left-color', 'border-top-left-radius']);
     assert.deepEqual([on['outline-style'], on['outline-width'], on['outline-color'], on['outline-offset']], ['solid', '1px', 'rgba(129, 140, 248, 0.35)', '-3px']);
     assert.deepEqual([on['border-left-color'], on['border-top-left-radius']], ['rgb(7, 9, 14)', '0px'], 'the gutter stays canvas; the start corners are square');
     const bar = await p.$eval('#now', (el) => {
-      const cs = getComputedStyle(el, '::before'); const b = el.getBoundingClientRect();
-      return [cs.backgroundColor, cs.width, Math.round(parseFloat(cs.height)), Math.round(b.height - 4)];
+      const name = el.querySelector('.guideProgramName');
+      const cs = getComputedStyle(name, '::before'); const b = el.getBoundingClientRect();
+      return [cs.backgroundColor, cs.width, Math.round(parseFloat(cs.height)), Math.round(b.height - 4),
+        Math.round(name.getBoundingClientRect().left - b.left)];
     });
     assert.deepEqual(bar.slice(0, 2), ['rgb(129, 140, 248)', '3px'], 'a 3px indigo bar at the start');
     assert.equal(bar[2], bar[3], 'the bar runs the tile height inside its gutter');
+    assert.equal(bar[4], 2, 'and starts just inside the 2px gutter');
     const later = await styles(p, '#later', ['outline-style']);
     assert.equal(later['outline-style'], 'none');
     await p.focus('#now');
@@ -1231,7 +1403,7 @@ test('guide: the programme on air carries an indigo hairline and start bar; focu
     assert.deepEqual([focused['outline-width'], focused['outline-color'], focused['outline-offset'], focused['background-color']],
       ['2px', 'rgb(165, 180, 252)', '-2px', 'rgb(88, 86, 235)']);
     const frame = await p.$eval('#now', (el) => {
-      const after = getComputedStyle(el, '::after'); const before = getComputedStyle(el, '::before');
+      const after = getComputedStyle(el, '::after'); const before = getComputedStyle(el.querySelector('.guideProgramName'), '::before');
       return [after.borderTopWidth, after.borderTopColor, before.display];
     });
     assert.deepEqual(frame, ['2px', 'rgb(7, 9, 14)', 'none'], 'a canvas frame parts the ring from the fill; the start bar steps aside');
@@ -1239,6 +1411,66 @@ test('guide: the programme on air carries an indigo hairline and start bar; focu
     await close();
   }
 });
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`guide: a programme that began before the visible start keeps its start bar on screen and its title inside the tile (reduced motion: ${reducedMotion})`, async () => {
+    // The grid shows 400px of a 2000px day and is scrolled 300px in, so the
+    // first 300px of the 600px airing tile are out of view. Jellyfin then
+    // slides the name block by that share of its width and shows the caret.
+    const { p, close } = await render(page(`
+      <div class="tvguide"><div class="programGrid" id="grid" style="width: 400px; overflow-x: auto; overflow-y: hidden;">
+        <div class="channelPrograms" style="position: relative; width: 2000px; height: 80px;">
+          <button type="button" class="programCell itemAction programCell-active" id="now" style="left: 0%; width: 30%;"><div class="guideProgramName" id="name"><div class="guide-programNameCaret hide"><span class="guideProgramNameCaretIcon">&lt;</span></div><div class="guideProgramNameText" id="title">The Lighthouse Keepers of the Northern Reach<div class="guideProgramSecondaryInfo"><span class="programSecondaryTitle" id="episode">An Episode Title Long Enough to Run Well Past the Tile</span></div></div></div></button>
+        </div>
+      </div></div>`, { upstreamHead: guideUpstream }), { reducedMotion });
+    try {
+      assert.ok(await p.evaluate(() => CSS.supports('animation-timeline: view()')), 'this Chromium ties animations to scrolling');
+      await p.evaluate(() => {
+        const grid = document.getElementById('grid');
+        grid.scrollLeft = 300;
+        const cell = document.getElementById('now');
+        const left = parseFloat(cell.style.left); const width = parseFloat(cell.style.width);
+        const scrolled = grid.scrollLeft / grid.scrollWidth * 100;
+        const pct = (Math.max(Math.min(scrolled, left + width), left) - left) / width * 100;
+        document.getElementById('name').style.transform = `translateX(${pct}%)`;
+        cell.querySelector('.guide-programNameCaret').classList.remove('hide');
+      });
+      // With reduced motion the slide is a 1ms transition; let it finish.
+      await p.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished)));
+      await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const got = await p.evaluate(() => {
+        const g = document.getElementById('grid');
+        const debug = `scrollLeft ${g.scrollLeft}/${g.scrollWidth}, transform ${document.getElementById('name').style.transform}`;
+        const grid = g.getBoundingClientRect();
+        const cell = document.getElementById('now').getBoundingClientRect();
+        const name = document.getElementById('name');
+        const bar = getComputedStyle(name, '::before');
+        const title = document.getElementById('title');
+        const episode = document.getElementById('episode');
+        const visibleEnd = Math.min(cell.right, grid.right) - 2;
+        return {
+          debug,
+          barStart: Math.round(name.getBoundingClientRect().left - grid.left),
+          bar: [bar.backgroundColor, bar.width],
+          titleGap: Math.round(visibleEnd - title.getBoundingClientRect().right),
+          titleCut: title.scrollWidth > title.clientWidth,
+          titleEllipsis: getComputedStyle(title).textOverflow,
+          episodeCut: episode.scrollWidth > episode.clientWidth,
+          episodeEllipsis: getComputedStyle(episode).textOverflow,
+          episodeGap: Math.round(visibleEnd - episode.getBoundingClientRect().right),
+        };
+      });
+      assert.deepEqual(got.bar, ['rgb(129, 140, 248)', '3px'], 'the start bar is drawn');
+      assert.ok(got.barStart >= 0 && got.barStart <= 4, `the start bar sits at the grid's visible edge (${got.barStart}px in; ${got.debug})`);
+      assert.ok(got.titleGap >= 8, `the title ends inside the tile, clear of its edge (${got.titleGap}px)`);
+      assert.ok(got.titleCut && got.titleEllipsis === 'ellipsis', 'a title too long for the visible part ends in an ellipsis');
+      assert.ok(got.episodeCut && got.episodeEllipsis === 'ellipsis' && got.episodeGap >= 8,
+        `the episode line ends in an ellipsis inside the tile too (${got.episodeGap}px)`);
+    } finally {
+      await close();
+    }
+  });
+}
 
 test('no stray edge hairlines; TV focus without zoom; the playing track and corner play buttons', async () => {
   const upstreamHead = `<style>
@@ -1254,7 +1486,15 @@ test('no stray edge hairlines; TV focus without zoom; the playing track and corn
     <div class="appfooter"></div>
     <button type="button" class="card show-animation show-focus" id="tvcard"><div class="cardBox">x</div></button>
     <div class="listItem listItem-border" id="playing"><div class="listItemImage playlistIndexIndicatorImage"></div><div class="listItemBody">Departure Bell</div></div>
-    <div class="cardScalable" style="position: relative; width: 120px; height: 180px;"><div class="cardOverlayButton-br"><button class="cardOverlayButton cardOverlayButton-hover itemAction paper-icon-button-light"><span class="material-icons cardOverlayButtonIcon play_arrow"></span></button></div></div>`,
+    <div class="cardScalable" style="position: relative; width: 120px; height: 180px;"><div class="cardOverlayButton-br"><button class="cardOverlayButton cardOverlayButton-hover itemAction paper-icon-button-light" data-action="none" id="played"><span class="material-icons cardOverlayButtonIcon check"></span></button></div></div>
+    <div class="cardContent" style="position: relative; width: 240px; height: 135px;">
+      <button is="paper-icon-button-light" class="cardOverlayButton cardOverlayButton-br itemAction paper-icon-button-light" data-action="play" id="touchplay"><span class="material-icons cardOverlayButtonIcon play_arrow"></span></button>
+      <button is="paper-icon-button-light" class="cardOverlayButton cardOverlayButton-br itemAction paper-icon-button-light" data-action="menu" id="touchmore" style="right: 60px;"><span class="material-icons cardOverlayButtonIcon more_vert"></span></button>
+    </div>
+    <div class="MuiButtonGroup-root cardOverlayButton-br" style="position: relative;">
+      <button class="MuiButtonBase-root MuiIconButton-root paper-icon-button-light cardOverlayButton itemAction" data-action="play" id="gridplay">&#9654;</button>
+      <button class="MuiButtonBase-root MuiIconButton-root paper-icon-button-light cardOverlayButton itemAction" data-action="menu" id="gridmore">&#8942;</button>
+    </div>`,
   { htmlClass: 'layout-tv', upstreamHead }), { reducedMotion: 'reduce' });
   try {
     const edges = await p.evaluate(() => {
@@ -1271,9 +1511,19 @@ test('no stray edge hairlines; TV focus without zoom; the playing track and corn
       return [getComputedStyle(el).backgroundColor, b.backgroundColor, b.width];
     });
     assert.deepEqual(row, ['rgba(99, 102, 241, 0.14)', 'rgb(129, 140, 248)', '3px'], 'the playing track is the selected row');
-    const play = await styles(p, '.cardOverlayButtonIcon', ['width', 'height', 'border-top-left-radius', 'background-color', 'border-top-width']);
-    assert.deepEqual([play.width, play.height, play['border-top-left-radius'], play['background-color'], play['border-top-width']],
-      ['32px', '32px', '50%', 'rgba(12, 16, 24, 0.94)', '1px'], 'a 32px round island, not a dark square');
+    const disc = ['width', 'height', 'border-top-left-radius', 'background-color', 'border-top-color', 'color'];
+    const look = (s) => [s.width, s.height, s['border-top-left-radius'], s['background-color'], s['border-top-color'], s.color];
+    const island = ['32px', '32px', '50%', 'rgba(12, 16, 24, 0.94)', 'rgba(148, 163, 184, 0.14)', 'rgb(241, 245, 249)'];
+    const indigo = ['32px', '32px', '50%', 'rgb(88, 86, 235)', 'rgba(0, 0, 0, 0)', 'rgb(255, 255, 255)'];
+    assert.deepEqual(look(await styles(p, '#played .cardOverlayButtonIcon', disc)), island, 'a 32px round island, not a dark square');
+    assert.deepEqual(look(await styles(p, '#touchplay .cardOverlayButtonIcon', disc)), indigo, "a touch card's Play is McHub's indigo play disc");
+    assert.deepEqual(look(await styles(p, '#touchmore .cardOverlayButtonIcon', disc)), island, 'More stays an island');
+    assert.deepEqual(look(await styles(p, '#gridplay', disc)), indigo, "the library grid's Play is the indigo disc too");
+    assert.deepEqual(look(await styles(p, '#gridmore', disc)), island, "and the grid's More stays an island");
+    await p.hover('#touchplay');
+    await p.waitForTimeout(50);
+    const hovered = await p.$eval('#touchplay', (el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el.firstElementChild).backgroundColor]);
+    assert.deepEqual(hovered, ['rgba(0, 0, 0, 0)', 'rgb(79, 70, 229)'], 'on hover the disc deepens and its 44px target stays clear');
   } finally {
     await close();
   }
@@ -1296,6 +1546,136 @@ test('cards in a row share one height when their titles wrap differently', async
   try {
     const heights = await p.$$eval('.cardBox', (boxes) => boxes.map((b) => Math.round(b.getBoundingClientRect().height)));
     assert.equal(heights[0], heights[1], `card boxes ${heights.join(' / ')}`);
+  } finally {
+    await close();
+  }
+});
+
+test('focus rings: a menu row draws its ring inside the row, a button outside it', async () => {
+  const { p, close } = await render(page(`
+    <ul class="MuiList-root MuiMenu-list"><li class="MuiButtonBase-root MuiMenuItem-root Mui-focusVisible" tabindex="0" id="row">Shows</li></ul>
+    <button class="MuiButtonBase-root MuiButton-root MuiButton-text Mui-focusVisible" id="btn">Play</button>`));
+  try {
+    const ring = ['outline-style', 'outline-width', 'outline-color', 'outline-offset'];
+    const [row, btn] = [await styles(p, '#row', ring), await styles(p, '#btn', ring)];
+    assert.deepEqual(ring.map((k) => row[k]), ['solid', '2px', 'rgb(165, 180, 252)', '-2px'], 'inside the row, so it does not spill over the rows next to it');
+    assert.deepEqual(ring.map((k) => btn[k]), ['solid', '2px', 'rgb(165, 180, 252)', '2px'], 'with a gap outside a button');
+  } finally {
+    await close();
+  }
+});
+
+test('channel cards: the play button centres on the logo; in the TV and legacy layouts the footer insets the text once', async () => {
+  const upstreamHead = `<style>
+    .cardScalable { position: relative; }
+    .cardPadder-square { padding-bottom: 100%; }
+    .cardContent, .cardOverlayContainer { position: absolute; inset: 0; }
+    .cardOverlayFab-primary { position: absolute; top: 50%; left: 50%; }
+    .cardFooter { padding: .3em .3em .5em; position: relative; }
+  </style>`;
+  // Markup as Jellyfin 12.4 renders it: React cards in the default layout,
+  // cardBuilder cards (cardLayout: true, so a footer) in the TV layout.
+  const { p, close } = await render(page(`
+    <div class="card squareCard card-hoverable" data-type="TvChannel" style="width: 240px;"><div class="cardBox cardBox-bottompadded">
+      <div class="cardScalable" id="logo"><div class="cardPadder cardPadder-square"></div><div class="cardContent"><div class="cardImageContainer coveredImage coveredImage-contain"></div></div>
+        <div class="cardOverlayContainer itemAction"><a class="cardImageContainer" href="#/"></a><button class="MuiButtonBase-root MuiIconButton-root paper-icon-button-light cardOverlayButton cardOverlayButton-hover itemAction cardOverlayFab-primary" data-action="play" id="fab">P</button></div></div>
+      <div class="cardText cardTextCentered cardText-first"><a class="itemAction textActionButton" href="#/">101 Meridian News</a></div>
+      <div class="cardText cardText-secondary">Meridian Tonight</div>
+    </div></div>
+    <button class="card squareCard show-focus" data-type="TvChannel" style="width: 240px;" id="tv"><div class="cardBox visualCardBox">
+      <div class="cardScalable"><div class="cardPadder cardPadder-square"></div><div class="cardImageContainer coveredImage cardContent"></div></div>
+      <div class="cardFooter"><div class="cardText cardText-first"><bdi>101 Meridian News</bdi></div><div class="cardText cardText-secondary"><bdi>Meridian Tonight</bdi></div></div>
+    </div></button>`, { upstreamHead }));
+  try {
+    const centre = await p.evaluate(() => {
+      const c = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+      const [fab, logo] = [c('#fab'), c('#logo')];
+      return [Math.round(Math.abs(fab[0] - logo[0])), Math.round(Math.abs(fab[1] - logo[1]))];
+    });
+    assert.deepEqual(centre, [0, 0], 'the play button sits on the middle of the logo');
+    const box = await styles(p, '#tv .cardBox', ['display', 'padding-bottom']);
+    assert.deepEqual([box.display, box['padding-bottom']], ['block', '0px'], 'the footer stacks under the logo like any card footer');
+    const text = await p.evaluate(() => {
+      const t = document.querySelector('#tv .cardText-first'); const f = document.querySelector('#tv .cardFooter');
+      return [getComputedStyle(t).paddingLeft, Math.round(t.getBoundingClientRect().left - f.getBoundingClientRect().left), Math.round(parseFloat(getComputedStyle(f).paddingLeft))];
+    });
+    assert.equal(text[0], '0px', 'no second inset on the text');
+    assert.equal(text[1], text[2], "the text starts at the footer's padding");
+  } finally {
+    await close();
+  }
+});
+
+test('titles drawn over the artwork keep an 8px inset from the edges', async () => {
+  const { p, close } = await render(page(`
+    <div class="card backdropCard" style="width: 300px;"><div class="cardBox"><div class="cardScalable" style="position: relative;">
+      <div class="cardPadder cardPadder-backdrop" style="padding-bottom: 56.25%;"></div>
+      <div class="innerCardFooter" style="position: absolute; left: 0; right: 0; bottom: 0;"><div class="cardText cardTextCentered cardText-first" id="title"><bdi>Movies</bdi></div></div>
+    </div></div></div>`));
+  try {
+    const t = await styles(p, '#title', ['padding-left', 'padding-right']);
+    assert.deepEqual([t['padding-left'], t['padding-right']], ['8px', '8px']);
+  } finally {
+    await close();
+  }
+});
+
+test('touch screens: app-bar library links keep a 44px target; with a mouse they are 32px pills', async () => {
+  const bar = `
+    <header class="MuiPaper-root MuiAppBar-root MuiAppBar-positionFixed"><div class="MuiToolbar-root MuiToolbar-dense">
+      <a class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textInherit MuiButton-sizeMedium MuiButton-textSizeMedium" href="#/" id="link">Shows</a>
+      <div class="MuiButtonGroup-root MuiButtonGroup-text"><button class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButtonGroup-grouped" id="arrow">&lt;</button></div>
+    </div></header>`;
+  for (const [label, opts, height] of [['touch', { hasTouch: true, viewport: { width: 1024, height: 768 } }, 44], ['mouse', {}, 32]]) {
+    const { p, close } = await render(page(bar, { upstreamHead: '<style>.MuiButtonBase-root { display: inline-flex; align-items: center; }</style>' }), opts);
+    try {
+      const h = await p.$eval('#link', (el) => Math.round(el.getBoundingClientRect().height));
+      assert.equal(h, height, label);
+    } finally {
+      await close();
+    }
+  }
+});
+
+test('library toolbar (TV and legacy layouts): surface-2 buttons, Play All in the accent', async () => {
+  const { p, close } = await render(page(`
+    <div class="flex align-items-center">
+      <button is="paper-icon-button-light" class="btnPlayAll autoSize paper-icon-button-light" id="all"><span class="material-icons play_arrow"></span></button>
+      <button is="paper-icon-button-light" class="btnShuffle autoSize paper-icon-button-light" id="shuffle"><span class="material-icons shuffle"></span></button>
+      <button is="paper-icon-button-light" class="btnSort autoSize paper-icon-button-light" id="sort"><span class="material-icons sort_by_alpha"></span></button>
+    </div>`, { htmlClass: 'layout-tv' }), { reducedMotion: 'reduce' });
+  try {
+    const look = async (s) => { const x = await styles(p, s, ['background-color', 'color']); return [x['background-color'], x.color]; };
+    assert.deepEqual(await look('#all'), ['rgb(88, 86, 235)', 'rgb(255, 255, 255)']);
+    assert.deepEqual((await look('#shuffle'))[0], 'rgb(18, 24, 38)');
+    assert.deepEqual((await look('#sort'))[0], 'rgb(18, 24, 38)');
+  } finally {
+    await close();
+  }
+});
+
+test('multi-line fields, such as Custom CSS, are at least three lines tall', async () => {
+  const { p, close } = await render(page(`
+    <textarea is="emby-textarea" class="emby-textarea" rows="1" id="legacy"></textarea>
+    <div class="MuiInputBase-root MuiOutlinedInput-root MuiInputBase-multiline" id="mui"><textarea rows="1" class="MuiInputBase-input MuiInputBase-inputMultiline"></textarea></div>`));
+  try {
+    const h = await p.evaluate(() => ['#legacy', '#mui'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().height)));
+    assert.ok(h[0] >= 88 && h[1] >= 88, `heights ${h}`);
+  } finally {
+    await close();
+  }
+});
+
+test('audio dock: the progress line runs the full width of the dock', async () => {
+  const { p, close } = await render(page(`
+    <div class="nowPlayingBar" style="position: fixed; left: 0; right: 0; bottom: 0;"><div class="nowPlayingBarTop">
+      <div class="nowPlayingBarPositionContainer sliderContainer"><div class="sliderMarkerContainer"></div>
+        <div class="mdl-slider-container"><input type="range" class="mdl-slider"><div class="mdl-slider-background-flex-container" id="track"><div class="mdl-slider-background-flex"></div></div></div>
+      </div>
+    </div></div>`, { upstreamHead: '<style>.mdl-slider-background-flex-container { padding: 0 .54em; }</style>' }));
+  try {
+    const t = await styles(p, '#track', ['padding-left', 'padding-right']);
+    assert.deepEqual([t['padding-left'], t['padding-right']], ['0px', '0px']);
   } finally {
     await close();
   }

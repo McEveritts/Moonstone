@@ -6,7 +6,7 @@
  * McHub's title page: artwork above, an opaque surface-1 info band with the
  * 25px title, chips for ratings and media facts, a filled indigo Play next
  * to quiet surface-2 actions, and a label/value fact grid for people and
- * studios. The poster keeps Jellyfin's overlap and gains a 2px surface ring.
+ * studios. The poster keeps Jellyfin's overlap and gains a hairline frame.
  * ============================================================================
  */
 
@@ -62,19 +62,15 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   color: var(--ms-fg-body);
 }
 
-/* Poster: Jellyfin's overlap, McHub's 2px surface ring. */
+/* Poster: Jellyfin's overlap with McHub's 1px poster frame. The poster
+   overlaps the veiled backdrop and the info band, so the frame takes the
+   default hairline, one step brighter than a card's, to stay visible on
+   both. */
 .detailImageContainer .card .cardBox,
 .detailImageContainer .card .cardBox:not(.visualCardBox) {
-  border: 2px solid var(--ms-surface-1) !important;
+  border: 1px solid var(--ms-border-default) !important;
   border-radius: var(--ms-radius-lg) !important;
   background-color: var(--ms-surface-2) !important;
-}
-
-/* On phones the poster overlaps the veiled backdrop and the info band, and a
-   surface-1 ring disappears into both; a hairline-coloured ring keeps the
-   rounded frame visible. */
-.layout-mobile .detailImageContainer .card .cardBox {
-  border-color: var(--ms-border-default) !important;
 }
 
 .layout-mobile .detailImageContainer .card {
@@ -113,9 +109,11 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 }
 
 /* On season and episode pages the series and season names are links. They
-   keep their heading colours and show an accent underline on hover and focus. */
+   keep their heading's colour and weight, so the title reads the same as on
+   a movie or series page, and show an accent underline on hover and focus. */
 .nameContainer .button-link {
   color: inherit !important;
+  font-weight: inherit !important;
 }
 
 .nameContainer .button-link:focus-visible {
@@ -323,17 +321,29 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   font-weight: 500;
 }
 
+/* The grid keeps the page's section rhythm below it, so the section that
+   follows (Next Up, Seasons, Cast) doesn't crowd the last row of facts. */
 .itemDetailsGroup {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 1rem 1.5rem;
-  margin: 1.25rem 0;
+  margin: 1.25rem 0 2rem;
+}
+
+/* The TV layout's larger rem would fit only three 16rem columns beside the
+   poster, leaving a lone fourth fact on its own row. */
+.layout-tv .itemDetailsGroup {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
 }
 
 /* A season page has no people or studios, and an item may have no genres. An
    empty fact grid or genre line would still hold its margins open above the
    episode list. */
-.itemDetailsGroup:not(:has(.detailsGroupItem)),
+.itemDetailsGroup:not(:has(.detailsGroupItem)) {
+  display: none;
+}
+
+/* Kept apart from the :has() rule, so an engine without :has() still drops it. */
 .itemGenres:empty {
   display: none;
 }
@@ -352,7 +362,6 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   font-weight: 500 !important;
 }
 
-.detailsGroupItem .content,
 .detailsGroupItem .focuscontainer-x {
   color: var(--ms-fg-primary);
   font-size: var(--ms-text-base);
@@ -360,13 +369,11 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 
 /* People, studios and genres read as values (McHub's fact grid), and turn
    accent on hover like every other link. */
-.detailsGroupItem .content a,
 .detailsGroupItem .button-link {
   color: var(--ms-fg-primary) !important;
   font-weight: 500;
 }
 
-.detailsGroupItem .content a:hover,
 .detailsGroupItem .button-link:hover {
   color: var(--ms-accent) !important;
 }

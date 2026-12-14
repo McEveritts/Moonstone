@@ -502,7 +502,9 @@ function validateContract(css, { context = '' } = {}) {
     if (/^(-(webkit|moz)-)?box-shadow$/.test(d.prop) && !ALLOWED_BOX_SHADOW.has(lower)) {
       report(d, 'box-shadow must be none or var(--ms-shadow-popover)');
     }
-    if (/^border(-[a-z]+)*-radius$/.test(d.prop)) {
+    // The radius tokens themselves are held to the scale too, so a token or a
+    // preset can't bring in another corner size through var().
+    if (/^border(-[a-z]+)*-radius$/.test(d.prop) || d.prop.startsWith('--ms-radius-')) {
       const parts = splitTopLevel(lower, /[\s/]/);
       for (const p of parts) {
         if (!ALLOWED_RADIUS.has(p)) {
@@ -575,7 +577,7 @@ function main() {
       console.error('✖ moonstone.css is out of date. Run `npm run build` and commit the result.');
       process.exit(1);
     }
-    console.log(`✔ moonstone.css is up to date (${(css.length / 1024).toFixed(1)} KiB, sha256 ${sha.slice(0, 16)})`);
+    console.log(`✔ moonstone.css is up to date (${(Buffer.byteLength(css) / 1024).toFixed(1)} KiB, sha256 ${sha.slice(0, 16)})`);
     return;
   }
 

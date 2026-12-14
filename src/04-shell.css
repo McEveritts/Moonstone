@@ -493,6 +493,13 @@ a[data-role=button]:focus {
   color: var(--ms-bad) !important;
 }
 
+/* Jellyfin's React list and card buttons draw a played check in the error
+   colour, as they do a favourite's heart; played is ok here too. The icon is
+   the only hook, because the button's title is translated. */
+button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
+  color: var(--ms-ok) !important;
+}
+
 /* --------------------------------------------------------------------------
    5. Library toolbars, paging and the alpha picker
    -------------------------------------------------------------------------- */
@@ -501,6 +508,41 @@ a[data-role=button]:focus {
   color: var(--ms-fg-muted);
   font-size: var(--ms-text-sm);
   font-variant-numeric: tabular-nums;
+}
+
+/* The library toolbar of the TV and legacy layouts gets the default layout's
+   look: surface-2 buttons, with Play All filled in the accent. */
+.btnPlayAll.paper-icon-button-light,
+.btnShuffle.paper-icon-button-light,
+.btnSelectView.paper-icon-button-light,
+.btnSort.paper-icon-button-light,
+.btnFilter.paper-icon-button-light {
+  background-color: var(--ms-surface-2) !important;
+}
+
+.btnPlayAll.paper-icon-button-light,
+.btnPlayAll.paper-icon-button-light.show-focus:focus {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.btnPlayAll.paper-icon-button-light:active:not(:disabled) {
+  background-color: var(--ms-accent-strong-hover) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btnShuffle.paper-icon-button-light:hover:not(:disabled),
+  .btnSelectView.paper-icon-button-light:hover:not(:disabled),
+  .btnSort.paper-icon-button-light:hover:not(:disabled),
+  .btnFilter.paper-icon-button-light:hover:not(:disabled) {
+    background-color: var(--ms-surface-3) !important;
+  }
+
+  .btnPlayAll.paper-icon-button-light:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+    color: var(--ms-fg-on-accent) !important;
+  }
 }
 
 .alphaPickerButton {

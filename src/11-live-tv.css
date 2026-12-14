@@ -5,7 +5,7 @@
  *
  * McHub's EPG: a hairline grid of quiet surface-1 program tiles separated
  * by canvas gutters, a soft category tint instead of saturated blocks,
- * the airing program marked with accent-soft and a 2px indigo rule, and a
+ * the airing program marked with accent-soft and a 3px indigo rule, and a
  * channel column with muted numbers and 600-weight names. Also carries
  * Obsidian's channel-card and Home "Live TV" shortcut fixes.
  * ============================================================================
@@ -122,8 +122,7 @@
 /* Airing now: accent-soft fill, an indigo hairline just inside the tile and
    McHub's straight 3px indigo rule at its start. The rule is drawn inside the
    tile, so it runs exactly the tile's height and stops at its corners, which
-   are square at the start to meet it. A program that began earlier can have
-   its start scrolled under the channel column; the hairline still marks it. */
+   are square at the start to meet it. */
 .tvguide .programCell-active {
   background-color: var(--ms-guide-airing) !important;
   border-start-start-radius: 0 !important;
@@ -133,7 +132,15 @@
   color: var(--ms-fg-primary) !important;
 }
 
-.tvguide .programCell-active::before {
+/* The rule is drawn on the programme's name block, which fills the tile.
+   When a programme began before the guide's visible start, Jellyfin slides
+   that block to the visible edge and shows a "<", so the rule moves with it
+   and still marks the tile where it begins on screen. */
+.tvguide .programCell .guideProgramName {
+  align-self: stretch;
+}
+
+.tvguide .programCell-active .guideProgramName::before {
   content: "";
   position: absolute;
   top: 0;
@@ -142,6 +149,33 @@
   width: 3px;
   background-color: var(--ms-accent);
   pointer-events: none;
+}
+
+/* Jellyfin slides the name block without narrowing it, so a long title ran
+   past the tile's end and was cut mid-letter. Where the browser can tie an
+   animation to scrolling, the block's end padding grows by the part of the
+   tile scrolled out of view, so the title ends in an ellipsis inside the
+   tile. Elsewhere the title is clipped as in stock Jellyfin. */
+@supports (animation-timeline: view()) {
+  html:not([dir=rtl]) .tvguide .programCell {
+    view-timeline: --ms-guide-cell inline;
+  }
+
+  html:not([dir=rtl]) .tvguide .programCell .guideProgramName {
+    animation: ms-guide-name-inset linear both;
+    animation-timeline: --ms-guide-cell;
+    animation-range: exit-crossing 0% exit-crossing 100%;
+  }
+}
+
+@keyframes ms-guide-name-inset {
+  from {
+    padding-inline-end: 0.7em;
+  }
+
+  to {
+    padding-inline-end: calc(100% + 0.7em);
+  }
 }
 
 .guideProgramNameText {
@@ -159,6 +193,13 @@
 
 .guideProgramSecondaryInfo {
   font-weight: 400 !important;
+}
+
+/* Jellyfin lays the episode line out as a flex row, so the title inside it
+   needs its own ellipsis instead of being cut mid-letter at the tile's end. */
+.guideProgramSecondaryInfo .programSecondaryTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .guide-programTextIcon {
@@ -207,7 +248,7 @@
   border-end-start-radius: 0;
 }
 
-.tvguide .programCell-active:focus::before {
+.tvguide .programCell-active:focus .guideProgramName::before {
   display: none;
 }
 
@@ -230,12 +271,6 @@
   box-sizing: border-box;
   min-height: 7rem;
   padding-bottom: 62.5% !important;
-}
-
-.card[data-type=TvChannel] .cardOverlayFab-primary {
-  top: calc(50% - 44px) !important;
-  left: calc(50% - 22px) !important;
-  margin: 0 !important;
 }
 
 .card[data-type=TvChannel] .cardImageContainer.coveredImage {
@@ -276,6 +311,17 @@
 
 .card[data-type=TvChannel] .cardText-secondary:empty {
   display: none;
+}
+
+/* In the TV and legacy layouts the text sits in a footer, which pads and
+   stacks its lines like every other card's. */
+.card[data-type=TvChannel] .cardBox:has(> .cardFooter) {
+  display: block;
+  padding-bottom: 0 !important;
+}
+
+.card[data-type=TvChannel] .cardFooter .cardText {
+  padding: 0 !important;
 }
 
 /* --------------------------------------------------------------------------

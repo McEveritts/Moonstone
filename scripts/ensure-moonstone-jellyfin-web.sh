@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The helper runs as root from an apt hook: folders it creates are writable by
+# their owner only, whatever umask it was started with.
+umask 022
+
 SCRIPT_TAG='<script defer="defer" src="moonstone-xbox-nav.js"></script>'
 
 usage() {
@@ -56,19 +60,39 @@ elif [ $# -gt 1 ]; then
     exit 2
 fi
 
-WEB_DIR="${JELLYFIN_WEB_DIR:-/usr/share/jellyfin/web}"
-BACKUP_DIR="${JELLYFIN_BACKUP_DIR:-/var/backups/jellyfin}"
+# Drops trailing slashes: "[ -L link/ ]" follows the link and would let it through.
+strip_slashes() {
+    local name="$1"
+    while [ "${#name}" -gt 1 ] && [ "${name%/}" != "$name" ]; do
+        name="${name%/}"
+    done
+    printf '%s\n' "$name"
+}
+
+# Relative names are taken against the folder the helper was started in. It
+# then works from /, so nothing it runs picks up files from that folder.
+START_DIR="$PWD"
+absolute() {
+    case "$1" in
+        /*) printf '%s\n' "$1" ;;
+        *) printf '%s/%s\n' "$START_DIR" "$1" ;;
+    esac
+}
+
+WEB_DIR="$(absolute "$(strip_slashes "${JELLYFIN_WEB_DIR:-/usr/share/jellyfin/web}")")"
+BACKUP_DIR="$(absolute "$(strip_slashes "${JELLYFIN_BACKUP_DIR:-/var/backups/jellyfin}")")"
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 DEFAULT_SRC_JS="/usr/local/share/moonstone/moonstone-xbox-nav.js"
 if [ -n "${MOONSTONE_XBOX_JS:-}" ]; then
-    SRC_JS="$MOONSTONE_XBOX_JS"
+    SRC_JS="$(absolute "$MOONSTONE_XBOX_JS")"
 elif [ -e "$DEFAULT_SRC_JS" ] || [ -L "$DEFAULT_SRC_JS" ]; then
     SRC_JS="$DEFAULT_SRC_JS"
 else
     SRC_JS="$SCRIPT_DIR/moonstone-xbox-nav.js"
 fi
 RUN_UID="$(id -u)"
+cd /
 
 refuse() {
     printf 'Refusing to continue: %s\n' "$1" >&2
@@ -122,10 +146,8 @@ check_owner_mode() {
 # a link further up the path can't be swapped later. Trailing slashes are
 # dropped first: "[ -L link/ ]" follows the link and would let it through.
 trusted_dir() {
-    local dir="$1" physical walk
-    while [ "${#dir}" -gt 1 ] && [ "${dir%/}" != "$dir" ]; do
-        dir="${dir%/}"
-    done
+    local dir physical walk
+    dir="$(strip_slashes "$1")"
     if [ -z "$dir" ]; then
         refuse "an empty folder name"
     fi
@@ -188,11 +210,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-backup_index_html() {
-    local prefix="$1"
+# Creates the backup folder if it's missing and checks it. This runs before
+# anything else is written, so a refusal here leaves everything as it was.
+prepare_backup_dir() {
     # Only a missing folder is created: install -d would also reset the mode
     # and owner of one that's already there.
-    if [ ! -d "$BACKUP_DIR" ]; then
+    if [ ! -e "$BACKUP_DIR" ] && [ ! -L "$BACKUP_DIR" ]; then
         if [ "$RUN_UID" -eq 0 ]; then
             install -d -m 0755 -o root -g root -- "$BACKUP_DIR"
         else
@@ -200,7 +223,12 @@ backup_index_html() {
         fi
     fi
     BACKUP_DIR="$(trusted_dir "$BACKUP_DIR")" || exit 1
+}
 
+# Backups are kept: one per change to index.html, which on a package install
+# means one per jellyfin-web upgrade. They're small and safe to delete.
+backup_index_html() {
+    local prefix="$1"
     local ts target suffix
     ts="$(date +%Y%m%d%H%M%S)"
     target="$BACKUP_DIR/${prefix}-${ts}"
@@ -235,7 +263,7 @@ inject_script_tag() {
             close $oh or die "close $out: $!\n";
         ' "$in_file" "$out_file" "$SCRIPT_TAG"
     elif command -v python3 >/dev/null 2>&1; then
-        python3 - "$in_file" "$out_file" "$SCRIPT_TAG" <<'PYEOF'
+        python3 -I - "$in_file" "$out_file" "$SCRIPT_TAG" <<'PYEOF'
 import pathlib, sys
 
 src = pathlib.Path(sys.argv[1]).read_bytes()
@@ -286,7 +314,7 @@ strip_script_tag() {
             close $oh or die "close $out: $!\n";
         ' "$in_file" "$out_file"
     elif command -v python3 >/dev/null 2>&1; then
-        python3 - "$in_file" "$out_file" <<'PYEOF'
+        python3 -I - "$in_file" "$out_file" <<'PYEOF'
 import pathlib, re, sys
 
 src = pathlib.Path(sys.argv[1]).read_bytes()
@@ -314,7 +342,9 @@ NODEEOF
     fi
 }
 
-if [ ! -d "$WEB_DIR" ]; then
+# No Jellyfin Web here (the hook runs after every dpkg call): nothing to do.
+# Anything else at that path, such as a dangling link, is checked and refused.
+if [ ! -e "$WEB_DIR" ] && [ ! -L "$WEB_DIR" ]; then
     exit 0
 fi
 WEB_DIR="$(trusted_dir "$WEB_DIR")" || exit 1
@@ -329,6 +359,7 @@ trusted_dir "$BACKUP_CHECK" >/dev/null || exit 1
 
 if [ "$MODE" = "remove" ]; then
     if [ -f "$WEB_DIR/index.html" ] && grep -qF 'moonstone-xbox-nav.js' "$WEB_DIR/index.html"; then
+        prepare_backup_dir
         backup_index_html "index.html.pre-moonstone-remove"
         TMP_HTML="$(mktemp "$WEB_DIR/.index.html.tmp.XXXXXX")"
         strip_script_tag "$WEB_DIR/index.html" "$TMP_HTML"
@@ -351,6 +382,11 @@ if [ ! -e "$SRC_JS" ] && [ ! -L "$SRC_JS" ]; then
 fi
 SRC_JS="$(trusted_file "$SRC_JS")" || exit 1
 check_existing_file "$WEB_DIR/moonstone-xbox-nav.js"
+ADD_TAG=0
+if ! grep -qF 'moonstone-xbox-nav.js' "$WEB_DIR/index.html" && grep -qi '</body>' "$WEB_DIR/index.html"; then
+    ADD_TAG=1
+    prepare_backup_dir
+fi
 
 if [ ! -f "$WEB_DIR/moonstone-xbox-nav.js" ] || ! cmp -s "$SRC_JS" "$WEB_DIR/moonstone-xbox-nav.js"; then
     TMP_JS="$(mktemp "$WEB_DIR/.moonstone-xbox-nav.js.tmp.XXXXXX")"
@@ -363,7 +399,7 @@ if [ ! -f "$WEB_DIR/moonstone-xbox-nav.js" ] || ! cmp -s "$SRC_JS" "$WEB_DIR/moo
     TMP_JS=""
 fi
 
-if ! grep -qF 'moonstone-xbox-nav.js' "$WEB_DIR/index.html" && grep -qi '</body>' "$WEB_DIR/index.html"; then
+if [ "$ADD_TAG" -eq 1 ]; then
     backup_index_html "index.html.pre-moonstone"
     TMP_HTML="$(mktemp "$WEB_DIR/.index.html.tmp.XXXXXX")"
     inject_script_tag "$WEB_DIR/index.html" "$TMP_HTML"

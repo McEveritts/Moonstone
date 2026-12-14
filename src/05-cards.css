@@ -127,6 +127,13 @@
   background-color: transparent !important;
 }
 
+/* Titles drawn over the artwork keep an inset from the tag's edges, as in
+   Jellyfin (chapter cards pad their strip instead, below). */
+.innerCardFooter > .cardText {
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+
 /* Chapter cards: the chapter name and its start time sit in an opaque
    surface-1 strip along the bottom of the image, under a hairline, so they
    read like every other card's caption and no artwork shows through. */
@@ -357,9 +364,10 @@
   background-color: var(--ms-media-tag-bg) !important;
 }
 
-/* Touch layouts put a play button in a card's bottom corner. It is a small
-   player island: a 32px circle in the islands' fill and hairline, inside a
-   44px target. */
+/* Touch layouts put a card's buttons in its bottom corner, as do the hover
+   overlay's played, favourite and More buttons. Each is a small player
+   island: a 32px circle in the islands' fill and hairline, inside a 44px
+   target. Play is McHub's indigo play disc. */
 .cardOverlayButton-br > .cardOverlayButton {
   padding: 6px !important;
 }
@@ -379,6 +387,26 @@
   background-color: var(--ms-surface-3) !important;
 }
 
+/* The circle carries the hover and press states, so the 44px target around
+   it stays clear. */
+.cardOverlayButton-br:not(.MuiButtonGroup-root) > .cardOverlayButton.paper-icon-button-light,
+.cardOverlayButton.cardOverlayButton-br.paper-icon-button-light:not(.cardOverlayButton-centered) {
+  background-color: transparent !important;
+}
+
+/* (On classic touch cards the play button carries cardOverlayButton-br
+   itself.) */
+.cardOverlayButton-br[data-action="play"]:not(.cardOverlayButton-centered) .cardOverlayButtonIcon {
+  border-color: transparent;
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.cardOverlayButton-br[data-action="play"]:not(.cardOverlayButton-centered):hover .cardOverlayButtonIcon,
+.cardOverlayButton-br[data-action="play"]:not(.cardOverlayButton-centered):focus .cardOverlayButtonIcon {
+  background-color: var(--ms-accent-strong-hover) !important;
+}
+
 /* The library grid's React cards draw the poster play button as a plain icon
    button with no icon box, so the circle is the button itself, 6px inside the
    corner. */
@@ -396,6 +424,17 @@
   border-radius: 50% !important;
   background-color: var(--ms-player-scrim) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+.MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton[data-action="play"] {
+  border-color: transparent !important;
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+.MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton[data-action="play"]:hover,
+.MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton[data-action="play"]:focus {
+  background-color: var(--ms-accent-strong-hover) !important;
 }
 
 .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton svg {
@@ -582,15 +621,28 @@
   background-color: var(--ms-surface-1);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .vertical-list > .listItem-largeImage:hover {
     border-color: var(--ms-border-default);
     background-color: var(--ms-surface-2) !important;
   }
 }
 
+/* Episode stills are 16:9. Jellyfin's box is 3:2 (about 1.4:1 on narrow
+   screens), which crops their sides, so the image keeps the still's shape.
+   On phones it is a little wider, so the still stays readable beside its
+   play button and watched badge. */
 .vertical-list > .listItem-largeImage .listItemImage-large {
+  height: auto !important;
+  aspect-ratio: 16 / 9;
+  align-self: center;
   border-radius: var(--ms-radius-md) !important;
+}
+
+@media (max-width: 30em) {
+  .vertical-list > .listItem-largeImage .listItemImage-large {
+    width: 32vw !important;
+  }
 }
 
 .vertical-list > .listItem-largeImage .listItemBody > .listItemBodyText:first-child {
@@ -605,20 +657,21 @@
   margin-bottom: 0;
 }
 
-/* The play button on a row's image: a round player island, like the corner
-   play button on touch cards, that turns accent on hover, instead of
-   upstream's cyan tint and zoom. */
+/* The play button on a row's image: McHub's indigo play disc, like the
+   corner play button on touch cards, instead of upstream's dark circle with
+   a cyan tint and zoom on hover. */
 .listItemImageButton {
   box-sizing: border-box;
-  border: 1px solid var(--ms-player-border);
+  border: 0;
   border-radius: 50% !important;
-  background-color: var(--ms-player-scrim) !important;
-  color: var(--ms-fg-primary) !important;
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
   transition: background-color var(--ms-duration) var(--ms-ease) !important;
 }
 
-.listItemImageButton:hover {
-  background-color: var(--ms-accent-strong) !important;
+.listItemImageButton:hover:not(:disabled),
+.listItemImageButton:active:not(:disabled) {
+  background-color: var(--ms-accent-strong-hover) !important;
   color: var(--ms-fg-on-accent) !important;
   transform: none !important;
 }
@@ -699,12 +752,13 @@
   color: var(--ms-fg-muted) !important;
 }
 
+/* A row's action buttons are muted; the play disc on its image is not. */
 .listItemButton,
-.listItem .paper-icon-button-light {
+.listItem .paper-icon-button-light:not(.listItemImageButton) {
   color: var(--ms-fg-muted) !important;
 }
 
 .listItemButton:hover,
-.listItem .paper-icon-button-light:hover {
+.listItem .paper-icon-button-light:not(.listItemImageButton):hover {
   color: var(--ms-fg-primary) !important;
 }

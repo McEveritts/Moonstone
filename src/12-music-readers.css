@@ -92,6 +92,12 @@
   background-color: var(--ms-track) !important;
 }
 
+/* The progress line runs edge to edge, like the dock under it, instead of
+   stopping 8px short of each end. */
+.nowPlayingBarPositionContainer .mdl-slider-background-flex-container {
+  padding-inline: 0 !important;
+}
+
 /* The progress line sits on the dock's top edge, so its thumb would hang over
    the page above. It shows while the dock is hovered, focused or dragged. */
 .nowPlayingBarPositionSlider::-webkit-slider-thumb {

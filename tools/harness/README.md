@@ -2,7 +2,7 @@
 
 A reproducible, **disposable, loopback-only** Jellyfin 12.4 instance with a generated,
 copyright-free library, plus a Playwright runner that screenshots the real Jellyfin web
-client in 46 UI states (home, libraries, details, music, Live TV guide, readers, dialogs,
+client in 44 UI states (home, libraries, details, music, Live TV guide, readers, dialogs,
 video OSD …). It is used to test the Moonstone Custom CSS theme against stock Jellyfin.
 
 Everything here is fictional and generated: titles, people, posters (flat geometric SVG art

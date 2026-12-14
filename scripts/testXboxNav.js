@@ -403,6 +403,67 @@ test('3. GamepadB closes open #filter-popover and blocks window keydown back spy
   }
 });
 
+test('3b. Back/B and Escape are left to a classic Jellyfin dialog opened over an MUI popover', async () => {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  try {
+    await page.setContent(buildPageHtml({
+      layoutClass: 'layout-tv',
+      bodyHtml: `<button id="menu-trigger" type="button">Menu</button>`
+    }));
+    // Jellyfin's dialog helper closes a classic dialog on Back from a window listener.
+    await page.evaluate(() => {
+      window.__windowBackSpyHits = [];
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'GamepadB' || e.keyCode === 196 || e.key === 'Escape' || e.keyCode === 27) {
+          window.__windowBackSpyHits.push({ key: e.key, prevented: e.defaultPrevented });
+        }
+      });
+    });
+    await page.addScriptTag({ content: xboxNavScript });
+    await page.evaluate(() => {
+      const popover = document.createElement('div');
+      popover.id = 'menu-popover';
+      popover.className = 'MuiPopover-root MuiModal-root';
+      popover.innerHTML = `<div class="MuiBackdrop-root"></div>
+        <div class="MuiPopover-paper" tabindex="-1"><button id="item-1" class="MuiButtonBase-root MuiAccordionSummary-root" type="button">Item</button></div>`;
+      window.__muiEscapes = 0;
+      popover.addEventListener('keydown', (e) => { if (e.key === 'Escape') { window.__muiEscapes += 1; e.stopPropagation(); popover.remove(); } });
+      document.body.appendChild(popover);
+    });
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'item-1');
+    // An action sheet opens over it, in Jellyfin's .dialogContainer (z-index 999999).
+    await page.evaluate(() => {
+      const container = document.createElement('div');
+      container.className = 'dialogContainer';
+      container.style.cssText = 'position: fixed; inset: 0; z-index: 999999;';
+      container.innerHTML = `<div class="focuscontainer dialog actionsheet-not-fullscreen actionSheet opened" style="position: fixed; top: 100px; left: 100px; width: 200px; height: 120px;">
+        <button id="sheet-row" class="listItem listItem-button actionSheetMenuItem" type="button">Row</button></div>`;
+      document.body.appendChild(container);
+      document.getElementById('sheet-row').focus();
+    });
+    for (const key of [{ key: 'GamepadB', keyCode: 196 }, { key: 'Escape', keyCode: 27 }]) {
+      await page.evaluate((k) => {
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { ...k, which: k.keyCode, bubbles: true, cancelable: true }));
+      }, key);
+    }
+    assert.ok(await page.evaluate(() => Boolean(document.getElementById('menu-popover'))), 'the MUI popover under the sheet stays open');
+    assert.equal(await page.evaluate(() => window.__muiEscapes), 0, 'no Escape was sent to the popover');
+    assert.deepEqual(await page.evaluate(() => window.__windowBackSpyHits), [
+      { key: 'GamepadB', prevented: false },
+      { key: 'Escape', prevented: false }
+    ], 'Back and Escape reach Jellyfin, which closes the sheet');
+    // With the sheet gone, Back closes the popover again.
+    await page.evaluate(() => {
+      document.querySelector('.dialogContainer').remove();
+      document.getElementById('item-1').focus();
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'GamepadB', keyCode: 196, which: 196, bubbles: true, cancelable: true }));
+    });
+    await page.waitForFunction(() => !document.getElementById('menu-popover'));
+  } finally {
+    await page.close();
+  }
+});
+
 test('4. ArrowDown / ArrowUp inside #filter-popover and #selectview-popover in .layout-desktop roves focus sequentially', async () => {
   const filterPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {
@@ -666,10 +727,14 @@ function snapshot(file) {
   return { mode: st.mode & 0o7777, text: fs.readFileSync(file, 'utf8') };
 }
 
-function runHelper(args, env) {
+function runHelper(args, env, { cwd, umask } = {}) {
+  const helper = path.join(__dirname, 'ensure-moonstone-jellyfin-web.sh');
+  // A umask is set by a bash that then runs the helper in its place.
+  const [file, argv] = umask === undefined ? [helper, args] : ['bash', ['-c', `umask ${umask} && exec "$0" "$@"`, helper, ...args]];
   try {
-    const stdout = execFileSync(path.join(__dirname, 'ensure-moonstone-jellyfin-web.sh'), args, {
+    const stdout = execFileSync(file, argv, {
       env,
+      cwd,
       encoding: 'utf8',
       stdio: 'pipe'
     });
@@ -899,6 +964,18 @@ test('8. ensure-moonstone-jellyfin-web.sh refuses sources and folders that anyon
       fs.symlinkSync(makeDir(path.join(caseDir, 'real-backups')), backupDir);
       env.JELLYFIN_BACKUP_DIR = `${backupDir}/`;
     });
+    expectRefusal('dangling symlinked backup folder named with a trailing slash', ({ caseDir, backupDir, env }) => {
+      fs.symlinkSync(path.join(caseDir, 'not-there'), backupDir);
+      env.JELLYFIN_BACKUP_DIR = `${backupDir}/`;
+    });
+    expectRefusal('dangling symlinked web folder', ({ caseDir, env }) => {
+      const link = path.join(caseDir, 'web-link');
+      fs.symlinkSync(path.join(caseDir, 'not-there'), link);
+      env.JELLYFIN_WEB_DIR = link;
+    });
+    expectRefusal('web folder that is a file', ({ caseDir, env }) => {
+      env.JELLYFIN_WEB_DIR = makeFile(path.join(caseDir, 'web-file'), 'not a folder\n');
+    });
     expectRefusal('group-writable index.html', ({ webDir }) => {
       fs.chmodSync(path.join(webDir, 'index.html'), 0o664);
     });
@@ -923,7 +1000,7 @@ test('8. ensure-moonstone-jellyfin-web.sh refuses sources and folders that anyon
   }
 });
 
-test('9. ensure-moonstone-jellyfin-web.sh keeps an existing backup folder as it is, takes trailing slashes on real folders, and removes a linked script without following it', () => {
+test('9. ensure-moonstone-jellyfin-web.sh keeps an existing backup folder as it is, takes trailing slashes on real folders, removes a linked script without following it, and creates 0755 folders whatever the umask', () => {
   const tmpRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'moonstone-xbox-keep-')));
   try {
     fs.chmodSync(tmpRoot, 0o700);
@@ -953,17 +1030,41 @@ test('9. ensure-moonstone-jellyfin-web.sh keeps an existing backup folder as it 
     assert.equal(fs.readFileSync(keep, 'utf8'), 'keep me\n');
     assert.doesNotMatch(fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'), /moonstone-xbox-nav\.js/);
     assert.equal(fs.statSync(backupDir).mode & 0o7777, 0o700);
+
+    // Started with a umask that lets the group write, from another folder and
+    // with relative names: the backup folders it creates are still 0755, so it
+    // trusts them and installs.
+    const nested = path.join(tmpRoot, 'new-backups', 'deeper', 'jellyfin');
+    const relEnv = {
+      ...process.env,
+      JELLYFIN_WEB_DIR: 'web',
+      JELLYFIN_BACKUP_DIR: path.relative(tmpRoot, nested),
+      MOONSTONE_XBOX_JS: path.relative(tmpRoot, src)
+    };
+    const loose = runHelper([], relEnv, { cwd: tmpRoot, umask: '0002' });
+    assert.equal(loose.status, 0, loose.stderr);
+    assert.match(fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'), /moonstone-xbox-nav\.js/);
+    for (const dir of [path.join(tmpRoot, 'new-backups'), path.dirname(nested), nested]) {
+      assert.equal(fs.statSync(dir).mode & 0o7777, 0o755, `${dir} is created 0755`);
+    }
+    assert.equal(fs.readdirSync(nested).length, 1, 'one backup written');
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
 
-test('10. ensure-moonstone-jellyfin-web.sh edits index.html the same way with perl, python3 or node', () => {
+test('10. ensure-moonstone-jellyfin-web.sh edits index.html the same way with perl, python3 or node, without loading modules from the folder it was started in', () => {
   const tmpRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'moonstone-xbox-tools-')));
   try {
     fs.chmodSync(tmpRoot, 0o700);
     const srcDirTmp = makeDir(path.join(tmpRoot, 'src'));
     const srcJsPath = makeFile(path.join(srcDirTmp, 'moonstone-xbox-nav.js'), xboxNavScript);
+    // Modules planted where the helper is started: python3 must not import them.
+    const plantDir = makeDir(path.join(tmpRoot, 'planted'));
+    const marker = path.join(tmpRoot, 'planted-module-ran');
+    for (const mod of ['pathlib', 're', 'sys']) {
+      makeFile(path.join(plantDir, `${mod}.py`), `open(${JSON.stringify(marker)}, "w").write("${mod}")\n`);
+    }
     const variants = [
       { name: 'perl', exclude: [], needs: 'perl' },
       { name: 'python3', exclude: ['perl'], needs: 'python3' },
@@ -984,16 +1085,17 @@ test('10. ensure-moonstone-jellyfin-web.sh edits index.html the same way with pe
         JELLYFIN_BACKUP_DIR: path.join(tmpRoot, `backups-${variant.name}`),
         MOONSTONE_XBOX_JS: srcJsPath
       };
-      const install = runHelper([], env);
+      const install = runHelper([], env, { cwd: plantDir });
       assert.equal(install.status, 0, `${variant.name}: ${install.stderr}`);
       assert.equal(
         fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'),
         `<html><body><p>x</p>${helperTag}</BODY></html>`,
         `${variant.name} injects the tag before the last </body>`
       );
-      const remove = runHelper(['--remove'], env);
+      const remove = runHelper(['--remove'], env, { cwd: plantDir });
       assert.equal(remove.status, 0, `${variant.name}: ${remove.stderr}`);
       assert.equal(fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'), html, `${variant.name} restores the bytes`);
+      assert.equal(fs.existsSync(marker), false, `${variant.name}: no module was loaded from the starting folder`);
       assert.equal(fs.existsSync(path.join(webDir, 'moonstone-xbox-nav.js')), false);
     }
     assert.ok(ran >= 2, 'at least the node path and one other editor were exercised');

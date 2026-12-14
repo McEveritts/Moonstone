@@ -51,7 +51,7 @@ If you run Jellyfin Web on your own server and use a keyboard, TV remote or Xbox
 
 - When a popover (filter, sort, view or any other MUI popover) opens from a keyboard or remote, focus moves into it. The TV layout's legacy filter dialog gets the same fix.
 - MUI menu items become focusable, and Enter, Space or `GamepadA` activates them.
-- Back/B closes the open popover or dialog instead of leaving the page, and focus goes back to the button that opened it.
+- Back/B closes the open popover or dialog instead of leaving the page, and focus goes back to the button that opened it. When a classic Jellyfin dialog opens over a popover, Back/B and Escape go to that dialog first.
 - Up/Down moves focus inside the filter, sort and view popovers in the desktop layout.
 - Escape is left to MUI, so an open list inside a popover closes before the popover does. While a popover is open, Escape never reaches Jellyfin's Back handler.
 
@@ -83,7 +83,7 @@ On Debian and Ubuntu package installs (`/usr/share/jellyfin/web`), upgrading `je
    sudo /usr/local/sbin/ensure-moonstone-jellyfin-web
    ```
 
-   Don't keep the source in `/etc/jellyfin`: the Jellyfin service account can write to that folder. The helper runs as root, so it refuses a source that is a symbolic link, or that sits in a file or folder anyone but root can change. It also refuses a web or backup folder like that, a linked web or backup folder (with or without a trailing slash), and an `index.html` or installed `moonstone-xbox-nav.js` that is a link or that anyone but root can change. It changes nothing when it refuses, and it never changes the mode or owner of a backup folder that already exists.
+   Don't keep the source in `/etc/jellyfin`: the Jellyfin service account can write to that folder. The helper runs as root, so it refuses a source that is a symbolic link, or that sits in a file or folder anyone but root can change. It also refuses a web or backup folder like that, a linked web or backup folder (with or without a trailing slash, and also when the link leads nowhere), and an `index.html` or installed `moonstone-xbox-nav.js` that is a link or that anyone but root can change. It checks everything before it writes anything, so it changes nothing when it refuses, and it never changes the mode or owner of a backup folder that already exists. It works from `/` with a `022` umask, whatever it was started with.
 
 2. Add the APT hook:
 
@@ -110,7 +110,7 @@ On Debian and Ubuntu package installs (`/usr/share/jellyfin/web`), upgrading `je
    sudo rm -rf /usr/local/share/moonstone
    ```
 
-The helper backs up `index.html` to `/var/backups/jellyfin` before changing it. If you already use Obsidian's helper, keep one of the two hooks, not both.
+The helper backs up `index.html` to `/var/backups/jellyfin` before changing it, and keeps every backup: one each time it changes the file, so one per `jellyfin-web` upgrade on a package install. They're small, and you can delete old ones whenever you like. If you already use Obsidian's helper, keep one of the two hooks, not both.
 
 </details>
 

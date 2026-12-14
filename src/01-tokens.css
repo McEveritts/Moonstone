@@ -83,7 +83,7 @@
   --ms-scrim: rgba(7, 9, 14, 0.7); /* the canvas, so a dimmed page keeps its hue */
   --ms-backdrop-veil: rgba(7, 9, 14, 0.9);
   --ms-backdrop-veil-hero: rgba(7, 9, 14, 0.5); /* item-page hero band only */
-  --ms-backdrop-veil-login: rgba(7, 9, 14, 0.97); /* a server's splash screen behind sign-in */
+  --ms-backdrop-veil-login: rgba(7, 9, 14, 1);   /* covers a server's splash screen behind sign-in */
 
   /* --- Player (flat islands over video) --- */
   --ms-player-scrim: rgba(12, 16, 24, 0.94);
@@ -100,9 +100,12 @@
   --ms-subtitle-lift: var(--ms-player-dock-clearance); /* subtitles move up this far while the controls show */
 
   /* --- Typography (rem against Jellyfin's 93% / 90% / 125% root) --- */
-  --ms-font-ui: "Moonstone Inter", "Noto Sans", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR",
-    "Noto Sans SC", "Noto Sans TC", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  /* Jellyfin's regional Noto Sans families, in the order Jellyfin uses for the
+     UI language (set per language after this block). */
+  --ms-font-cjk: "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC";
+  --ms-font-ui: "Moonstone Inter", "Noto Sans", var(--ms-font-cjk), ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Noto Color Emoji";
   --ms-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --ms-text-xs: 0.84rem;    /* 12.5px desktop */
   --ms-text-sm: 0.9rem;     /* 13.4px */
@@ -216,6 +219,26 @@
   --jf-font-family: var(--ms-font-ui) !important;
 }
 
+/* Jellyfin puts the regional Noto Sans family for the UI language first, so
+   Han characters take Japanese, Korean, Simplified or Traditional Chinese
+   forms to match. Moonstone keeps that order behind Inter. Hong Kong Chinese
+   and every other language use the order above. */
+html[lang|=ja] {
+  --ms-font-cjk: "Noto Sans JP", "Noto Sans HK", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC";
+}
+
+html[lang|=ko] {
+  --ms-font-cjk: "Noto Sans KR", "Noto Sans HK", "Noto Sans JP", "Noto Sans SC", "Noto Sans TC";
+}
+
+html[lang|=zh-CN] {
+  --ms-font-cjk: "Noto Sans SC", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans TC";
+}
+
+html[lang|=zh-TW] {
+  --ms-font-cjk: "Noto Sans TC", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC";
+}
+
 /* The 10-foot layout keeps the rem scale; only the touch target grows. */
 .layout-tv {
   --ms-touch-target: 56px;
@@ -224,11 +247,11 @@
 }
 
 /* Phones: the player islands sit 8px inside the frame, so the dock keeps its
-   buttons on one row (see 07-player-osd.css), and subtitles lift less. */
+   buttons on one row (see 07-player-osd.css): 97px tall, 8px from the bottom. */
 @media (max-width: 30em) {
   :root {
     --ms-player-inset: 8px;
-    --ms-player-dock-clearance: 96px;
+    --ms-player-dock-clearance: 105px;
   }
 }
 

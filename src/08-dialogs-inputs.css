@@ -169,6 +169,13 @@
   outline-offset: -2px !important;
 }
 
+/* Delete keeps its tone, like its icon, when hovered or focused (6:1 on
+   either fill). */
+.actionSheetMenuItem[data-id="delete"]:hover,
+.actionSheetMenuItem[data-id="delete"]:focus {
+  color: var(--ms-bad) !important;
+}
+
 .actionsheetMenuItemIcon {
   color: var(--ms-fg-muted);
   font-size: 20px !important;
@@ -231,6 +238,13 @@
 .MuiPopover-paper,
 .MuiMenu-paper {
   border-radius: var(--ms-radius-md) !important;
+}
+
+/* The library toolbar's filter, sort and view panels float 6px below their
+   button, as McHub's dropdowns do, instead of touching it. (Menus keep
+   Jellyfin's placement.) */
+.MuiPopover-paper:not(.MuiMenu-paper) {
+  margin-top: 6px;
 }
 
 .MuiDialog-paper {
@@ -600,7 +614,9 @@
   background-color: var(--ms-surface-2) !important;
 }
 
-.MuiButtonBase-root.Mui-focusVisible,
+/* Menu rows draw their ring inside the row (see above), so it doesn't spill
+   over the rows next to them. */
+.MuiButtonBase-root.Mui-focusVisible:not(.MuiMenuItem-root),
 .MuiButton-root:focus-visible,
 .MuiIconButton-root:focus-visible {
   outline: 2px solid var(--ms-focus) !important;
@@ -706,8 +722,16 @@
   padding-left: 2.2em !important;
 }
 
+/* Multi-line fields, such as Custom CSS, are at least three lines tall, so
+   an empty one reads as a text area rather than a one-line field. */
 .emby-textarea {
+  min-height: 88px;
   padding: 8px 11px !important;
+}
+
+.MuiInputBase-multiline {
+  min-height: 88px;
+  align-items: flex-start !important;
 }
 
 .emby-input::placeholder,
@@ -858,6 +882,12 @@
 .MuiInputLabel-root.Mui-focused,
 .MuiFormLabel-root.Mui-focused {
   color: var(--ms-accent) !important;
+}
+
+/* An empty field's label sits inside it like a placeholder, so it is muted
+   until the field is focused or filled; otherwise it reads as a value. */
+.MuiInputLabel-root:not(.MuiInputLabel-shrink):not(.Mui-focused) {
+  color: var(--ms-fg-muted) !important;
 }
 
 /* MUI shrinks a field's floating label to 75% of 1rem, about 11px at

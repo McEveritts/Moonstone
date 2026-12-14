@@ -60,6 +60,13 @@
   padding-block: 0 !important;
 }
 
+/* On touch screens they keep a 44px target, still inside the 48px bar. */
+@media (pointer: coarse) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeMedium:not(.MuiButtonGroup-grouped) {
+    height: 44px !important;
+  }
+}
+
 /* The server name (home link) and a library's view switcher read as titles. */
 .MuiAppBar-root:not(.osdHeader) .MuiButton-sizeLarge.MuiButton-colorInherit {
   color: var(--ms-fg-primary) !important;
@@ -102,8 +109,10 @@
   }
 }
 
+/* A disabled paging arrow (everything fits on one page) drops its fill, so
+   it reads as an arrow that can't be used rather than an empty dark box. */
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.Mui-disabled {
-  background-color: var(--ms-surface-1) !important;
+  background-color: transparent !important;
   color: var(--ms-fg-faint) !important;
 }
 

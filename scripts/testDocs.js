@@ -18,6 +18,7 @@ const build = require('../build.js');
 const pkg = require('../package.json');
 
 const tokensCss = fs.readFileSync(path.join(ROOT, 'src', '01-tokens.css'), 'utf8');
+const built = fs.readFileSync(path.join(ROOT, 'moonstone.css'), 'utf8');
 const DOCS = ['README.md', 'CHANGELOG.md', 'docs/screenshots/README.md', 'tools/harness/README.md',
   ...fs.readdirSync(path.join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`)];
 
@@ -193,7 +194,8 @@ test('every preset is valid Moonstone CSS that only sets real tokens', () => {
   for (const css of blocks) {
     assert.doesNotThrow(() => build.validateSyntax(css), css);
     assert.doesNotThrow(() => build.validateOffline(css), css);
-    assert.doesNotThrow(() => build.validateContract(css), css);
+    // A preset is pasted after the theme, so the theme's tokens count as set.
+    assert.doesNotThrow(() => build.validateContract(css, { context: built }), css);
     for (const t of tokenMap(css).keys()) assert.ok(defaults.has(t), `preset sets unknown token ${t}`);
     for (const m of css.matchAll(/var\((--ms-[a-z0-9-]+)/g)) assert.ok(defaults.has(m[1]), `preset uses unknown token ${m[1]}`);
   }

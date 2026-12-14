@@ -129,6 +129,13 @@
   padding-left: 4px !important;
 }
 
+/* The end time mirrors the start time: inset from the dock's edge by the same
+   4px, not from the slider. */
+.osdTextContainer.endTimeText {
+  padding-left: 0 !important;
+  padding-right: 4px !important;
+}
+
 .osdTitle,
 .osdMainTextContainer .osdTitle {
   color: var(--ms-fg-primary) !important;
@@ -202,12 +209,6 @@
   background-color: var(--ms-player-btn-active) !important;
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: -2px;
-}
-
-/* Play / pause is the one filled control, like McHub's dock. */
-.videoOsdBottom .btnPause {
-  background-color: var(--ms-player-surface) !important;
-  border: 1px solid var(--ms-player-border);
 }
 
 .videoOsdBottom .btnRecord .material-icons,
@@ -637,13 +638,25 @@
 /* Jellyfin opens the player's settings, audio and subtitle menus over the
    button that opened them, which puts them across the dock. While the player
    page is showing, they open upwards from just above it instead; Jellyfin's
-   horizontal placement is kept. The SyncPlay menu opens from the top bar, so
-   it stays by its button. */
-html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen):not(.syncPlayGroupMenu) {
+   horizontal placement is kept. Menus that open from the top bar stay by
+   their button: SyncPlay's, and the Play On (cast) menu of the TV and legacy
+   layouts. Both have bordered rows, which no dock menu has. */
+html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen):not(.syncPlayGroupMenu):not(:has(.listItem-border)) {
   box-sizing: border-box;
   top: auto !important;
   bottom: calc(var(--ms-player-dock-clearance) + 8px) !important;
   max-height: calc(100% - var(--ms-player-dock-clearance) - 24px) !important;
+}
+
+/* On a phone, where a menu is nearly as wide as the dock, its end edge lines
+   up with the dock's, so the two read as sibling islands. (Jellyfin keeps
+   menus 20px from the window's edge; the dock is 8px from it there.) Wider
+   screens keep each menu by its button. */
+@media (max-width: 30em) {
+  html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen):not(.syncPlayGroupMenu):not(:has(.listItem-border)) {
+    inset-inline-start: auto !important;
+    inset-inline-end: var(--ms-player-inset) !important;
+  }
 }
 
 /* Subtitle appearance stays Jellyfin's (Settings > Subtitles). Upstream lets

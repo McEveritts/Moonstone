@@ -106,11 +106,12 @@ Moonstone embeds Inter (latin subset) so text looks the same in every browser. T
 ```css
 /* --- MOONSTONE PRESET: SYSTEM FONT --- */
 :root {
-  --ms-font-ui: "Noto Sans", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC",
-    "Noto Sans TC", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji" !important;
+  --ms-font-ui: "Noto Sans", var(--ms-font-cjk), system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji" !important;
 }
 ```
+
+`--ms-font-cjk` holds Jellyfin's Chinese, Japanese and Korean Noto Sans families in the order Jellyfin picks for the UI language, so Han characters keep the right regional forms.
 
 The embedded font stays inside `moonstone.css`, but browsers only decode a font face when it's used, so this preset saves the decoding work and not the download.
 
@@ -139,17 +140,26 @@ With **Settings → Display → Backdrops** turned on, Moonstone lays a 90% canv
 
 Values below about `0.7` can make muted text hard to read over bright artwork.
 
-## Subtitles at the top
+The sign-in page sits on the flat canvas, as McHub's does, so a server's splash screen (**Dashboard → Branding**) doesn't show behind it. To let it through, give the sign-in veil some transparency:
+
+```css
+/* --- MOONSTONE PRESET: SPLASH SCREEN BEHIND SIGN-IN --- */
+:root {
+  --ms-backdrop-veil-login: rgba(7, 9, 14, 0.85) !important;
+}
+```
+
+## Still subtitles
 
 While the player controls are showing, Moonstone moves subtitles up by the height of the control dock so the dock doesn't cover them. If you place subtitles at the top of the screen (**Settings → Subtitles → Vertical position** 0 or above), Jellyfin's own subtitle layer (Edge, Firefox, Safari and the TV apps) is left where it is.
 
 Chrome and other Chromium browsers are different. With Jellyfin's default subtitle styling they draw native captions, and CSS can't tell a caption at the top from one at the bottom. The lift moves top captions out of the picture, so **they're hidden while the player controls show**, which includes whenever playback is paused. You have two ways round it:
 
 - Set **Subtitle styling** to **Custom** on the same settings page. Jellyfin then draws the subtitles itself, top captions stay where they are, and bottom captions still move clear of the dock.
-- Or keep subtitles still everywhere with this preset. Captions near the bottom can then sit behind the dock while it shows.
+- Or keep subtitles still everywhere with the Still subtitles preset. Captions near the bottom can then sit behind the dock while it shows.
 
 ```css
-/* --- MOONSTONE PRESET: KEEP SUBTITLES STILL --- */
+/* --- MOONSTONE PRESET: STILL SUBTITLES --- */
 :root {
   --ms-subtitle-lift: 0px !important;
 }

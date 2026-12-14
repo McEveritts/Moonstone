@@ -36,13 +36,6 @@ body {
   opacity: 1 !important;
 }
 
-/* Video surfaces stay pure black for correct letterboxing. */
-.videoPlayerContainer,
-.htmlvideoplayer,
-.videoPlayerContainer-onTop {
-  background-color: #000000 !important;
-}
-
 /* Text selection and caret in the accent. */
 ::selection {
   background-color: var(--ms-selection);

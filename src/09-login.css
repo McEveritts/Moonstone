@@ -9,7 +9,8 @@
  * secondary actions (manual sign-in, Quick Connect, forgotten password,
  * change server) outside its form, so the panel continues under them as its
  * footer, and the server's login disclaimer reads as McHub footer copy. The
- * user picker shares the panel's width, three avatars to a row.
+ * user picker shares the panel's width, three avatars to a row. In the TV
+ * layout every step is one wider panel.
  * ============================================================================
  */
 
@@ -29,8 +30,9 @@
   margin-bottom: auto;
 }
 
-/* A server's splash screen shows behind the sign-in page. A deeper veil
-   there keeps it from competing with the panel. */
+/* A server's splash screen shows behind the sign-in page. McHub's sign-in
+   sits on the flat canvas, so the veil there covers it; docs/presets.md shows
+   how to let it through. */
 html:has(#loginPage:not(.hide)) .backgroundContainer.withBackdrop {
   background-color: var(--ms-backdrop-veil-login) !important;
 }
@@ -69,9 +71,13 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   padding: 28px 32px 24px !important;
 }
 
-/* TV: a wider panel for 10-foot avatars. */
-.layout-tv #loginPage .visualLoginForm {
-  max-width: 42em !important;
+/* TV: one wider panel for every step, so the user picker's avatars read at
+   ten feet and the panel keeps its width from step to step. (The TV layout
+   sets a 125% root font, so 32em is about 640px.) */
+.layout-tv #loginPage .manualLoginForm,
+.layout-tv #loginPage .visualLoginForm,
+.layout-tv #loginPage .readOnlyContent {
+  max-width: 32em !important;
 }
 
 #loginPage .manualLoginForm > .flex:first-child {
@@ -142,10 +148,6 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.layout-tv #loginPage .visualLoginForm:not(.hide) ~ .readOnlyContent {
-  max-width: 42em !important;
 }
 
 #loginPage .readOnlyContent .raised.block {
@@ -274,4 +276,9 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   border: 1px solid var(--ms-border-subtle);
   border-top: 2px solid var(--ms-accent-strong);
   border-radius: var(--ms-radius-lg);
+}
+
+.layout-tv #forgotPasswordPage form,
+.layout-tv .forgotPasswordPinPage form {
+  max-width: 32em;
 }

@@ -404,8 +404,25 @@ const SCENARIOS = [
     await goto(s, '/livetv?collectionType=livetv&tab=0', '.card');
     await settle(s.page);
   } },
-  { name: 'livetv-guide', async run(s) {
+  // The guide's long titles end in an ellipsis through a scroll-driven
+  // animation, which Playwright's 'disabled' screenshot mode would cancel.
+  { name: 'livetv-guide', animations: 'allow', async run(s) {
     await goto(s, '/livetv?collectionType=livetv&tab=1', '.programCell, .guide-channelHeaderCell, .channelHeaderCell', { timeout: 30000 });
+    await settle(s.page);
+  } },
+  { name: 'livetv-guide-scrolled', animations: 'allow', async run(s) {
+    // Scrolled on by a few minutes, so the programmes airing now began before
+    // the visible start: Jellyfin slides their names to the visible edge and
+    // shows a caret, whatever the time of the capture.
+    await goto(s, '/livetv?collectionType=livetv&tab=1', '.programCell, .guide-channelHeaderCell, .channelHeaderCell', { timeout: 30000 });
+    await settle(s.page, 300);
+    const scrolled = await s.page.evaluate(() => {
+      const grid = [...document.querySelectorAll('.programGrid')].find((g) => g.getBoundingClientRect().width > 0);
+      if (!grid) return false;
+      grid.scrollLeft += grid.scrollWidth / 192; // 7.5 minutes: the grid spans 24 hours
+      return true;
+    });
+    if (!scrolled) skip('no guide grid to scroll');
     await settle(s.page);
   } },
   { name: 'livetv-channels', async run(s) {
@@ -702,7 +719,9 @@ async function main() {
             const size = page.viewportSize();
             await page.mouse.move(size.width - 1, 1);
           }
-          await page.screenshot({ path: path.join(OUT, file), animations: 'disabled', caret: 'hide' });
+          // Playwright's 'disabled' cancels animations tied to scrolling too, so a
+          // scenario that relies on one keeps it running.
+          await page.screenshot({ path: path.join(OUT, file), animations: sc.animations || 'disabled', caret: 'hide' });
         } catch (e) {
           entry.url = page.url();
           if (e instanceof Skip) {
