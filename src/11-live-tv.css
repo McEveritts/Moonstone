@@ -29,6 +29,26 @@
   margin: 0 !important;
 }
 
+.tvguide .btnGuideViewSettings {
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  color: var(--ms-fg-muted) !important;
+}
+
+.tvguide .btnGuideViewSettingsIcon {
+  font-size: 20px !important;
+}
+
+.layout-tv .tvguide .btnGuideViewSettings {
+  width: 2.6em;
+  height: 2.6em;
+}
+
+.layout-tv .tvguide .btnGuideViewSettingsIcon {
+  font-size: 1.5em !important;
+}
+
 .timeslotHeaders {
   color: var(--ms-fg-muted);
   font-size: var(--ms-text-sm) !important;
@@ -45,17 +65,28 @@
   font-size: var(--ms-text-sm) !important;
 }
 
-/* The date picker uses McHub's selected chip: accent tint with an indigo hairline. */
+/* The date picker uses compact McHub chips instead of tall bordered boxes. */
 .guide-date-tab-button {
-  border: 1px solid transparent !important;
-  border-radius: var(--ms-radius-control) !important;
+  padding: 0.45em 0.85em !important;
+  margin: 0 3px !important;
+  line-height: 1.25;
+  border: 1px solid var(--ms-border-subtle) !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-surface-1) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .guide-date-tab-button:hover {
+    background-color: var(--ms-surface-2) !important;
+    border-color: var(--ms-border-default) !important;
+  }
 }
 
 .guide-date-tab-button.emby-tab-button-active,
 .guide-date-tab-button:focus {
   color: var(--ms-accent-fg) !important;
-  background-color: var(--ms-accent-tint) !important;
-  border-color: rgb(var(--ms-accent-rgb) / 0.6) !important;
+  background-color: var(--ms-accent-soft) !important;
+  border-color: var(--ms-accent-hairline) !important;
 }
 
 .guide-date-tab-button.emby-tab-button-active::after {
@@ -64,7 +95,7 @@
 
 /* Jellyfin's own rule here sets a .15em radius with !important. */
 .guide-date-tab-button.show-focus:focus {
-  border-radius: var(--ms-radius-control) !important;
+  border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
 }
@@ -106,6 +137,7 @@
    -------------------------------------------------------------------------- */
 .tvguide .programCell {
   box-sizing: border-box;
+  overflow: hidden;
   border: 2px solid var(--ms-canvas) !important;
   border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-surface-1) !important;
@@ -129,14 +161,21 @@
   background-color: #1f1c18 !important;
 }
 
-/* Airing now: accent-soft fill, an indigo hairline just inside the tile and
-   McHub's 3px indigo rule at its start, drawn inside the tile and clipped by
-   its corners. */
+/* Airing now: accent-soft fill, a concentric 6px indigo hairline inside
+   the 2px gutter, and McHub's 3px indigo rule at its start. */
 .tvguide .programCell-active {
   background-color: var(--ms-guide-airing) !important;
-  outline: 1px solid rgb(var(--ms-accent-rgb) / 0.35) !important;
-  outline-offset: -3px;
+  outline: none !important;
   color: var(--ms-fg-primary) !important;
+}
+
+.tvguide .programCell-active:not(:focus)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ms-accent-hairline);
+  border-radius: var(--ms-radius-sm);
+  pointer-events: none;
 }
 
 /* When a programme began before the guide's visible start, Jellyfin slides
@@ -158,6 +197,7 @@
   top: 0;
   bottom: 0;
   inset-inline-start: 0;
+  z-index: 1;
   box-sizing: content-box;
   width: 3px;
   border-inline-start: 2px solid var(--ms-canvas);
@@ -230,6 +270,12 @@
   font-weight: 600;
 }
 
+.seriesTimerIcon,
+.timerIcon,
+.recordingIcon-active {
+  color: var(--ms-player-live) !important;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .tvguide .programCell:hover:not(:focus),
   .tvguide .guide-channelHeaderCell:hover:not(:focus) {
@@ -238,10 +284,8 @@
   }
 }
 
-/* Focus: the accent fill and Moonstone's double ring. The 2px ring takes the
-   tile's canvas gutter, and a 2px canvas frame inside it parts the ring from
-   the fill, so the ring reads on its own without spilling into the next
-   tile. */
+/* Focus: the accent fill and clean inset focus ring inside the tile's gutter
+   without an inner dark trench. */
 .tvguide .programCell:focus,
 .tvguide .guide-channelHeaderCell:focus {
   background-color: var(--ms-accent-strong) !important;
@@ -250,16 +294,10 @@
   outline-offset: -2px;
 }
 
-.tvguide .programCell:focus::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  border: 2px solid var(--ms-canvas);
-  border-radius: var(--ms-radius-sm);
-  pointer-events: none;
+.layout-tv .tvguide .programCell:focus,
+.layout-tv .tvguide .guide-channelHeaderCell:focus {
+  outline-width: 3px !important;
+  outline-offset: -3px;
 }
 
 .tvguide .programCell-active:focus .guideProgramName::before {
@@ -268,7 +306,8 @@
 
 .tvguide .programCell:focus .guideProgramSecondaryInfo,
 .tvguide .programCell:focus .programSecondaryTitle,
-.tvguide .programCell:focus .guideProgramNameText {
+.tvguide .programCell:focus .guideProgramNameText,
+.tvguide .programCell:focus .guide-programNameCaret {
   color: var(--ms-fg-on-accent) !important;
 }
 
@@ -276,9 +315,9 @@
    4. Channel cards (Channels tab): contained logos on a neutral tile
    -------------------------------------------------------------------------- */
 .card[data-type=TvChannel] .cardBox {
-  display: grid;
-  grid-template-rows: auto 3.4em 1.5em 1.5em;
-  padding-bottom: 0.5em !important;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 11px !important;
 }
 
 .card[data-type=TvChannel] .cardPadder-square {
@@ -306,13 +345,16 @@
   min-width: 0;
   margin: 0 !important;
   padding: 0 12px !important;
-  align-self: center;
 }
 
 .card[data-type=TvChannel] .cardText-first {
-  grid-row: 2;
+  padding-top: 10px !important;
   white-space: normal !important;
   line-height: 1.35 !important;
+}
+
+.card[data-type=TvChannel] .cardText-secondary {
+  padding-top: 2px !important;
 }
 
 .card[data-type=TvChannel] .cardText-first .textActionButton {
@@ -360,7 +402,7 @@
   margin: 0 !important;
   margin-inline-end: 8px !important;
   padding: 0 14px;
-  border: 1px solid var(--ms-border-default) !important;
+  border: 0 !important;
   border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-primary) !important;
@@ -369,10 +411,14 @@
   text-decoration: none !important;
 }
 
+.layout-tv .homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"] {
+  min-height: 2.8em;
+  padding: 0 1em;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"]:hover {
     background-color: var(--ms-surface-3) !important;
-    border-color: var(--ms-border-strong) !important;
   }
 }
 
@@ -380,6 +426,11 @@
   border-color: var(--ms-accent) !important;
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: 2px !important;
+}
+
+.layout-tv .homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"]:focus {
+  outline-width: 3px !important;
+  outline-offset: 0 !important;
 }
 
 /* --------------------------------------------------------------------------

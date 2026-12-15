@@ -2,7 +2,7 @@
 
 [Overview](../README.md) · [Getting started](./getting-started.md) · [Presets](./presets.md)
 
-Jellyfin Web 12.4.0 with Moonstone 0.1.0. The library is the [screenshot harness](../tools/harness/README.md)'s generated test library, so every title, poster, person and channel here is made up. Click any image for the full-size capture; [screenshots/README.md](./screenshots/README.md) explains the sizes and how to make your own.
+Jellyfin Web 12.4.0 with Moonstone 0.1.1. The library is the [screenshot harness](../tools/harness/README.md)'s generated test library, so every title, poster, person and channel here is made up. Click any image for the full-size capture; [screenshots/README.md](./screenshots/README.md) explains the sizes and how to make your own.
 
 ## Desktop
 

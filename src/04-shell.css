@@ -27,13 +27,13 @@
   color: var(--ms-fg-secondary) !important;
 }
 
-.skinHeader-withBackground:not(.osdHeader) {
+.skinHeader:not(.osdHeader) {
   border-bottom: 1px solid var(--ms-border-subtle) !important;
 }
 
 /* The header is see-through over detail-page backdrops in stock Jellyfin;
    McHub keeps its chrome solid, so only the hairline relaxes there. */
-.skinHeader.semiTransparent {
+html:has(.itemDetailPage:not(.hide)) .skinHeader.semiTransparent:not(.osdHeader) {
   border-bottom-color: transparent !important;
 }
 
@@ -62,7 +62,7 @@
   margin: 0 2px !important;
   padding: 0 !important;
   border-radius: var(--ms-radius-sm) !important;
-  color: var(--ms-fg-secondary) !important;
+  color: var(--ms-fg-muted) !important;
   background-color: transparent !important;
   transition: background-color var(--ms-duration) var(--ms-ease), color var(--ms-duration) var(--ms-ease) !important;
 }
@@ -98,10 +98,12 @@
 }
 
 .skinHeader div.headerUserButtonRound {
+  box-sizing: border-box;
   width: 32px !important;
   min-width: 0 !important;
   height: 32px !important;
   margin: 0 !important;
+  border: 1px solid var(--ms-border-default);
   transform: none !important;
   background-color: var(--ms-surface-2) !important;
 }
@@ -417,9 +419,12 @@ a[data-role=button] {
 
 .emby-button.raised,
 .raised {
-  min-height: var(--ms-control-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
   box-sizing: border-box;
-  padding: 0.6em 1em;
+  padding: 0 16px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -507,6 +512,26 @@ a[data-role=button]:focus {
   outline-offset: 2px;
 }
 
+/* Settings Home and other list-row emby-buttons stay square instead of
+   curling their bottom border into hooks or overflowing onto neighbours. */
+.emby-button.listItem-border {
+  border-radius: 0 !important;
+}
+
+.emby-button.listItem-border.show-focus:focus {
+  border-color: transparent !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px !important;
+}
+
+.layout-tv .emby-button.listItem-border.show-focus:focus {
+  outline-width: 3px !important;
+  outline-offset: -3px !important;
+}
+
 /* Icon buttons (paper-icon-button-light): McHub icon-btn, transparent at rest. */
 .paper-icon-button-light {
   border-radius: var(--ms-radius-sm) !important;
@@ -565,8 +590,9 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
 button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.MuiSvgIcon-colorError) {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2px;
+  stroke-width: 1.75px;
   stroke-linejoin: round;
+  transform: scale(0.9);
 }
 
 /* In a row, a played check and a favourite heart also sit on a fill of their
@@ -618,9 +644,57 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 
 /* The library toolbar of the TV and legacy layouts gets the default layout's
    look: surface-2 buttons, with Play All filled in the accent. */
+.itemsViewSettingsContainer {
+  gap: 8px;
+}
+
+.itemsViewSettingsContainer > .emby-button.button-flat,
+.itemsViewSettingsContainer > .paper-icon-button-light {
+  min-height: var(--ms-control-height);
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.itemsViewSettingsContainer > .emby-button.button-flat {
+  padding: 0 14px !important;
+}
+
+.layout-tv .itemsViewSettingsContainer > .emby-button.button-flat,
+.layout-tv .itemsViewSettingsContainer > .paper-icon-button-light {
+  min-height: var(--ms-touch-target);
+}
+
+.layout-tv .itemsViewSettingsContainer > .paper-icon-button-light {
+  min-width: var(--ms-touch-target);
+}
+
+.itemsViewSettingsContainer > .btnPlay.emby-button,
+.itemsViewSettingsContainer > .btnPlay.paper-icon-button-light,
+.itemsViewSettingsContainer > .btnNewItem.emby-button,
+.itemsViewSettingsContainer > .btnNewItem.paper-icon-button-light {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .itemsViewSettingsContainer > .emby-button.button-flat:hover:not(:disabled),
+  .itemsViewSettingsContainer > .paper-icon-button-light:hover:not(:disabled) {
+    background-color: var(--ms-surface-3) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+
+  .itemsViewSettingsContainer > .btnPlay:hover:not(:disabled),
+  .itemsViewSettingsContainer > .btnNewItem:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+    color: var(--ms-fg-on-accent) !important;
+  }
+}
+
 .btnPlayAll.paper-icon-button-light,
 .btnShuffle.paper-icon-button-light,
 .btnSelectView.paper-icon-button-light,
+.btnChangeLayout.paper-icon-button-light,
 .btnSort.paper-icon-button-light,
 .btnFilter.paper-icon-button-light {
   background-color: var(--ms-surface-2) !important;
@@ -640,6 +714,7 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 @media (hover: hover) and (pointer: fine) {
   .btnShuffle.paper-icon-button-light:hover:not(:disabled),
   .btnSelectView.paper-icon-button-light:hover:not(:disabled),
+  .btnChangeLayout.paper-icon-button-light:hover:not(:disabled),
   .btnSort.paper-icon-button-light:hover:not(:disabled),
   .btnFilter.paper-icon-button-light:hover:not(:disabled) {
     background-color: var(--ms-surface-3) !important;
@@ -721,12 +796,32 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 @media (max-width: 599.98px) and (pointer: coarse) {
   .alphaPicker-fixed-right .MuiToggleButton-root {
     min-width: 24px;
+    min-height: clamp(20px, calc((100vh - 230px) / 27), 24px);
     min-height: clamp(20px, calc((100dvh - 230px) / 27), 24px);
   }
 
   .padded-bottom-page:has(> .alphaPicker-fixed-right) > .itemsContainer.padded-right {
     padding-inline-end: 26px;
   }
+}
+
+/* Desktop & tablet: keep the rail capsule softly rounded with 4px top/bottom
+   breathing room, and give tablet grids/lists 48px end clearance. */
+@media (min-width: 600px) {
+  .alphaPicker-fixed-right > .MuiPaper-root:not(#ms-rail) {
+    border-radius: var(--ms-radius-sm) !important;
+    padding: 4px 0;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 75em) {
+  .padded-bottom-page:has(> .alphaPicker-fixed-right) > .itemsContainer.padded-right {
+    padding-inline-end: 48px !important;
+  }
+}
+
+.layout-tv .alphaPicker-vertical {
+  padding-bottom: 12px;
 }
 
 /* --------------------------------------------------------------------------
@@ -761,13 +856,40 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 }
 
 .itemSelectionPanel {
-  border: 2px solid var(--ms-accent) !important;
+  background-color: rgba(7, 9, 14, 0.36) !important;
+  border: 2px solid transparent !important;
   border-radius: var(--ms-radius-lg);
+  transition: border-color var(--ms-duration) var(--ms-ease), background-color var(--ms-duration) var(--ms-ease);
+}
+
+.itemSelectionPanel:has(.chkItemSelect:checked) {
+  border-color: var(--ms-accent) !important;
+  background-color: var(--ms-accent-soft) !important;
+}
+
+.multiSelectCheckboxOutline {
+  width: 22px !important;
+  height: 22px !important;
+  margin: 8px !important;
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-media-tag-bg) !important;
+}
+
+.chkItemSelect:checked + span + .multiSelectCheckboxOutline {
+  background-color: var(--ms-accent-strong) !important;
+  border-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
 }
 
 /* --------------------------------------------------------------------------
    7. Toasts & info banners
    -------------------------------------------------------------------------- */
+.toastContainer {
+  padding-left: max(env(safe-area-inset-left), 16px);
+  padding-right: max(env(safe-area-inset-right), 16px);
+  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+}
+
 .toast {
   background-color: var(--ms-surface-overlay) !important;
   color: var(--ms-fg-primary) !important;

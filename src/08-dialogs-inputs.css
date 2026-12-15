@@ -29,12 +29,13 @@
   backdrop-filter: none !important;
 }
 
-/* A menu opened from a button sits beside it (Jellyfin writes its position
-   into the sheet's style) and leaves the page undimmed, like Jellyfin's MUI
-   menus and McHub's player menu. Dialogs and full-screen sheets keep the
-   scrim. */
-.dialogBackdrop:has(+ .dialogContainer > .actionSheet[style*="left:"]) {
-  background-color: transparent !important;
+/* On wide screens a menu opened from a button sits beside it and leaves the
+   page undimmed, like Jellyfin's MUI menus. On narrow screens menus cover a
+   large share of the page, so keep the scrim. */
+@media (min-width: 600px) {
+  .dialogBackdrop:has(+ .dialogContainer > .actionSheet[style*="left:"]) {
+    background-color: transparent !important;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -97,6 +98,15 @@
   min-height: 40px;
 }
 
+/* Secondary buttons inside #111624 dialogs step up to surface-3 with a
+   hairline so they don't vanish into the overlay fill. */
+.dialog .raised:not(.button-submit):not(.button-delete),
+.MuiDialog-paper .MuiButton-containedInherit,
+.MuiDialog-paper .MuiButton-containedSecondary {
+  background-color: var(--ms-surface-3) !important;
+  border: 1px solid var(--ms-border-default) !important;
+}
+
 /* Action sheets (context menus, track pickers): 8px corners, like every
    menu. */
 .actionSheet {
@@ -109,11 +119,17 @@
 }
 
 .actionSheetTitle {
-  margin: 8px 0 6px !important;
-  padding: 0 14px !important;
+  margin: 0 0 6px !important;
+  padding: 4px 16px 8px !important;
+  border-bottom: 1px solid var(--ms-border-subtle);
   color: var(--ms-fg-primary) !important;
   font-size: var(--ms-text-sm) !important;
   font-weight: 600 !important;
+}
+
+.actionsheet-fullscreen .actionSheetTitle {
+  border-bottom: 0;
+  padding-bottom: 4px !important;
 }
 
 .actionSheetText {
@@ -129,6 +145,16 @@
   border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-body) !important;
   background-color: transparent !important;
+}
+
+/* Align action-sheet item labels (6px row margin + 10px body inset = 16px)
+   with MUI menu rows. */
+[dir] .actionsheetListItemBody {
+  padding-inline: 10px !important;
+}
+
+.actionSheetMenuItem .listItemBodyText {
+  color: inherit;
 }
 
 /* Rows are full-width buttons; the 6px inset comes out of that width so they
@@ -157,21 +183,33 @@
     background-color: var(--ms-surface-3) !important;
     color: var(--ms-fg-primary) !important;
   }
+
+  .actionSheetMenuItem:not([data-id="delete"]):hover .actionsheetMenuItemIcon:not(.check) {
+    color: var(--ms-fg-primary);
+  }
 }
 
 /* Jellyfin focuses a menu's first row when it opens, even from a mouse
    click, so focus always shows the ring as well as the fill: that row is the
-   one Enter would choose. */
-.actionSheetMenuItem:focus {
+   one Enter would choose. Repeating .emby-button.show-focus outweighs
+   04-shell's generic .emby-button.show-focus:focus rule on TV. */
+.actionSheetMenuItem:focus,
+.actionSheetMenuItem.emby-button.show-focus:focus {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: -2px !important;
 }
 
+.layout-tv .actionSheetMenuItem.emby-button.show-focus:focus {
+  outline-width: 3px !important;
+  outline-offset: -3px !important;
+}
+
 /* Delete keeps its tone, like its icon, when hovered or focused (6:1 on
    either fill). */
-.actionSheetMenuItem[data-id="delete"]:focus {
+.actionSheetMenuItem[data-id="delete"]:focus,
+.actionSheetMenuItem[data-id="delete"].emby-button.show-focus:focus {
   color: var(--ms-bad) !important;
 }
 
@@ -184,6 +222,14 @@
 .actionsheetMenuItemIcon {
   color: var(--ms-fg-muted);
   font-size: 20px !important;
+}
+
+[dir=ltr] .actionsheetMenuItemIcon {
+  margin-right: 4px !important;
+}
+
+[dir=rtl] .actionsheetMenuItemIcon {
+  margin-left: 4px !important;
 }
 
 .actionSheetMenuItem .actionsheetMenuItemIcon.check {
@@ -204,13 +250,30 @@
 .actionsheetDivider {
   background-color: var(--ms-border-subtle) !important;
   height: 1px !important;
-  margin: 6px 0 !important;
+  margin: 6px 6px !important;
 }
 
 /* Collapsible sections inside dialogs and settings. */
 .emby-collapsible-button {
+  padding-inline: 10px !important;
   border-color: var(--ms-border-subtle) !important;
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+.emby-collapsible-button.emby-button.show-focus:focus {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+  border-color: transparent !important;
+  outline-offset: -3px !important;
+}
+
+.emby-collapsible-button.emby-button:focus-visible {
+  outline-offset: -2px !important;
+}
+
+.layout-tv .emby-collapsible-button.emby-button:focus-visible {
+  outline-offset: -3px !important;
 }
 
 .emby-collapsible-title {
@@ -245,12 +308,14 @@
   border-radius: var(--ms-radius-md) !important;
 }
 
-/* The library toolbar's filter, sort and view panels float 6px below their
-   button, as McHub's dropdowns do, instead of touching it. (Menus keep
-   Jellyfin's placement.) This assumes the panel opens below its button, as
-   Jellyfin anchors every such panel; one MUI flipped above its button would
-   sit 6px lower, over the button's edge. */
+/* The library toolbar's filter, sort and view panels and downward menus
+   float 6px below their trigger button instead of touching it; MUI Select
+   listboxes keep their anchor position. */
 .MuiPopover-paper:not(.MuiMenu-paper) {
+  margin-top: 6px;
+}
+
+.MuiMenu-paper:not(:has([role="listbox"])) {
   margin-top: 6px;
 }
 
@@ -278,6 +343,7 @@
   padding: 12px 16px !important;
 }
 
+.MuiPopover-paper > .MuiList-root,
 .MuiMenu-list,
 .MuiList-root.MuiMenu-list {
   padding: 6px !important;
@@ -321,6 +387,18 @@
   }
 }
 
+.MuiMenuItem-root:has([data-testid="ArrowUpwardIcon"]),
+.MuiMenuItem-root:has([data-testid="ArrowDownwardIcon"]) {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+  font-weight: 600 !important;
+}
+
+.MuiMenuItem-root [data-testid="ArrowUpwardIcon"],
+.MuiMenuItem-root [data-testid="ArrowDownwardIcon"] {
+  color: var(--ms-accent) !important;
+}
+
 .MuiMenuItem-root.Mui-focusVisible,
 .MuiMenuItem-root.focusable:focus {
   outline: 2px solid var(--ms-focus);
@@ -329,6 +407,10 @@
 
 .MuiListItemIcon-root {
   color: var(--ms-fg-muted) !important;
+}
+
+.MuiMenu-paper .MuiListItemIcon-root {
+  min-width: 34px !important;
 }
 
 .MuiDivider-root {
@@ -355,6 +437,7 @@
 }
 
 .MuiSnackbarContent-root {
+  min-width: 0 !important;
   background-color: var(--ms-surface-overlay) !important;
   color: var(--ms-fg-primary) !important;
   border: 1px solid var(--ms-border-default);
@@ -447,6 +530,10 @@
    they read as McHub menu rows: no boxes, 13.4px text, and, with a mouse,
    40px rows, so all of them fit in the menu's height. As in other menus, a
    hairline separates groups only: an open section from the rows around it. */
+.MuiPopover-paper:has(> .MuiAccordion-root) {
+  padding: 6px;
+}
+
 .MuiPopover-paper .MuiAccordion-root {
   border: 0;
   border-radius: 0 !important;
@@ -467,6 +554,18 @@
 
 .MuiPopover-paper .MuiAccordionSummary-root {
   background-color: transparent !important;
+  border-radius: var(--ms-radius-sm) !important;
+  padding: 0 10px !important;
+}
+
+.MuiPopover-paper .MuiAccordionSummary-root,
+.MuiPopover-paper .MuiAccordionSummary-root.Mui-expanded {
+  min-height: 44px !important;
+}
+
+.MuiPopover-paper .MuiAccordionSummary-content,
+.MuiPopover-paper .MuiAccordionSummary-content.Mui-expanded {
+  margin: 8px 0 !important;
 }
 
 .MuiPopover-paper .MuiAccordionSummary-root.Mui-focusVisible {
@@ -482,24 +581,23 @@
   .MuiPopover-paper .MuiAccordionSummary-root.Mui-expanded {
     min-height: 40px !important;
   }
-
-  .MuiPopover-paper .MuiAccordionSummary-content,
-  .MuiPopover-paper .MuiAccordionSummary-content.Mui-expanded {
-    margin: 8px 0 !important;
-  }
 }
 
 /* --------------------------------------------------------------------------
    4. MUI buttons
    -------------------------------------------------------------------------- */
 .MuiButton-root {
-  min-height: var(--ms-control-height);
+  min-height: 40px;
   border-radius: var(--ms-radius-sm) !important;
   box-shadow: none !important;
   font-size: var(--ms-text-sm) !important;
   font-weight: 500 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
+}
+
+.MuiButtonGroup-root {
+  box-shadow: none !important;
 }
 
 /* Text and outlined button groups share one outline, as in MUI: only the
@@ -786,10 +884,10 @@
 .emby-input:focus,
 .emby-textarea:focus,
 .emby-select-withcolor:focus {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   background-color: var(--ms-surface-1) !important;
-  outline: 2px solid var(--ms-accent) !important;
-  outline-offset: 1px;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -1px !important;
 }
 
 .emby-select-tv-withcolor:focus {
@@ -854,8 +952,7 @@
 }
 
 /* Search page field: the magnifier sits inside the field at its start, as in
-   McHub's search box. The field is the last thing in its row, so the icon is
-   placed from the row's bottom edge. */
+   McHub's search box, vertically centred inside the input height. */
 .searchFieldsInner {
   position: relative;
 }
@@ -863,16 +960,32 @@
 .searchFieldsInner > .searchfields-icon {
   position: absolute;
   inset-inline-start: 12px;
-  bottom: 10px;
+  bottom: 0;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
   z-index: 1;
   margin: 0 !important;
   color: var(--ms-fg-muted) !important;
-  font-size: 20px !important;
+  font-size: 1.25rem !important;
   pointer-events: none;
+}
+
+.layout-tv .searchFieldsInner > .searchfields-icon {
+  height: calc(1.45em + 18px);
+  inset-inline-start: 14px;
 }
 
 .searchFieldsInner .searchfields-txtSearch {
   padding-inline-start: 40px !important;
+}
+
+.layout-tv .searchFieldsInner .searchfields-txtSearch {
+  padding-inline-start: 2.5em !important;
+}
+
+.layout-tv .searchFields {
+  margin-bottom: 1rem;
 }
 
 /* MUI text fields (Filled is Jellyfin's default variant). */
@@ -888,6 +1001,15 @@
   border: 1px solid var(--ms-border-control);
 }
 
+.MuiFilledInput-input:not(.MuiInputBase-inputMultiline) {
+  padding-top: 21px !important;
+  padding-bottom: 5px !important;
+}
+
+.MuiInputLabel-filled.MuiInputLabel-shrink {
+  transform: translate(12px, 5px) scale(0.75) !important;
+}
+
 .MuiFilledInput-root::before,
 .MuiFilledInput-root::after {
   display: none !important;
@@ -900,10 +1022,10 @@
 }
 
 .MuiFilledInput-root.Mui-focused {
-  border-color: var(--ms-accent);
+  border-color: var(--ms-focus);
   background-color: var(--ms-surface-1) !important;
-  outline: 2px solid var(--ms-accent);
-  outline-offset: 1px;
+  outline: 2px solid var(--ms-focus);
+  outline-offset: -1px;
 }
 
 .MuiOutlinedInput-notchedOutline {
@@ -918,7 +1040,7 @@
 }
 
 .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   border-width: 2px !important;
 }
 
@@ -955,6 +1077,10 @@
   font-size: var(--ms-text-xs) !important;
 }
 
+.MuiFormControlLabel-root ~ .MuiFormHelperText-root {
+  margin-inline-start: 30px !important;
+}
+
 .MuiFormHelperText-root.Mui-error,
 .MuiFormLabel-root.Mui-error {
   color: var(--ms-bad) !important;
@@ -964,15 +1090,19 @@
   color: var(--ms-fg-muted) !important;
 }
 
-/* MUI selects (the React settings pages) draw a filled triangle. Stroking
-   its two sloped sides, and leaving out the top, turns it into the chevron
-   of Jellyfin's own selects, in the icon's colour (also in forced colours).
-   The sides are 7.07 units long and the top 10, so the dash pattern covers
-   the sides and stops just short of the corners at either end of the top. */
-.MuiSelect-icon[data-testid="ArrowDropDownIcon"] {
+/* MUI selects (the React settings pages) and dropdown buttons draw a filled
+   triangle. Stroking its two sloped sides, and leaving out the top, turns it
+   into the chevron of Jellyfin's own selects, in the icon's colour (also in
+   forced colours). The sides are 7.07 units long and the top 10, so the dash
+   pattern covers the sides and stops just short of the corners at either end
+   of the top. */
+.MuiSelect-icon[data-testid="ArrowDropDownIcon"],
+.MuiButton-endIcon [data-testid="ArrowDropDownIcon"] {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2px;
+  stroke-width: 1.75px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   stroke-dasharray: 14.1 10.042;
   stroke-dashoffset: -0.02;
 }
@@ -981,10 +1111,39 @@
    6. Checkboxes, radios, switches
    -------------------------------------------------------------------------- */
 .checkboxOutline {
-  border: 1px solid var(--ms-border-control) !important;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid var(--ms-border-control) !important;
   border-radius: var(--ms-radius-control) !important;
   background-color: var(--ms-surface-sunken);
   transition: background-color var(--ms-duration) var(--ms-ease), border-color var(--ms-duration) var(--ms-ease);
+}
+
+.checkboxOutline:not(.multiSelectCheckboxOutline) {
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+}
+
+[dir=ltr] .emby-checkbox-label {
+  padding-left: 1.9em;
+}
+
+[dir=rtl] .emby-checkbox-label {
+  padding-right: 1.9em;
+}
+
+.checkboxOutline > .checkboxIcon {
+  font-size: 14px !important;
+}
+
+.layout-tv .checkboxOutline {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.layout-tv .checkboxOutline > .checkboxIcon {
+  font-size: 0.85em !important;
 }
 
 .emby-checkbox:checked + span + .checkboxOutline {
@@ -995,9 +1154,9 @@
 
 .emby-checkbox:focus + span + .checkboxOutline,
 .emby-checkbox:focus:not(:checked) + span + .checkboxOutline {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   outline: 2px solid var(--ms-focus);
-  outline-offset: 2px;
+  outline-offset: 0;
 }
 
 .emby-checkbox:checked[disabled] + span + .checkboxOutline > .checkboxIcon {
@@ -1098,9 +1257,36 @@
   color: var(--ms-border-control) !important;
 }
 
+.MuiCheckbox-root > svg {
+  font-size: 24px !important;
+}
+
 .MuiCheckbox-root.Mui-checked,
-.MuiRadio-root.Mui-checked,
 .MuiCheckbox-indeterminate {
+  position: relative;
+  color: var(--ms-accent-strong) !important;
+}
+
+.MuiCheckbox-root.Mui-checked::before,
+.MuiCheckbox-indeterminate::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  background-color: var(--ms-fg-on-accent);
+  pointer-events: none;
+}
+
+.MuiCheckbox-root.Mui-checked > svg,
+.MuiCheckbox-indeterminate > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.MuiRadio-root.Mui-checked {
   color: var(--ms-accent) !important;
 }
 
@@ -1170,4 +1356,39 @@
 .progressring-text {
   color: var(--ms-fg-primary) !important;
   font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   8. Quick Connect, subtitle settings & subtitle search callouts/chips
+   -------------------------------------------------------------------------- */
+.quickConnectError {
+  margin-bottom: 1rem;
+  padding: 10px 12px;
+  border-inline-start: 2px solid var(--ms-bad);
+  border-radius: 0 !important;
+  border-start-end-radius: var(--ms-radius-sm) !important;
+  border-end-end-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-bad-tint) !important;
+  color: var(--ms-bad-fg) !important;
+}
+
+.subtitleappearance-preview {
+  background: none !important;
+  background-color: var(--ms-surface-1) !important;
+  border: 1px solid var(--ms-border-subtle);
+  border-radius: var(--ms-radius-lg) !important;
+}
+
+.subtitleFeaturePillow {
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-accent-fg) !important;
+  font-size: var(--ms-text-xs);
+  font-weight: 500;
+}
+
+#userProfilePage .username {
+  color: var(--ms-fg-primary);
+  font-size: var(--ms-text-xl) !important;
+  font-weight: 600 !important;
 }

@@ -49,26 +49,42 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
    -------------------------------------------------------------------------- */
 #loginPage .manualLoginForm,
 #loginPage .visualLoginForm {
+  position: relative;
+  overflow: hidden;
   box-sizing: border-box;
   margin-left: auto !important;
   margin-right: auto !important;
   background-color: var(--ms-surface-1) !important;
   border: 1px solid var(--ms-border-subtle) !important;
-  border-top: 2px solid var(--ms-accent-strong) !important;
+  border-bottom: 0 !important;
   border-radius: var(--ms-radius-lg) var(--ms-radius-lg) 0 0 !important;
   box-shadow: none !important;
+}
+
+#loginPage .manualLoginForm::before,
+#loginPage .visualLoginForm::before,
+#forgotPasswordPage form::before,
+.forgotPasswordPinPage form::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--ms-accent-strong);
+  pointer-events: none;
 }
 
 #loginPage .manualLoginForm {
   width: 100%;
   max-width: 420px !important;
-  padding: 32px 32px 24px !important;
+  padding: 32px 32px 20px !important;
 }
 
 #loginPage .visualLoginForm {
   width: 100%;
   max-width: 420px !important;
-  padding: 28px 32px 24px !important;
+  padding: 28px 32px 20px !important;
 }
 
 /* TV: one wider panel for every step, so the user picker's avatars read at
@@ -128,19 +144,22 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   margin: 0 !important;
 }
 
+#loginPage .manualLoginForm > div:has(> .btnCancel) {
+  margin-top: 8px !important;
+}
+
 /* --------------------------------------------------------------------------
    2. Secondary actions and disclaimer
-   The panel's footer: the form's bottom hairline separates them from it, and
-   the panel's sides, bottom corners and padding continue around them, so
-   they line up with the buttons inside the form. They use the same
-   secondary style as Cancel.
+   The panel's footer: an inset hairline matching the disclaimer divider
+   separates the footer buttons from the form, and the panel's sides and
+   bottom corners continue around them.
    -------------------------------------------------------------------------- */
 #loginPage .readOnlyContent {
   box-sizing: border-box;
   width: 100%;
   max-width: 420px !important;
   margin: 0 auto !important;
-  padding: 16px 32px 24px;
+  padding: 0 32px 24px;
   border: 1px solid var(--ms-border-subtle);
   border-top: 0;
   border-radius: 0 0 var(--ms-radius-lg) var(--ms-radius-lg);
@@ -148,6 +167,13 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+#loginPage .readOnlyContent::before {
+  content: "";
+  display: block;
+  border-top: 1px solid var(--ms-border-subtle);
+  margin-bottom: 12px;
 }
 
 #loginPage .readOnlyContent .raised.block {
@@ -162,6 +188,12 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   #loginPage .readOnlyContent .raised.block {
     min-height: 44px;
   }
+}
+
+.layout-tv #loginPage .manualLoginForm .button-submit,
+.layout-tv #loginPage .manualLoginForm .btnCancel,
+.layout-tv #loginPage .readOnlyContent .raised.block {
+  min-height: calc(1.45em + 18px);
 }
 
 #loginPage .readOnlyContent .raised.block.hide {
@@ -180,9 +212,17 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
 }
 
 .loginDisclaimer {
+  width: 100%;
+  margin: 0 !important;
+  text-align: start !important;
   color: var(--ms-fg-muted);
   font-size: var(--ms-text-xs);
   line-height: 1.5;
+}
+
+.loginDisclaimer p {
+  margin: 0 !important;
+  text-align: start !important;
 }
 
 .loginDisclaimer a {
@@ -251,15 +291,19 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
    -------------------------------------------------------------------------- */
 @media (max-width: 30em) {
   #loginPage .manualLoginForm {
-    padding: 24px 20px 20px !important;
+    padding: 24px 20px 16px !important;
   }
 
   #loginPage .visualLoginForm {
-    padding: 22px 20px 18px !important;
+    padding: 22px 20px 16px !important;
   }
 
   #loginPage .readOnlyContent {
-    padding: 14px 20px 18px;
+    padding: 0 20px 20px;
+  }
+
+  #loginPage .readOnlyContent::before {
+    margin-bottom: 8px;
   }
 }
 
@@ -267,6 +311,8 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
    name as a class, not an id.) */
 #forgotPasswordPage form,
 .forgotPasswordPinPage form {
+  position: relative;
+  overflow: hidden;
   box-sizing: border-box;
   max-width: 420px;
   margin-left: auto;
@@ -274,7 +320,6 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   padding: 32px 32px 24px;
   background-color: var(--ms-surface-1);
   border: 1px solid var(--ms-border-subtle);
-  border-top: 2px solid var(--ms-accent-strong);
   border-radius: var(--ms-radius-lg);
 }
 

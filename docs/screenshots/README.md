@@ -1,6 +1,6 @@
 # Screenshots
 
-These are full-size captures of Jellyfin Web 12.4.0 with Moonstone 0.1.0 applied. The [gallery](../gallery.md) shows them with captions, and [`../images`](../images) holds the downsized previews used in the README.
+These are full-size captures of Jellyfin Web 12.4.0 with Moonstone 0.1.1 applied. The [gallery](../gallery.md) shows them with captions, and [`../images`](../images) holds the downsized previews used in the README.
 
 They were taken by the [screenshot harness](../../tools/harness/README.md), which runs a disposable, loopback-only Jellyfin server with a generated library. Every title, person, poster, track, book, photo and channel in them is fictional and was generated for the harness, so nothing here is copyrighted media.
 

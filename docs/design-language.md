@@ -29,7 +29,7 @@ Moonstone brings Jellyfin into the McHub v0.2.0 design language (AetherFlow UI v
 | Accent fill (white text on it) | `--ms-accent-strong` | `#5856eb` |
 | Focus ring | `--ms-focus` | `#a5b4fc` |
 | Status (played; warnings; favourites and Delete) | `--ms-ok` / `--ms-warn` / `--ms-bad` | `#34d399` / `#fbbf24` / `#fb7185` |
-| Player islands | `--ms-player-scrim` | `rgba(12, 16, 24, 0.94)` |
+| Player islands | `--ms-player-scrim` / `--ms-player-surface` / `--ms-player-track` | `rgba(12, 16, 24, 0.94)` / `#182032` (`--ms-surface-3`) / `#1f2839` (`--ms-border-default`) |
 | Overlay shadow | `--ms-shadow-popover` | `0 24px 60px -20px rgba(0, 0, 0, 0.9)` |
 
 ## Type scale
@@ -54,13 +54,13 @@ How McHub's components map onto Jellyfin 12.4. The modules are in [`src/`](../sr
 | App header: canvas chrome, bottom hairline, quiet nav, selected item in accent-soft | Default layout: `.MuiAppBar-root` library links, toolbar and icons. TV and legacy layouts: `.skinHeader`, `.pageTitle`, header buttons | `13-modern-shell`, `04-shell` |
 | Sidebar rows: 40px (48px on touch screens), 26px inset, 3px indigo selection bar | `.MuiDrawer-paper` list items (narrow screens); `.mainDrawer .navMenuOption` (TV and legacy layouts) | `13-modern-shell`, `04-shell` |
 | Underline tabs | `.emby-tab-button`, guide date tabs | `04-shell`, `11-live-tv` |
-| Buttons: surface 2, indigo primary, red "bad" tone | `.raised`, `.emby-button`, `.button-submit`, `.button-delete`, `.MuiButton-root` | `04-shell`, `08-dialogs-inputs` |
-| Media card: surface 1, hairline, 12px corners, flush artwork, indigo play disc | `.cardBox`, `.visualCardBox`, card text, badges, progress, `.cardOverlayFab-primary` and Play in `.cardOverlayButton-br` | `05-cards` |
+| Buttons: 40px inline and form buttons (`--ms-control-height` 36px inside the 48px app bar, `--ms-touch-target` on touch and item icon discs), surface 2 at rest (surface 3 + hairline inside overlays), indigo primary, red "bad" tone | `.raised`, `.emby-button`, `.button-submit`, `.button-delete`, `.MuiButton-root` | `04-shell`, `08-dialogs-inputs`, `13-modern-shell` |
+| Media card: surface 1, hairline, 12px corners, flush artwork, 8px badge inset (concentric with 4px badges), indigo play disc | `.cardBox`, `.visualCardBox`, card text, badges, progress, `.cardOverlayFab-primary`, `.itemSelectionPanel` and Play in `.cardOverlayButton-br` | `05-cards`, `04-shell` |
 | Episode card: surface 1, hairline, 12px corners, indigo play disc on the still | `.vertical-list > .listItem-largeImage` (season pages and other large-image lists) | `05-cards` |
-| Title page: info band, chips, filled Play | `.detailRibbon`, `.mediaInfoText`, `.mainDetailButtons`, `.itemDetailsGroup` | `06-item-detail` |
-| Player: flat islands 16px inside the frame (8px on phones) | `.videoOsd-appBar`, `.osdHeader .headerTop`, `.videoOsdBottom .osdControls`, `.iconOsd`, `.skip-button`, `.upNextContainer` | `07-player-osd` |
-| Menus and dialogs: overlay surface, hairline, one shadow; 12px dialogs over a flat canvas scrim, 8px menus that leave the page undimmed | `.dialog`, `.actionSheet`, `.MuiPaper-root` popovers, menus and dialogs. In the player, menus open above the dock | `08-dialogs-inputs`, `07-player-osd` |
-| Fields: sunken fill, `#5f7191` outline, indigo focus | `.emby-input`, `.emby-select-withcolor`, `.emby-textarea`, MUI inputs | `08-dialogs-inputs` |
+| Title page: info band, uniform 24px chips, square Play and quiet actions | `.detailRibbon`, `.mediaInfoText`, `.mainDetailButtons`, `.itemDetailsGroup` | `06-item-detail` |
+| Player: flat islands 16px inside the frame (8px on phones), concentric 6px icon buttons and flush 4px in-track chapter notches (6px active) | `.videoOsd-appBar`, `.osdHeader .headerTop`, `.videoOsdBottom .osdControls`, `.iconOsd`, `.skip-button`, `.upNextContainer`, `.sliderMarker` | `07-player-osd` |
+| Menus and dialogs: overlay surface, hairline, one shadow; 12px dialogs over a flat canvas scrim, 8px menus that leave the desktop page undimmed | `.dialog`, `.actionSheet`, `.MuiPaper-root` popovers, menus and dialogs. In the player, menus open above the dock | `08-dialogs-inputs`, `07-player-osd` |
+| Fields: sunken fill, `#5f7191` outline, single-ring indigo focus, unified 18px checkboxes | `.emby-input`, `.emby-select-withcolor`, `.emby-textarea`, `.checkboxOutline`, MUI inputs & checkboxes | `08-dialogs-inputs` |
 | Chips and segmented toggles | `.MuiChip-root`, `.MuiToggleButton-root` | `08-dialogs-inputs` |
 | Callout: 2px accent rule on a soft fill | `.infoBanner`, `.MuiAlert-root` | `04-shell`, `08-dialogs-inputs` |
 | Sign-in panel: 420px (one wider panel in the TV layout), 2px accent top rule | `#loginPage .manualLoginForm`, `.visualLoginForm` (user picker), `.readOnlyContent` | `09-login` |

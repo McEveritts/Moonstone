@@ -91,9 +91,9 @@
   --ms-player-border-strong: rgba(148, 163, 184, 0.24);
   --ms-player-btn-hover: var(--ms-surface-3);    /* the islands are surface 1, so controls step up the slate ramp */
   --ms-player-btn-active: var(--ms-border-default);
-  --ms-player-surface: var(--ms-surface-2);
-  --ms-player-track: var(--ms-border-strong);    /* 2.6:1 on the dock */
-  --ms-player-buffered: var(--ms-border-control); /* 3.9:1 on the dock */
+  --ms-player-surface: var(--ms-surface-3);
+  --ms-player-track: var(--ms-border-default);    /* calm slate track */
+  --ms-player-buffered: var(--ms-border-strong);   /* subtle buffered range */
   --ms-player-inset: 16px;
   --ms-player-live: #fb7185;
   --ms-player-dock-clearance: 118px; /* the dock's height plus its inset from the bottom */

@@ -51,6 +51,40 @@
   border-bottom-width: 0 !important;
 }
 
+.MuiAppBar-root:not(.osdHeader) .MuiButton-root {
+  min-height: var(--ms-control-height);
+}
+
+/* Header user avatar: 32px disc inside a 40px circular button, matching
+   the classic header and clearing the 48px mobile app bar. */
+.MuiAppBar-root:not(.osdHeader) .MuiAvatar-root {
+  box-sizing: border-box;
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid var(--ms-border-default);
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-xs) !important;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiIconButton-root:has(> .MuiAvatar-root) {
+  width: 40px;
+  height: 40px;
+  padding: 4px !important;
+  border-radius: 50% !important;
+}
+
+/* App bar toolbar focus rings stay inside each button so they don't touch
+   neighbours or the bottom hairline. */
+.MuiAppBar-root:not(.osdHeader) .MuiButtonBase-root.Mui-focusVisible {
+  outline-offset: -2px;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiButton-root:focus-visible,
+.MuiAppBar-root:not(.osdHeader) .MuiIconButton-root:focus-visible {
+  outline-offset: -2px;
+}
+
 /* Library links are 32px pills centred in the 48px bar, like McHub's nav
    items, instead of filling the bar's height. */
 .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeMedium:not(.MuiButtonGroup-grouped) {
@@ -93,7 +127,7 @@
    separate surface-2 buttons like Shuffle beside Play All, without the stock
    separators between them. */
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text {
-  gap: 4px;
+  gap: 8px;
 }
 
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButtonGroup-groupedHorizontal {
@@ -110,15 +144,39 @@
 }
 
 /* Shuffle, beside Play All, is an icon button like Filter, Sort and View,
-   and takes their square footprint instead of a wide pill. */
+   and takes their square footprint and muted tone instead of a wide pill. */
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton) {
   min-width: 36px;
   padding-inline: 8px !important;
+  color: var(--ms-fg-muted) !important;
 }
 
-/* Phones get the small toolbar, whose icon buttons are 5px from their edges. */
+@media (hover: hover) and (pointer: fine) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):hover {
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+/* Phones get the small toolbar, where icon buttons stay square. */
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped.MuiButton-sizeSmall:not(.MuiButtonGroup-firstButton) {
   padding-inline: 5px !important;
+}
+
+@media (pointer: coarse) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButton-contained.MuiButton-sizeSmall,
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped.MuiButton-sizeSmall,
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButton-sizeSmall {
+    min-width: 40px;
+    min-height: 40px;
+    padding-inline: 0 !important;
+  }
+
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButtonGroup-groupedHorizontal:not(.MuiButton-sizeSmall),
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):not(.MuiButton-sizeSmall) {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 0 !important;
+  }
 }
 
 /* A disabled paging arrow (everything fits on one page) drops its fill, so
@@ -126,6 +184,7 @@
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.Mui-disabled {
   background-color: transparent !important;
   color: var(--ms-fg-faint) !important;
+  opacity: 1 !important;
 }
 
 /* The item count beside the library title: a compact 24px chip. */
@@ -242,6 +301,50 @@
   color: var(--ms-accent) !important;
 }
 
+/* Semantic library accents matching the classic drawer on selection and
+   desktop hover. */
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="MovieIcon"]),
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="TvIcon"]),
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="VideoLibraryIcon"]) {
+  color: var(--ms-teal) !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="LiveTvIcon"]),
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="OndemandVideoIcon"]) {
+  color: var(--ms-sky) !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="MusicNoteIcon"]),
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="PhotoIcon"]) {
+  color: var(--ms-ok) !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="BookIcon"]) {
+  color: var(--ms-violet) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="MovieIcon"]),
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="TvIcon"]),
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="VideoLibraryIcon"]) {
+    color: var(--ms-teal) !important;
+  }
+
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="LiveTvIcon"]),
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="OndemandVideoIcon"]) {
+    color: var(--ms-sky) !important;
+  }
+
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="MusicNoteIcon"]),
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="PhotoIcon"]) {
+    color: var(--ms-ok) !important;
+  }
+
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="BookIcon"]) {
+    color: var(--ms-violet) !important;
+  }
+}
+
 .MuiDrawer-paper .MuiListItemText-primary {
   font-size: var(--ms-text-sm) !important;
   font-weight: 500 !important;
@@ -253,6 +356,9 @@
 }
 
 .MuiDrawer-paper .MuiListSubheader-root {
+  line-height: 1.4 !important;
+  padding-top: 16px !important;
+  padding-bottom: 6px !important;
   padding-inline-start: 26px !important;
   background-color: transparent !important;
   color: var(--ms-fg-faint) !important;

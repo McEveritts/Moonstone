@@ -105,6 +105,25 @@
   line-height: 1.4;
 }
 
+/* Non-episodic recording cards render an empty .cardText-first and put the
+   program title in .cardText-secondary; promote that line to primary title. */
+.cardBox .cardText-first:empty {
+  display: none !important;
+}
+
+.cardBox .cardText-first:empty + .cardText-secondary,
+.cardBox .cardText-first:empty + .cardText-secondary > bdi,
+.cardBox .cardText-first:empty + .cardText-secondary .textActionButton {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 600 !important;
+  line-height: 1.35;
+}
+
+.cardBox > .cardText-first:empty + .cardText-secondary {
+  padding-top: 10px !important;
+}
+
 .textActionButton {
   color: inherit;
 }
@@ -173,7 +192,7 @@
     padding-right: 8px !important;
   }
 
-  .cardText-first {
+  .cardText-first:not(:empty) {
     display: -webkit-box !important;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -223,7 +242,8 @@
   color: var(--ms-fg-faint) !important;
 }
 
-.cardImageContainer.defaultCardBackground:has(> .cardImageIcon) {
+.cardImageContainer.defaultCardBackground:has(> .cardImageIcon),
+.cardContent.defaultCardBackground:has(.cardImageIcon) {
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-muted) !important;
 }
@@ -238,16 +258,28 @@
    3. Badges (indicators) and progress
    -------------------------------------------------------------------------- */
 .cardIndicators {
-  top: 6px !important;
+  top: 8px !important;
   gap: 4px;
 }
 
 [dir=ltr] .cardIndicators {
-  right: 6px !important;
+  right: 8px !important;
 }
 
 [dir=rtl] .cardIndicators {
-  left: 6px !important;
+  left: 8px !important;
+}
+
+.mediaSourceIndicator {
+  top: 8px !important;
+}
+
+[dir=ltr] .mediaSourceIndicator {
+  left: 8px !important;
+}
+
+[dir=rtl] .mediaSourceIndicator {
+  right: 8px !important;
 }
 
 .indicator,
@@ -312,6 +344,17 @@
   border-radius: 0;
 }
 
+.card .MuiLinearProgress-root,
+.cardBox .MuiLinearProgress-root {
+  height: 3px !important;
+  border-radius: 0 !important;
+}
+
+.card .MuiLinearProgress-bar,
+.cardBox .MuiLinearProgress-bar {
+  border-radius: 0 !important;
+}
+
 .itemProgressBarForeground-recording {
   background-color: var(--ms-player-live) !important;
 }
@@ -372,7 +415,8 @@
    overlay's played, favourite and More buttons. Each is a small player
    island: a 32px circle in the islands' fill and hairline, inside a 44px
    target. Play is McHub's indigo play disc. */
-.cardOverlayButton-br > .cardOverlayButton {
+.cardOverlayButton-br > .cardOverlayButton,
+.cardOverlayButton.cardOverlayButton-br:not(.cardOverlayButton-centered) {
   padding: 6px !important;
 }
 
@@ -428,6 +472,15 @@
   margin: 6px;
 }
 
+.cardBox:has(.itemProgressBar) .MuiButtonGroup-root.cardOverlayButton-br,
+.cardBox:has(.MuiLinearProgress-root) .MuiButtonGroup-root.cardOverlayButton-br {
+  margin-bottom: 10px;
+}
+
+.cardBox:has(.itemProgressBar) .cardOverlayButton-br {
+  margin-bottom: 10px;
+}
+
 .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton {
   box-sizing: border-box;
   width: 32px;
@@ -474,13 +527,13 @@
 }
 
 /* Keyboard focus and remote focus (Jellyfin adds .show-focus in the TV layout)
-   get the ring; a mouse click on a card doesn't. */
+   get a single solid ring without a dark slit; a mouse click on a card doesn't. */
 .card.show-focus:focus > .cardBox,
 .card.show-focus:focus .cardBox.visualCardBox,
 .card.show-focus:focus .cardBox:not(.visualCardBox) {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   outline: 2px solid var(--ms-focus) !important;
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 
 /* :focus-visible gets its own rule: an engine without it drops any selector
@@ -488,9 +541,9 @@
 .card:focus-visible > .cardBox,
 .card:focus-visible .cardBox.visualCardBox,
 .card:focus-visible .cardBox:not(.visualCardBox) {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   outline: 2px solid var(--ms-focus) !important;
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 
 .card.show-focus:focus .cardBox:not(.visualCardBox) .cardScalable {
@@ -549,7 +602,7 @@
    -------------------------------------------------------------------------- */
 .emby-scrollbuttons {
   gap: 4px;
-  padding: 0 !important;
+  padding: 2px 0 0 !important;
 }
 
 /* The arrows are pinned to the top of the shelf. With Moonstone's 32px
@@ -558,7 +611,7 @@
    padding of its own: there they move down by that padding, plus half the
    title's line box, minus half a button. */
 .sectionTitleContainer-cards ~ .emby-scrollbuttons {
-  padding-top: calc(1.25em + var(--ms-text-md) * 0.65 - 16px) !important;
+  padding-top: calc(1.25em + var(--ms-text-md) * 0.65 - 14px) !important;
 }
 
 .emby-scrollbuttons-button,
@@ -595,9 +648,14 @@
 }
 
 /* The React views' chevron is an SVG with 5px of top padding from upstream,
-   which drops it below the title's centre line. */
-.sectionTitleContainer .sectionTitleTextButton > svg {
+   which drops it below the title's centre line outside mobile; on phones the
+   section heading keeps upstream's 0.5em top padding, so the chevron matches. */
+html:not(.layout-mobile) .sectionTitleContainer .sectionTitleTextButton > svg {
   padding-top: 0 !important;
+}
+
+.layout-mobile .sectionTitleContainer .sectionTitleTextButton > svg {
+  padding-top: 0.5em !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -660,6 +718,7 @@
 .listItemImage .cardImageContainer {
   border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-surface-2);
+  overflow: hidden;
 }
 
 .listItemBodyText:not(.secondary) {
@@ -865,6 +924,10 @@
 .listItemButton,
 .listItem .paper-icon-button-light:not(.listItemImageButton) {
   color: var(--ms-fg-muted) !important;
+}
+
+.listItemButton + .listItemButton {
+  margin-inline-start: 4px !important;
 }
 
 @media (hover: hover) and (pointer: fine) {

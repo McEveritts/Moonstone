@@ -16,7 +16,7 @@
 .nowPlayingBar {
   background-color: var(--ms-surface-1) !important;
   background-image: none !important;
-  border-top: 1px solid var(--ms-border-subtle);
+  border-top: 0;
   color: var(--ms-fg-primary) !important;
 }
 
@@ -33,6 +33,7 @@
 
 .nowPlayingBarSecondaryText {
   color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-xs) !important;
   font-weight: 400;
 }
 
@@ -60,6 +61,22 @@
   color: var(--ms-fg-secondary) !important;
 }
 
+.nowPlayingBar .paper-icon-button-light:not(.playPauseButton),
+.nowPlayingBar .mediaButton:not(.playPauseButton) {
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 1rem !important;
+}
+
+.nowPlayingBar .paper-icon-button-light:not(.playPauseButton) > .material-icons,
+.nowPlayingBar .mediaButton:not(.playPauseButton) > .material-icons {
+  font-size: 20px !important;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .nowPlayingBar .paper-icon-button-light:hover:not(:disabled),
   .nowPlayingBar .mediaButton:hover:not(:disabled) {
@@ -74,6 +91,7 @@
   box-sizing: border-box;
   width: 44px;
   height: 44px;
+  margin: 0 -2px !important;
   padding: 4px;
   background-clip: content-box;
   background-color: var(--ms-accent-strong) !important;
@@ -82,7 +100,16 @@
 }
 
 .nowPlayingBar .playPauseButton > .material-icons {
-  font-size: 24px;
+  font-size: 20px !important;
+}
+
+.nowPlayingBar .stopButton,
+.nowPlayingInfoButtons .btnStop {
+  color: var(--ms-fg-muted) !important;
+}
+
+.nowPlayingBar .stopButton > .material-icons {
+  font-size: 18px !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -92,8 +119,8 @@
 }
 
 .nowPlayingBarPositionContainer .mdl-slider-background-flex {
-  height: 3px !important;
-  margin-top: -1.5px !important;
+  height: 2px !important;
+  margin-top: -1px !important;
   border-radius: 0;
   background-color: var(--ms-track) !important;
 }
@@ -177,6 +204,29 @@
   font-weight: 600 !important;
 }
 
+.nowPlayingSongName,
+.nowPlayingEpisode {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-lg) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.nowPlayingAlbum,
+.nowPlayingSeason {
+  color: var(--ms-fg-secondary) !important;
+  font-size: var(--ms-text-base) !important;
+  font-weight: 500 !important;
+}
+
+.nowPlayingArtist,
+.nowPlayingSerie {
+  color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 400 !important;
+}
+
 .nowPlayingTime {
   color: var(--ms-fg-muted);
   font-variant-numeric: tabular-nums;
@@ -194,6 +244,14 @@
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
   border-radius: 50% !important;
+}
+
+.layout-mobile .nowPlayingInfoButtons .btnPlayPause {
+  width: 48px;
+  height: 48px;
+  margin: 4px;
+  padding: 0 !important;
+  font-size: 2rem;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -249,6 +307,10 @@
   margin-top: 24px;
 }
 
+.nowPlayingPlaylist .listItem {
+  padding-inline-start: 10px !important;
+}
+
 /* The playing track (Jellyfin swaps its image for the equaliser): McHub's
    selected row, as in the drawer, an accent-soft fill with a 3px indigo bar
    at its start. */
@@ -288,6 +350,7 @@
 .btnArrowLeft,
 .btnArrowRight,
 .btnOk {
+  border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-primary) !important;
 }
@@ -301,9 +364,12 @@
    3. Lyrics
    -------------------------------------------------------------------------- */
 .lyricsLine {
+  padding: 6px 14px !important;
+  min-height: 0 !important;
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-faint);
   font-size: var(--ms-text-xl) !important;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.01em;
   transition-property: opacity, color !important;
 }
@@ -327,12 +393,29 @@
 
 .lyricsLine.dynamicLyric:not(.pastLyric):not(.futureLyric),
 .lyricsLine:focus {
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-primary);
+  font-weight: 600;
 }
 
 .lyricsLine:focus-visible {
-  outline: 2px solid var(--ms-focus);
-  outline-offset: 2px;
+  background-color: var(--ms-accent-soft);
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 0 !important;
+}
+
+.lyricsLine.show-focus:focus {
+  background-color: var(--ms-accent-soft);
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 0 !important;
+}
+
+.layout-tv .lyricsLine:focus-visible {
+  outline-width: 3px !important;
+}
+
+.layout-tv .lyricsLine.show-focus:focus {
+  outline-width: 3px !important;
 }
 
 .lyricsFeaturePillow {
@@ -373,6 +456,14 @@
   border-top: 1px solid var(--ms-player-border);
 }
 
+.topActionButtons {
+  margin: 8px;
+  padding: 2px 4px;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md);
+  background-color: var(--ms-player-scrim) !important;
+}
+
 .slideshowButtonIcon {
   color: var(--ms-fg-primary) !important;
   opacity: 1 !important;
@@ -384,6 +475,10 @@
   background-color: var(--ms-media-tag-bg);
   color: var(--ms-fg-primary) !important;
   text-shadow: none !important;
+}
+
+.slideshowImageText:empty {
+  display: none !important;
 }
 
 .swiper-3d .swiper-slide-shadow-left,
@@ -402,13 +497,20 @@
    -------------------------------------------------------------------------- */
 #bookPlayer,
 #comicsPlayer,
-#pdfPlayer {
+#pdfPlayer,
+#comicsPlayer .swiper-slide,
+#comicsPlayer .swiper-wrapper {
   background-color: var(--ms-canvas) !important;
 }
 
 .bookOsdRow {
   background-color: var(--ms-surface-1) !important;
   border-bottom: 1px solid var(--ms-border-subtle);
+}
+
+.bookOsdRow:last-child {
+  border-top: 1px solid var(--ms-border-subtle);
+  border-bottom: 0;
 }
 
 .bookOsdTitle {

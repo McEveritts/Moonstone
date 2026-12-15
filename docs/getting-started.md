@@ -14,7 +14,7 @@
    **CDN import** (paste above any other CSS rules):
 
    ```css
-   @import url("https://cdn.jsdelivr.net/gh/McEveritts/Moonstone@v0.1.0/moonstone.css");
+   @import url("https://cdn.jsdelivr.net/gh/McEveritts/Moonstone@v0.1.1/moonstone.css");
    ```
 
    **Local copy:** open [`moonstone.css`](../moonstone.css), click **Raw**, and paste the whole file in. Moonstone carries its own font, so it makes no other network requests.
@@ -37,8 +37,8 @@ Jellyfin doesn't apply Custom CSS to the admin dashboard, so it always keeps Jel
 
 ### Updates
 
-- **Pin a release (recommended):** the `@v0.1.0` URL above always serves the same file. To update, change the tag to a newer release from the [releases page](https://github.com/McEveritts/Moonstone/releases) and read the [changelog](../CHANGELOG.md) first.
-- **Track `main`:** replace `@v0.1.0` with `@main` to pick up changes as they land (jsDelivr caches branch URLs, so changes can take several hours to reach you).
+- **Pin a release (recommended):** the `@v0.1.1` URL above always serves the same file. To update, change the tag to a newer release from the [releases page](https://github.com/McEveritts/Moonstone/releases) and read the [changelog](../CHANGELOG.md) first.
+- **Track `main`:** replace `@v0.1.1` with `@main` to pick up changes as they land (jsDelivr caches branch URLs, so changes can take several hours to reach you).
 - **Manual updates:** paste [`moonstone.css`](../moonstone.css) directly and replace it when you want to update.
 
 ## Tuning

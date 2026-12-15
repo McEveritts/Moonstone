@@ -16,12 +16,12 @@
 Paste this at the top of **Dashboard → Branding → Custom CSS** (under General on some versions), above any other CSS rules:
 
 ```css
-@import url("https://cdn.jsdelivr.net/gh/McEveritts/Moonstone@v0.1.0/moonstone.css");
+@import url("https://cdn.jsdelivr.net/gh/McEveritts/Moonstone@v0.1.1/moonstone.css");
 ```
 
 Save and reload (hard refresh with **Ctrl + F5** or **Cmd + Shift + R** if the old theme sticks). Then set **Settings → Display → Theme** to **Dark**, the theme Moonstone is drawn over.
 
-If you'd rather not use a CDN, open [`moonstone.css`](./moonstone.css), click **Raw**, and paste the whole file. It carries its own font and makes no other network requests. To follow changes between releases, replace `@v0.1.0` with `@main`.
+If you'd rather not use a CDN, open [`moonstone.css`](./moonstone.css), click **Raw**, and paste the whole file. It carries its own font and makes no other network requests. To follow changes between releases, replace `@v0.1.1` with `@main`.
 
 More install options, updates and troubleshooting: [Getting started](./docs/getting-started.md#install-the-theme).
 

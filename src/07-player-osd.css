@@ -61,6 +61,11 @@
   box-shadow: var(--ms-shadow-popover);
 }
 
+.osdHeader .videoOsd-appBar:has(> .MuiBox-root:not(:empty)),
+.videoOsd-appBar:has(> .MuiBox-root:not(:empty)) {
+  padding-inline-end: 4px !important;
+}
+
 .videoOsd-appBar .MuiTypography-root {
   color: var(--ms-fg-primary) !important;
   font-size: var(--ms-text-base) !important;
@@ -75,14 +80,14 @@
    title. */
 .videoOsd-appBar > .MuiBox-root:not(:empty) {
   align-items: center;
-  margin-inline-start: 4px;
+  margin-inline-start: 6px;
 }
 
 .videoOsd-appBar > .MuiBox-root:not(:empty)::before {
   content: "";
   width: 1px;
   height: 24px;
-  margin-inline-end: 8px;
+  margin-inline-end: 6px;
   background-color: var(--ms-player-border-strong);
 }
 
@@ -91,7 +96,7 @@
   width: 44px;
   height: 44px;
   padding: 0 !important;
-  border-radius: var(--ms-radius-md) !important;
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-primary) !important;
   background-color: transparent !important;
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
@@ -152,6 +157,12 @@
   padding-left: 4px !important;
 }
 
+.osdTextContainer.startTimeText,
+.osdTextContainer.endTimeText {
+  margin-bottom: 0 !important;
+  line-height: 1;
+}
+
 /* The end time mirrors the start time: inset from the dock's edge by the same
    4px, not from the slider. */
 .osdTextContainer.endTimeText {
@@ -203,7 +214,7 @@
   min-height: 44px;
   margin: 0 !important;
   padding: 0 10px !important;
-  border-radius: var(--ms-radius-md) !important;
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-primary) !important;
   background-color: transparent !important;
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease) !important;
@@ -238,6 +249,14 @@
   background-color: var(--ms-player-btn-active) !important;
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: -2px;
+}
+
+.layout-tv .videoOsdBottom .paper-icon-button-light.show-focus:focus {
+  outline-offset: -3px !important;
+}
+
+.layout-tv .videoOsdBottom .paper-icon-button-light:focus-visible {
+  outline-offset: -3px !important;
 }
 
 .videoOsdBottom .btnRecord .material-icons,
@@ -364,22 +383,25 @@
   outline-offset: 2px;
 }
 
-/* Chapter markers are McHub's notches, centred on the track: the marker row
-   moves to the slider's middle, where the track runs, and each marker centres
-   on that line (upstream hangs them a little above it). */
+/* Chapter markers are McHub's notches cut flush inside the track: the marker
+   row centres on the track and each notch keeps the track height (4px, 6px
+   when active) instead of poking out above and below. */
 .sliderMarkerContainer {
   top: 50% !important;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .sliderMarker {
   width: 2px !important;
-  height: 8px !important;
+  height: 4px !important;
   border-radius: 0;
   transform: translateY(-50%) !important;
+  transition: height 110ms var(--ms-ease);
 }
 
 .sliderMarker.unwatched {
-  background-color: var(--ms-fg-muted) !important;
+  background-color: var(--ms-surface-1) !important;
 }
 
 /* Jellyfin places a marker at every chapter start, including one at 0%,
@@ -389,12 +411,22 @@
 }
 
 .sliderMarker.watched {
-  background-color: var(--ms-accent-fg) !important;
+  background-color: var(--ms-canvas) !important;
+}
+
+.mdl-slider-container:focus-within .sliderMarker {
+  height: 6px !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sliderContainer:hover .sliderMarker {
+    height: 6px !important;
+  }
 }
 
 /* Time / chapter bubble above the seek bar. */
 .sliderBubble {
-  border: 1px solid var(--ms-player-border-strong);
+  border: 1px solid var(--ms-player-border);
   border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover) !important;
@@ -424,7 +456,7 @@
   padding: 10px 14px !important;
   top: calc(var(--ms-player-inset) + 72px + env(safe-area-inset-top, 0px)) !important;
   right: calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) !important;
-  border: 1px solid var(--ms-player-border-strong);
+  border: 1px solid var(--ms-player-border);
   border-radius: var(--ms-radius-md) !important;
   background: var(--ms-player-scrim) !important;
   -webkit-backdrop-filter: none !important;
@@ -484,7 +516,7 @@
   margin-right: calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) !important;
   padding: 0 16px !important;
   gap: 8px !important;
-  border: 1px solid var(--ms-player-border-strong) !important;
+  border: 1px solid var(--ms-player-border) !important;
   border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover) !important;
@@ -535,12 +567,16 @@
   width: min(27rem, calc(100vw - 2 * var(--ms-player-inset))) !important;
   margin: 0 calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) calc(var(--ms-player-inset) + 9.5rem + env(safe-area-inset-bottom, 0px)) 0 !important;
   padding: 14px 16px !important;
-  border: 1px solid var(--ms-player-border-strong);
-  border-radius: var(--ms-radius-lg) !important;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover) !important;
   color: var(--ms-fg-primary) !important;
   transition: opacity 0.3s ease-out !important;
+}
+
+.layout-tv .upNextContainer {
+  padding-bottom: 18px !important;
 }
 
 [dir=rtl] .upNextContainer {
@@ -602,12 +638,14 @@
 .upNextDialog-button.raised {
   min-height: 40px;
   margin: 0 !important;
+  border: 1px solid var(--ms-border-default) !important;
   border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-player-surface) !important;
   color: var(--ms-fg-primary) !important;
 }
 
 .upNextDialog-button.btnStartNow {
+  border-color: transparent !important;
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
 }
@@ -637,8 +675,8 @@
    -------------------------------------------------------------------------- */
 .playerStats {
   top: calc(var(--ms-player-inset) + 72px + env(safe-area-inset-top, 0px)) !important;
-  border: 1px solid var(--ms-player-border-strong);
-  border-radius: var(--ms-radius-lg) !important;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover);
   color: var(--ms-fg-primary) !important;
@@ -676,8 +714,8 @@
 }
 
 .subtitleSyncContainer {
-  border: 1px solid var(--ms-player-border-strong);
-  border-radius: var(--ms-radius-lg) !important;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover);
   color: var(--ms-fg-primary) !important;
@@ -709,6 +747,8 @@ html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen):not
   top: auto !important;
   bottom: calc(var(--ms-player-dock-clearance) + 8px) !important;
   max-height: calc(100% - var(--ms-player-dock-clearance) - 24px) !important;
+  border-color: var(--ms-player-border) !important;
+  background-color: var(--ms-player-scrim) !important;
 }
 
 /* On a phone, where a menu is nearly as wide as the dock, its end edge lines

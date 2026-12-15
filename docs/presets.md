@@ -121,9 +121,14 @@ McHub colour-codes sidebar icons by destination on hover and when selected (teal
 
 ```css
 /* --- MOONSTONE PRESET: SINGLE-COLOUR SIDEBAR ICONS --- */
-.navMenuOption:hover .navMenuOptionIcon,
 .navMenuOption-selected .navMenuOptionIcon {
   color: var(--ms-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navMenuOption:hover .navMenuOptionIcon {
+    color: var(--ms-accent) !important;
+  }
 }
 ```
 

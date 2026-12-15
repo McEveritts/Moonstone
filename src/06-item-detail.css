@@ -162,16 +162,33 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .mediaInfoText,
 .mediaInfoOfficialRating,
 .mediaInfoProgramAttribute {
-  min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-height: 24px;
   box-sizing: border-box;
-  padding: 3px 8px !important;
+  padding: 0 8px !important;
   border: 0 !important;
   border-radius: var(--ms-radius-control) !important;
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-secondary) !important;
   font-size: var(--ms-text-xs) !important;
   font-weight: 500 !important;
-  line-height: 1.25;
+  line-height: 1;
+}
+
+.mediaInfoText > svg,
+.mediaInfoText > .material-icons {
+  font-size: 16px !important;
+}
+
+.layout-tv .mediaInfoText,
+.layout-tv .mediaInfoOfficialRating,
+.layout-tv .mediaInfoProgramAttribute {
+  height: 1.65em;
+  min-height: 1.65em;
+  padding: 0 0.55em !important;
 }
 
 .closedCaptionMediaInfoText {
@@ -236,10 +253,16 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   flex-wrap: wrap;
 }
 
+.layout-tv .mainDetailButtons {
+  gap: 12px;
+  margin-top: 0.5em;
+}
+
 .mainDetailButtons .detailButton {
+  box-sizing: border-box;
   min-width: var(--ms-touch-target);
   min-height: var(--ms-touch-target);
-  padding: 0 12px !important;
+  padding: 0 11px !important;
   border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-primary) !important;
@@ -285,21 +308,29 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 /* The icons carry the Played and Favorite states in every engine, also on a
    focused button; with :has() the whole button takes the state's tint. */
 .mainDetailButtons .btnPlaystate .playstatebutton-icon-played {
-  color: var(--ms-ok-fg) !important;
+  color: var(--ms-ok) !important;
 }
 
 .mainDetailButtons .btnUserRating .ratingbutton-icon-withrating {
+  color: var(--ms-bad) !important;
+}
+
+.mainDetailButtons .btnPlaystate.show-focus:focus .playstatebutton-icon-played {
+  color: var(--ms-ok-fg) !important;
+}
+
+.mainDetailButtons .btnUserRating.show-focus:focus .ratingbutton-icon-withrating {
   color: var(--ms-bad-fg) !important;
 }
 
 .mainDetailButtons .btnPlaystate:has(.playstatebutton-icon-played) {
   background-color: var(--ms-ok-tint) !important;
-  color: var(--ms-ok-fg) !important;
+  color: var(--ms-ok) !important;
 }
 
 .mainDetailButtons .btnUserRating:has(.ratingbutton-icon-withrating) {
   background-color: var(--ms-bad-tint) !important;
-  color: var(--ms-bad-fg) !important;
+  color: var(--ms-bad) !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -328,6 +359,16 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: 2px;
   transform: none !important;
+}
+
+.layout-tv .mainDetailButtons .detailButton.show-focus:focus {
+  outline-width: 3px !important;
+  outline-offset: 0 !important;
+}
+
+.layout-tv .mainDetailButtons .detailButton:focus-visible {
+  outline-width: 3px !important;
+  outline-offset: 0 !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -442,6 +483,10 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 
 /* Audio / subtitle / version selectors use the McHub select field, 8px
    apart. */
+.trackSelections {
+  margin-bottom: 1rem;
+}
+
 .trackSelections .selectContainer {
   align-items: center;
   margin: 8px 0 !important;
@@ -450,20 +495,37 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 /* A track with only one choice is a disabled select that reads as plain
    text; the general disabled-field dimming would turn it grey. */
 .trackSelections .detailTrackSelect[disabled] {
+  min-height: 0;
+  padding: 4px 0 !important;
+  border-width: 0 !important;
   opacity: 1;
   color: var(--ms-fg-secondary) !important;
+}
+
+.trackSelections .detailTrackSelect:not([disabled]):not(:focus) {
+  border-color: var(--ms-border-strong) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .trackSelections .detailTrackSelect:not([disabled]):not(:focus):hover {
+    border-color: var(--ms-border-control) !important;
+  }
 }
 
 .trackSelections .selectLabel {
   display: flex;
   align-items: center;
-  color: var(--ms-fg-muted);
+  color: var(--ms-fg-muted) !important;
 }
 
 .trackSelections .emby-select,
 .detailTrackSelect {
   min-height: var(--ms-control-height);
   font-size: var(--ms-text-sm) !important;
+}
+
+.layout-tv .trackSelections .detailTrackSelect:not([disabled]) {
+  min-height: 2.5em;
 }
 
 /* --------------------------------------------------------------------------
@@ -480,6 +542,10 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .layout-desktop .detailPagePrimaryContainer + .detailPageSecondaryContainer,
 .detailPageSecondaryContainer {
   border-top: 0;
+}
+
+.detailPagePrimaryContent #childrenContent > .itemsContainer.padded-right {
+  padding-inline-end: 0 !important;
 }
 
 /* Media info table (version / codec details). */

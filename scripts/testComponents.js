@@ -495,7 +495,7 @@ test('keyboard focus on a card draws the McHub focus ring', async () => {
     assert.equal(s['outline-style'], 'solid');
     assert.equal(s['outline-width'], '2px');
     assert.equal(s['outline-color'], 'rgb(165, 180, 252)');
-    assert.equal(s['border-top-color'], 'rgb(129, 140, 248)');
+    assert.equal(s['border-top-color'], 'rgb(165, 180, 252)');
   } finally {
     await close();
   }
@@ -684,8 +684,9 @@ const detailButtonsMarkup = `
 test('item page: Played and Favorite keep their state under the mouse and with focus, and their icons carry it without :has()', async () => {
   const okTint = 'rgba(52, 211, 153, 0.16)';
   const badTint = 'rgba(251, 113, 133, 0.15)';
+  const ok = 'rgb(52, 211, 153)';
+  const bad = 'rgb(251, 113, 133)';
   const okFg = 'rgb(167, 243, 208)';
-  const badFg = 'rgb(254, 205, 211)';
   const fill = async (p, sel) => {
     await p.waitForTimeout(60); // let the 1ms transition finish
     return (await styles(p, sel, ['background-color']))['background-color'];
@@ -694,7 +695,7 @@ test('item page: Played and Favorite keep their state under the mouse and with f
   const { p, close } = await render(page(detailButtonsMarkup), { reducedMotion: 'reduce' });
   try {
     assert.deepEqual([await fill(p, '#played'), await fill(p, '#fav'), await fill(p, '#unplayed')], [okTint, badTint, 'rgb(18, 24, 38)']);
-    assert.deepEqual([await iconColour(p, '#played'), await iconColour(p, '#fav'), await iconColour(p, '#unplayed')], [okFg, badFg, 'rgb(241, 245, 249)']);
+    assert.deepEqual([await iconColour(p, '#played'), await iconColour(p, '#fav'), await iconColour(p, '#unplayed')], [ok, bad, 'rgb(241, 245, 249)']);
     await p.hover('#played');
     assert.equal(await fill(p, '#played'), 'rgba(52, 211, 153, 0.24)', 'a hovered Played button keeps its green, a step brighter');
     await p.hover('#fav');
@@ -705,7 +706,7 @@ test('item page: Played and Favorite keep their state under the mouse and with f
     await p.$eval('#played', (el) => { el.classList.add('show-focus'); el.focus(); });
     await p.hover('#played');
     assert.equal(await fill(p, '#played'), 'rgb(88, 86, 235)', 'a focused Played button takes the focus fill');
-    assert.equal(await iconColour(p, '#played'), okFg, 'and its icon stays green');
+    assert.equal(await iconColour(p, '#played'), okFg, 'and its icon stays high-contrast green');
   } finally {
     await close();
   }
@@ -714,7 +715,7 @@ test('item page: Played and Favorite keep their state under the mouse and with f
   const old = await render(page(detailButtonsMarkup, { css: noHas }), { reducedMotion: 'reduce' });
   try {
     assert.equal(await fill(old.p, '#played'), 'rgb(18, 24, 38)', 'no tint without :has()');
-    assert.deepEqual([await iconColour(old.p, '#played'), await iconColour(old.p, '#fav'), await iconColour(old.p, '#unplayed')], [okFg, badFg, 'rgb(241, 245, 249)']);
+    assert.deepEqual([await iconColour(old.p, '#played'), await iconColour(old.p, '#fav'), await iconColour(old.p, '#unplayed')], [ok, bad, 'rgb(241, 245, 249)']);
   } finally {
     await old.close();
   }
@@ -798,9 +799,9 @@ test('fields: sunken fill, control border, indigo focus outline', async () => {
     await p.focus('#i');
     await p.waitForTimeout(400);
     const f = await styles(p, '#i', ['border-top-color', 'outline-style', 'outline-color']);
-    assert.equal(f['border-top-color'], 'rgb(129, 140, 248)');
+    assert.equal(f['border-top-color'], 'rgb(165, 180, 252)');
     assert.equal(f['outline-style'], 'solid');
-    assert.equal(f['outline-color'], 'rgb(129, 140, 248)');
+    assert.equal(f['outline-color'], 'rgb(165, 180, 252)');
   } finally {
     await close();
   }
@@ -901,7 +902,7 @@ test('player OSD: transparent frames, flat header bar and dock island, no gradie
     assert.equal(dock['box-shadow'], 'rgba(0, 0, 0, 0.9) 0px 24px 60px -20px');
     assert.equal(dock['border-top-color'], 'rgba(148, 163, 184, 0.14)');
     const btn = await styles(p, '.btnPause', ['min-width', 'min-height', 'border-top-left-radius']);
-    assert.deepEqual([btn['min-width'], btn['min-height'], btn['border-top-left-radius']], ['44px', '44px', '8px']);
+    assert.deepEqual([btn['min-width'], btn['min-height'], btn['border-top-left-radius']], ['44px', '44px', '6px']);
     const look = ['background-color', 'border-top-width', 'border-top-style', 'color'];
     const [pause, rewind] = [await styles(p, '.btnPause', look), await styles(p, '.btnRewind', look)];
     assert.deepEqual(pause, rewind, 'play/pause is a bare glyph like the rest of the dock, as in McHub');
@@ -1159,7 +1160,7 @@ test('Jellyfin\'s own focus rules don\'t round the theme\'s corners or colour a 
   try {
     await p.focus('.guide-date-tab-button');
     const tab = await styles(p, '.guide-date-tab-button', ['border-top-left-radius']);
-    assert.equal(tab['border-top-left-radius'], '4px', 'remote focus keeps the 4px chip corner');
+    assert.equal(tab['border-top-left-radius'], '6px', 'remote focus keeps the 6px chip corner');
 
     await p.focus('.listItem');
     const row = await styles(p, '.listItem', ['border-top-left-radius']);
@@ -1189,7 +1190,7 @@ test('Jellyfin\'s own focus rules don\'t round the theme\'s corners or colour a 
       const box = el.querySelector('.visualCardBox');
       return { isCard: el.classList.contains('backdropCard'), border: box && getComputedStyle(box).borderTopColor, outline: box && getComputedStyle(box).outlineStyle };
     });
-    assert.deepEqual(keyed, { isCard: true, border: 'rgb(129, 140, 248)', outline: 'solid' });
+    assert.deepEqual(keyed, { isCard: true, border: 'rgb(165, 180, 252)', outline: 'solid' });
   } finally {
     await close();
   }
@@ -1356,10 +1357,15 @@ test('sign-in panel: 420px surface-1 card with a 2px accent-strong top rule', as
     const f = await styles(p, '.manualLoginForm', ['max-width', 'background-color', 'border-top-width', 'border-top-color', 'border-top-left-radius', 'padding-top']);
     assert.equal(f['max-width'], '420px');
     assert.equal(f['background-color'], 'rgb(12, 16, 24)');
-    assert.equal(f['border-top-width'], '2px');
-    assert.equal(f['border-top-color'], 'rgb(88, 86, 235)');
+    assert.equal(f['border-top-width'], '1px');
+    assert.equal(f['border-top-color'], 'rgb(22, 29, 43)');
     assert.equal(f['border-top-left-radius'], '12px');
     assert.equal(f['padding-top'], '32px');
+    const bar = await p.$eval('.manualLoginForm', (el) => {
+      const b = getComputedStyle(el, '::before');
+      return [b.height, b.backgroundColor];
+    });
+    assert.deepEqual(bar, ['2px', 'rgb(88, 86, 235)']);
     const h = await styles(p, '.manualLoginForm .sectionTitle', ['font-weight']);
     assert.equal(h['font-weight'], '600');
   } finally {
@@ -1478,12 +1484,12 @@ test('chapter markers: muted notches, and the one at the very start is hidden un
         markers[i].style.left = `calc(${pct}% - 1px)`;
         markers[i].classList.add(state);
       });
-      return markers.map((m) => [getComputedStyle(m).visibility, getComputedStyle(m).backgroundColor]);
+      return markers.map((m) => [getComputedStyle(m).visibility, getComputedStyle(m).backgroundColor, getComputedStyle(m).height]);
     });
     assert.deepEqual(seen, [
-      ['hidden', 'rgb(199, 210, 254)'],
-      ['visible', 'rgb(199, 210, 254)'],
-      ['visible', 'rgb(162, 177, 198)'],
+      ['hidden', 'rgb(7, 9, 14)', '4px'],
+      ['visible', 'rgb(7, 9, 14)', '4px'],
+      ['visible', 'rgb(12, 16, 24)', '4px'],
     ]);
   } finally {
     await close();
@@ -1658,11 +1664,12 @@ test('sign-in user picker: three avatars a row in the 420px panel, whose footer 
     const footer = await p.evaluate(() => {
       const form = document.querySelector('.visualLoginForm'); const foot = document.querySelector('.readOnlyContent');
       const f = getComputedStyle(form); const o = getComputedStyle(foot);
+      const b = getComputedStyle(foot, '::before');
       return {
         gap: Math.round(foot.getBoundingClientRect().top - form.getBoundingClientRect().bottom),
         width: Math.round(foot.getBoundingClientRect().width),
         fills: [f.backgroundColor, o.backgroundColor],
-        seam: [f.borderBottomLeftRadius, f.borderBottomWidth, f.borderBottomColor, o.borderTopWidth],
+        seam: [f.borderBottomLeftRadius, f.borderBottomWidth, o.borderTopWidth, b.borderTopWidth, b.borderTopColor],
         sides: [o.borderLeftWidth, o.borderLeftColor, o.borderBottomWidth, o.borderBottomLeftRadius],
       };
     });
@@ -1673,7 +1680,7 @@ test('sign-in user picker: three avatars a row in the 420px panel, whose footer 
     assert.equal(g.title, 'start', 'the title starts at the panel edge, as in the manual form');
     assert.deepEqual([footer.gap, footer.width], [0, 420], 'the actions continue the panel, with no gap');
     assert.deepEqual(footer.fills, ['rgb(12, 16, 24)', 'rgb(12, 16, 24)']);
-    assert.deepEqual(footer.seam, ['0px', '1px', 'rgb(22, 29, 43)', '0px'], 'one hairline between the form and its footer');
+    assert.deepEqual(footer.seam, ['0px', '0px', '0px', '1px', 'rgb(22, 29, 43)'], 'one inset hairline between the form and its footer');
     assert.deepEqual(footer.sides, ['1px', 'rgb(22, 29, 43)', '1px', '12px'], 'the footer closes the panel');
   } finally {
     await close();
@@ -1763,11 +1770,16 @@ test('filter panel: 6px below its button; its sections read as menu rows, with h
     <div class="MuiPopover-root"><div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation8 MuiPopover-paper" style="max-height: 50%;">
       ${section('s1', 'Filters')}${section('s2', 'Genres')}${section('s3', 'Years')}${section('s4', 'Studios')}
     </div></div>
-    <div class="MuiPopover-root MuiMenu-root"><div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation8 MuiPopover-paper MuiMenu-paper" id="menu"></div></div>`, { upstreamHead }));
+    <div class="MuiPopover-root MuiMenu-root"><div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation8 MuiPopover-paper MuiMenu-paper" id="menu"><ul role="menu"></ul></div></div>
+    <div class="MuiPopover-root MuiMenu-root"><div class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation8 MuiPopover-paper MuiMenu-paper" id="selectMenu"><ul role="listbox"></ul></div></div>`, { upstreamHead }));
   try {
     await p.evaluate(() => document.getElementById('s3').classList.add('Mui-expanded'));
-    const gaps = [(await styles(p, '.MuiPopover-paper:not(.MuiMenu-paper)', ['margin-top']))['margin-top'], (await styles(p, '#menu', ['margin-top']))['margin-top']];
-    assert.deepEqual(gaps, ['6px', '0px'], 'the panel floats 6px below its toolbar button; menus keep their placement');
+    const gaps = [
+      (await styles(p, '.MuiPopover-paper:not(.MuiMenu-paper)', ['margin-top']))['margin-top'],
+      (await styles(p, '#menu', ['margin-top']))['margin-top'],
+      (await styles(p, '#selectMenu', ['margin-top']))['margin-top'],
+    ];
+    assert.deepEqual(gaps, ['6px', '6px', '0px'], 'panels and dropdown menus float 6px below their button; select listboxes stay anchored');
     const first = await styles(p, '#s1', ['background-color', 'border-top-width', 'border-top-left-radius']);
     assert.deepEqual([first['background-color'], first['border-top-width'], first['border-top-left-radius']], ['rgba(0, 0, 0, 0)', '0px', '0px']);
     const second = await styles(p, '#s2', ['border-top-width', 'border-bottom-width']);
@@ -1852,9 +1864,14 @@ test('guide: the programme on air carries an indigo hairline and start bar; focu
       <button type="button" class="programCell itemAction" id="later" style="position: absolute; left: 40%; width: 40%; height: 100%;"><div class="guideProgramName"><div class="guideProgramNameText">Harbour Lives</div></div></button>
     </div></div>`, { upstreamHead: guideUpstream }), { reducedMotion: 'reduce' });
   try {
-    const on = await styles(p, '#now', ['outline-style', 'outline-width', 'outline-color', 'outline-offset', 'border-left-color', 'border-top-left-radius']);
-    assert.deepEqual([on['outline-style'], on['outline-width'], on['outline-color'], on['outline-offset']], ['solid', '1px', 'rgba(129, 140, 248, 0.35)', '-3px']);
+    const on = await styles(p, '#now', ['outline-style', 'border-left-color', 'border-top-left-radius']);
+    assert.equal(on['outline-style'], 'none');
     assert.deepEqual([on['border-left-color'], on['border-top-left-radius']], ['rgb(7, 9, 14)', '8px'], 'the gutter stays canvas; the corners are rounded all round');
+    const airingAfter = await p.$eval('#now', (el) => {
+      const a = getComputedStyle(el, '::after');
+      return [a.borderTopWidth, a.borderTopColor, a.borderTopLeftRadius];
+    });
+    assert.deepEqual(airingAfter, ['1px', 'rgba(129, 140, 248, 0.22)', '6px'], 'concentric 6px indigo hairline inside the 2px canvas gutter');
     const bar = await p.$eval('#now', (el) => {
       const name = el.querySelector('.guideProgramName');
       const cs = getComputedStyle(name, '::before'); const b = el.getBoundingClientRect(); const n = name.getBoundingClientRect();
@@ -1878,9 +1895,9 @@ test('guide: the programme on air carries an indigo hairline and start bar; focu
       ['2px', 'rgb(165, 180, 252)', '-2px', 'rgb(88, 86, 235)']);
     const frame = await p.$eval('#now', (el) => {
       const after = getComputedStyle(el, '::after'); const before = getComputedStyle(el.querySelector('.guideProgramName'), '::before');
-      return [after.borderTopWidth, after.borderTopColor, before.display];
+      return [after.content, before.display];
     });
-    assert.deepEqual(frame, ['2px', 'rgb(7, 9, 14)', 'none'], 'a canvas frame parts the ring from the fill; the start bar steps aside');
+    assert.deepEqual(frame, ['none', 'none'], 'focused guide tile uses a clean inset ring with no dark trench; the start bar steps aside');
   } finally {
     await close();
   }
@@ -2272,5 +2289,272 @@ test('nothing visible uses a gradient, glass or text shadow', async () => {
     assert.deepEqual(offenders, []);
   } finally {
     await close();
+  }
+});
+
+test('v0.1.1 regressions: action sheet Delete, TV focus contrast, mobile scrim, and button-group shadows', async () => {
+  const { p, close } = await render(page(actionSheetMarkup, {
+    upstreamHead: `${listItemUpstream}<style>.MuiButtonGroup-contained { box-shadow: 0 3px 1px -2px rgba(0, 0, 0, 0.2); }</style>`,
+  }), { reducedMotion: 'reduce', viewport: { width: 1920, height: 1080 } });
+  try {
+    const delText = await styles(p, '[data-id="delete"] .listItemBodyText', ['color']);
+    assert.equal(delText.color, 'rgb(251, 113, 133)', 'Delete body text inherits bad tone rather than white');
+    assert.notEqual(delText.color, 'rgb(241, 245, 249)');
+    assert.equal((await styles(p, '.dialogBackdrop', ['background-color']))['background-color'], 'rgba(0, 0, 0, 0)', 'desktop keeps anchored menu backdrop transparent');
+  } finally {
+    await close();
+  }
+
+  const mob = await render(page(actionSheetMarkup, { upstreamHead: listItemUpstream }), { viewport: { width: 390, height: 844 } });
+  try {
+    assert.equal((await styles(mob.p, '.dialogBackdrop', ['background-color']))['background-color'], 'rgba(7, 9, 14, 0.7)', 'mobile keeps the scrim behind narrow-screen menus');
+  } finally {
+    await mob.close();
+  }
+
+  const tv = await render(page(`
+    <div class="MuiButtonGroup-root MuiButtonGroup-contained" id="bg"></div>
+    <div class="dialogContainer"><div class="focuscontainer dialog actionSheet opened"><div class="actionSheetContent"><div class="actionSheetScroller">
+      <button is="emby-button" type="button" class="listItem listItem-button actionSheetMenuItem emby-button show-focus" id="tvRow"><div class="listItemBody"><div class="listItemBodyText">Play</div></div></button>
+    </div></div></div></div>`, {
+    htmlClass: 'layout-tv',
+    upstreamHead: `${listItemUpstream}<style>.MuiButtonGroup-contained { box-shadow: 0 3px 1px -2px rgba(0, 0, 0, 0.2); }</style>`,
+  }), { reducedMotion: 'reduce' });
+  try {
+    assert.equal((await styles(tv.p, '#bg', ['box-shadow']))['box-shadow'], 'none', 'toolbar button group drops stock MUI shadow');
+    await tv.p.focus('#tvRow');
+    await tv.p.waitForTimeout(50);
+    const row = await styles(tv.p, '#tvRow', ['background-color', 'outline-width', 'outline-offset', 'outline-color']);
+    assert.deepEqual([row['background-color'], row['outline-width'], row['outline-offset'], row['outline-color']],
+      ['rgba(99, 102, 241, 0.14)', '3px', '-3px', 'rgb(165, 180, 252)'], 'TV action sheet focus stays accent-soft with a 3px inset ring');
+    assert.notEqual(row['background-color'], 'rgb(88, 86, 235)');
+  } finally {
+    await tv.close();
+  }
+});
+
+test('v0.1.1 regressions: Live TV live dot, single-line recording title, and list-row emby-button focus', async () => {
+  const { p, close } = await render(page(`
+    <span class="material-icons timerIcon" id="t"></span>
+    <span class="material-icons seriesTimerIcon" id="st"></span>
+    <span class="material-icons recordingIcon-active" id="rec"></span>
+    <div class="card"><div class="cardBox"><div class="cardText cardText-first" id="emptyFirst"></div><div class="cardText cardText-secondary" id="promoted"><bdi>Orbit League Football</bdi></div></div></div>
+    <div class="card"><div class="cardBox"><div class="cardText cardText-first" id="nonEmpty">Harborlight</div><div class="cardText cardText-secondary" id="normalSub">S1:E1</div></div></div>
+    <button is="emby-button" class="emby-button listItem listItem-border show-focus" id="settingsRow">Display</button>`, {
+    htmlClass: 'layout-tv',
+    upstreamHead: '<style>.timerIcon,.seriesTimerIcon,.recordingIcon-active{color:#c33}.emby-button.listItem-border{border-radius:4px}</style>',
+  }), { reducedMotion: 'reduce' });
+  try {
+    for (const id of ['#t', '#st', '#rec']) {
+      assert.equal((await styles(p, id, ['color'])).color, 'rgb(251, 113, 133)', `${id} uses soft --ms-player-live`);
+    }
+    assert.equal((await styles(p, '#emptyFirst', ['display'])).display, 'none', 'empty cardText-first collapses');
+    const promoted = await styles(p, '#promoted bdi', ['color', 'font-weight']);
+    assert.deepEqual([promoted.color, promoted['font-weight']], ['rgb(241, 245, 249)', '600'], 'single-line recording title promotes to primary 600');
+    const normal = await styles(p, '#normalSub', ['color', 'font-weight']);
+    assert.notEqual(normal.color, 'rgb(241, 245, 249)', 'normal secondary line stays muted');
+    const beforeFocus = await styles(p, '#settingsRow', ['border-top-left-radius']);
+    assert.equal(beforeFocus['border-top-left-radius'], '0px', 'settings row keeps square corners at rest');
+    await p.focus('#settingsRow');
+    await p.waitForTimeout(50);
+    const row = await styles(p, '#settingsRow', ['border-top-left-radius', 'border-top-color', 'background-color', 'outline-width', 'outline-offset']);
+    assert.deepEqual([row['border-top-left-radius'], row['border-top-color'], row['background-color'], row['outline-width'], row['outline-offset']],
+      ['6px', 'rgba(0, 0, 0, 0)', 'rgba(99, 102, 241, 0.14)', '3px', '-3px'], 'settings row uses soft rounded inset TV focus');
+    assert.notEqual(row['background-color'], 'rgb(88, 86, 235)');
+  } finally {
+    await close();
+  }
+});
+
+test('v0.1.1 regressions: Now Playing weight cap, touch large row fill, overlay secondary buttons, and TV Lyrics focus', async () => {
+  const { p, close } = await render(page(`
+    <h1 class="nowPlayingSongName" id="song" style="font-weight: 700;">Departure Bell</h1>
+    <button is="emby-button" class="emby-button raised" id="outside">Cancel</button>
+    <div class="dialog"><button is="emby-button" class="emby-button raised" id="inDialog">Reset filters</button></div>
+    <div class="upNextContainer"><button is="emby-button" class="upNextDialog-button raised" id="hideBtn">Hide</button></div>`, {
+    upstreamHead: '<style>.raised { border: 0; }</style>',
+  }), { reducedMotion: 'reduce' });
+  try {
+    assert.equal((await styles(p, '#song', ['font-weight']))['font-weight'], '600', 'Now Playing song weight obeys 600 ceiling');
+    const outside = await styles(p, '#outside', ['border-top-width', 'background-color']);
+    assert.deepEqual([outside['border-top-width'], outside['background-color']], ['0px', 'rgb(18, 24, 38)'], 'page raised button stays borderless surface-2');
+    for (const id of ['#inDialog', '#hideBtn']) {
+      const btn = await styles(p, id, ['background-color', 'border-top-width', 'border-top-color']);
+      assert.deepEqual([btn['background-color'], btn['border-top-width'], btn['border-top-color']],
+        ['rgb(24, 32, 50)', '1px', 'rgb(31, 40, 57)'], `${id} steps up to surface-3 + border inside overlay`);
+    }
+  } finally {
+    await close();
+  }
+
+  const touch = await render(page(`
+    <div class="vertical-list">
+      <div class="listItem listItem-largeImage" id="ep">Episode</div>
+      <div class="listItem" id="plain">Row</div>
+    </div>`, { upstreamHead: listItemUpstream }), { hasTouch: true, viewport: { width: 390, height: 844 } });
+  try {
+    await touch.p.hover('#ep');
+    await touch.p.hover('#plain');
+    await touch.p.waitForTimeout(50);
+    assert.equal((await styles(touch.p, '#ep', ['background-color']))['background-color'], 'rgb(12, 16, 24)', 'touch large episode row keeps surface-1');
+    assert.equal((await styles(touch.p, '#plain', ['background-color']))['background-color'], 'rgba(0, 0, 0, 0)', 'regular touch row clears hover fill');
+  } finally {
+    await touch.close();
+  }
+
+  const tvLyrics = await render(page(`
+    <div class="lyricsContainer"><div class="lyricsLine listItem show-focus" tabindex="0" id="lyric">Every light along the pier</div></div>`, {
+    htmlClass: 'layout-tv',
+  }), { reducedMotion: 'reduce' });
+  try {
+    await tvLyrics.p.focus('#lyric');
+    await tvLyrics.p.waitForTimeout(50);
+    const l = await styles(tvLyrics.p, '#lyric', ['border-top-left-radius', 'outline-width', 'outline-offset', 'background-color']);
+    assert.deepEqual([l['border-top-left-radius'], l['outline-width'], l['outline-offset'], l['background-color']],
+      ['6px', '3px', '0px', 'rgba(99, 102, 241, 0.14)'], 'TV lyrics keep 6px corners and 3px outline over generic .listItem focus');
+  } finally {
+    await tvLyrics.close();
+  }
+});
+
+test('v0.1.1 regressions: subtitle preview, quick connect error callout, and multi-select checked box', async () => {
+  const { p, close } = await render(page(`
+    <div class="subtitleappearance-preview" id="subPreview">Subtitle preview</div>
+    <span class="subtitleFeaturePillow" id="pillow">ASS</span>
+    <div class="quickConnectError" id="qcErr">Invalid code</div>
+    <div class="card"><div class="cardBox"><div class="itemSelectionPanel" id="sel"><label class="checkboxContainer"><input type="checkbox" is="emby-checkbox" class="chkItemSelect emby-checkbox" id="chk"><span class="checkboxLabel"></span><span class="checkboxOutline multiSelectCheckboxOutline" id="box"></span></label></div></div></div>`, {
+    upstreamHead: '<style>.subtitleappearance-preview { background: linear-gradient(135deg, #223, #446); }</style>',
+  }), { reducedMotion: 'reduce' });
+  try {
+    const sub = await styles(p, '#subPreview', ['background-image', 'background-color']);
+    assert.deepEqual([sub['background-image'], sub['background-color']], ['none', 'rgb(12, 16, 24)']);
+    const pillow = await styles(p, '#pillow', ['background-color', 'color', 'border-top-left-radius']);
+    assert.deepEqual([pillow['background-color'], pillow.color, pillow['border-top-left-radius']], ['rgba(99, 102, 241, 0.2)', 'rgb(199, 210, 254)', '4px']);
+    const qc = await styles(p, '#qcErr', ['background-color', 'border-left-width', 'border-left-color']);
+    assert.deepEqual([qc['background-color'], qc['border-left-width'], qc['border-left-color']], ['rgba(251, 113, 133, 0.15)', '2px', 'rgb(251, 113, 133)']);
+    const beforeCheck = await styles(p, '#sel', ['background-color']);
+    assert.notEqual(beforeCheck['background-color'], 'rgba(99, 102, 241, 0.2)');
+    await p.evaluate(() => { document.getElementById('chk').checked = true; });
+    await p.waitForTimeout(50);
+    const afterSel = await styles(p, '#sel', ['background-color']);
+    const afterBox = await styles(p, '#box', ['background-color']);
+    assert.equal(afterSel['background-color'], 'rgba(99, 102, 241, 0.14)');
+    assert.equal(afterBox['background-color'], 'rgb(88, 86, 235)');
+  } finally {
+    await close();
+  }
+});
+
+test('v0.1.1 r14 regressions: checked MUI checkbox, centered legacy checkbox, collapsible padding, and flush TV focus', async () => {
+  const { p, close } = await render(page(`
+    <span class="MuiButtonBase-root MuiCheckbox-root Mui-checked" id="muiChk" style="display:inline-flex;align-items:center;justify-content:center;padding:9px;"><svg class="MuiSvgIcon-root" id="muiSvg" style="width:1em;height:1em;font-size:1.5rem;"></svg></span>
+    <label class="emby-checkbox-label" id="legacyLbl" style="position:relative;display:inline-flex;align-items:center;height:36px;"><input type="checkbox" class="emby-checkbox"><span class="checkboxLabel" id="legacyTxt">Remember Me</span><span class="checkboxOutline" id="legacyBox" style="position:absolute;"></span></label>
+    <div class="itemSelectionPanel"><label class="checkboxContainer" style="position:relative;"><input type="checkbox" class="chkItemSelect"><span class="checkboxLabel"></span><span class="checkboxOutline multiSelectCheckboxOutline" id="multiBox" style="position:absolute;top:0;"></span></label></div>`, {
+    upstreamHead: '<style>.emby-checkbox-label { height: 2.35em; }</style>',
+  }), { reducedMotion: 'reduce' });
+  try {
+    const svgPad = await styles(p, '#muiSvg', ['padding-top', 'padding-left', 'position', 'font-size']);
+    assert.deepEqual([svgPad['padding-top'], svgPad['padding-left'], svgPad.position, svgPad['font-size']], ['0px', '0px', 'relative', '24px'], 'checked MUI SVG stays 24px unpadded so no outer white border forms and glyph is 18px');
+    const chkPseudo = await p.$eval('#muiChk', (el) => {
+      const b = getComputedStyle(el, '::before');
+      return [b.content, b.width, b.height, b.backgroundColor];
+    });
+    assert.deepEqual([chkPseudo[1], chkPseudo[2], chkPseudo[3]], ['14px', '12px', 'rgb(255, 255, 255)'], '::before backs only the inner checkmark glyph');
+    assert.notEqual(chkPseudo[0], 'none');
+    const aligned = await p.evaluate(() => {
+      const lbl = document.getElementById('legacyTxt').getBoundingClientRect();
+      const box = document.getElementById('legacyBox').getBoundingClientRect();
+      const multi = getComputedStyle(document.getElementById('multiBox'));
+      return { delta: Math.abs((box.top + box.height / 2) - (lbl.top + lbl.height / 2)), multiTransform: multi.transform };
+    });
+    assert.ok(aligned.delta <= 1, `legacy checkbox vertically aligns with label (${aligned.delta}px diff)`);
+    assert.equal(aligned.multiTransform, 'none', 'multi-select card checkboxes keep their corner anchor');
+  } finally {
+    await close();
+  }
+
+  const tv = await render(page(`
+    <button is="emby-button" class="emby-collapsible-button emby-button show-focus" id="filterRow"><h3 class="emby-collapsible-title">Filters</h3></button>
+    <div class="mainDetailButtons"><button is="emby-button" class="button-flat detailButton emby-button show-focus" id="playBtn"><span class="material-icons detailButton-icon play_arrow"></span></button></div>
+    <input is="emby-input" class="emby-input" id="tvInput" type="text">
+    <button is="emby-button" class="emby-button raised show-focus" id="tvRaised">Sign In</button>
+    <div id="loginPage"><form class="manualLoginForm"><button is="emby-button" class="emby-button raised button-submit block" id="tvLoginBtn">Sign In</button><div id="cancelWrap" style="margin-top:.5em"><button is="emby-button" class="emby-button raised block btnCancel" id="tvCancelBtn">Cancel</button></div></form></div>`, {
+    htmlClass: 'layout-tv',
+    upstreamHead: '<style>.layout-tv { font-size: 125%; } .emby-collapsible-button { padding-left: .1em; }</style>',
+  }), { reducedMotion: 'reduce' });
+  try {
+    await tv.p.focus('#filterRow');
+    await tv.p.waitForTimeout(50);
+    const fr = await styles(tv.p, '#filterRow', ['padding-left', 'border-top-left-radius', 'outline-offset', 'outline-width']);
+    assert.deepEqual([fr['padding-left'], fr['border-top-left-radius'], fr['outline-offset'], fr['outline-width']], ['10px', '6px', '-3px', '3px']);
+    await tv.p.focus('#playBtn');
+    const pb = await styles(tv.p, '#playBtn', ['outline-offset', 'outline-width']);
+    assert.deepEqual([pb['outline-offset'], pb['outline-width']], ['0px', '3px'], 'TV detail Play button draws flush 3px ring with no dark trench');
+    await tv.p.focus('#tvRaised');
+    const tr = await styles(tv.p, '#tvRaised', ['outline-offset', 'outline-width']);
+    assert.deepEqual([tr['outline-offset'], tr['outline-width']], ['0px', '3px'], 'TV raised button draws flush 3px ring with no dark trench');
+    const heights = await tv.p.evaluate(() => [
+      Math.round(document.getElementById('tvInput').getBoundingClientRect().height),
+      Math.round(document.getElementById('tvRaised').getBoundingClientRect().height),
+      Math.round(document.getElementById('tvLoginBtn').getBoundingClientRect().height),
+      getComputedStyle(document.getElementById('cancelWrap')).marginTop,
+    ]);
+    assert.equal(heights[1], heights[0], `TV raised buttons match TV field height (${heights[0]}px vs ${heights[1]}px)`);
+    assert.equal(heights[2], heights[0], `TV login button matches TV field height (${heights[0]}px vs ${heights[2]}px)`);
+    assert.equal(heights[3], '8px', 'manual sign-in Cancel gap matches footer 8px gap');
+  } finally {
+    await tv.close();
+  }
+});
+
+test('v0.1.1 r14 regressions: React placeholder card, mediaSource badge, card progress, mobile recording, sheet title, lyrics, and list toolbar', async () => {
+  const { p, close } = await render(page(`
+    <div class="card"><div class="cardContent defaultCardBackground defaultCardBackground2" id="reactPlaceholder"><div class="cardImageContainer"><svg class="cardImageIcon"></svg></div></div></div>
+    <div class="card"><div class="cardBox" style="position:relative;width:180px;height:260px;"><div class="mediaSourceIndicator" id="msi" style="position:absolute;">2</div><div class="MuiLinearProgress-root" id="lp"><div class="MuiLinearProgress-bar" id="lpBar"></div></div><div class="MuiButtonGroup-root cardOverlayButton-br" id="reactDisc"><button class="cardOverlayButton"></button></div></div></div>
+    <div class="MuiPopover-root"><div class="MuiPaper-root MuiPopover-paper"><ul class="MuiList-root MuiList-padding" id="sortList"><li class="MuiMenuItem-root">Name</li></ul></div></div>
+    <div class="tvguide"><button type="button" class="programCell programCell-active" id="tvGuideCell"><div class="guideProgramName"><div class="guide-programNameCaret" id="tvCaret">&lt;</div></div></button></div>
+    <h1 class="slideshowImageText" id="emptyCaption"></h1><h1 class="slideshowImageText" id="realCaption">Harbour</h1>
+    <div class="actionsheet-fullscreen"><h2 class="actionSheetTitle" id="fsTitle">Subtitles</h2></div>
+    <div class="lyricsLine" id="lyricLine">Every light</div>
+    <div class="itemsViewSettingsContainer"><button is="emby-button" class="btnPlay button-flat emby-button" id="listPlay">Play All</button><button is="emby-button" class="btnSort button-flat emby-button" id="listSort">Sort</button><button is="paper-icon-button-light" class="btnViewSettings paper-icon-button-light" id="listMore"></button></div>`, {
+    htmlClass: 'layout-tv',
+    upstreamHead: '<style>.mediaSourceIndicator { top: .3em; left: .3em; } .MuiLinearProgress-root { height: 4px; border-radius: 4px; } .lyricsLine { min-height: 2em; } .MuiList-padding { padding-top: 8px; padding-bottom: 8px; }</style>',
+  }), { reducedMotion: 'reduce' });
+  try {
+    const ph = await styles(p, '#reactPlaceholder', ['background-color', 'color']);
+    assert.deepEqual([ph['background-color'], ph.color], ['rgb(18, 24, 38)', 'rgb(162, 177, 198)'], 'React icon placeholder uses neutral surface-2 instead of teal');
+    assert.notEqual(ph['background-color'], 'rgb(16, 40, 44)');
+    const msi = await styles(p, '#msi', ['top', 'left']);
+    assert.deepEqual([msi.top, msi.left], ['8px', '8px'], 'mediaSourceIndicator matches 8px card badge inset');
+    const lp = await styles(p, '#lp', ['height', 'border-top-left-radius']);
+    const lpBar = await styles(p, '#lpBar', ['border-top-left-radius']);
+    assert.deepEqual([lp.height, lp['border-top-left-radius'], lpBar['border-top-left-radius']], ['3px', '0px', '0px'], 'card MUI progress matches 3px square bar');
+    assert.equal((await styles(p, '#reactDisc', ['margin-bottom']))['margin-bottom'], '10px', 'React mobile play disc clears card LinearProgress bar');
+    const sl = await styles(p, '#sortList', ['padding-left', 'padding-top']);
+    assert.deepEqual([sl['padding-left'], sl['padding-top']], ['6px', '6px'], 'Sort popover list gets 6px inset');
+    await p.focus('#tvGuideCell');
+    await p.waitForTimeout(50);
+    assert.equal((await styles(p, '#tvCaret', ['color'])).color, 'rgb(255, 255, 255)', 'focused TV guide continuation caret turns high-contrast white');
+    assert.equal((await styles(p, '#emptyCaption', ['display'])).display, 'none', 'empty slideshow caption pill hides cleanly');
+    assert.notEqual((await styles(p, '#realCaption', ['display'])).display, 'none', 'non-empty slideshow caption remains visible');
+    assert.equal((await styles(p, '#fsTitle', ['border-bottom-width']))['border-bottom-width'], '0px', 'fullscreen action sheet title drops short border stub');
+    const ll = await styles(p, '#lyricLine', ['padding-left', 'padding-right', 'min-height']);
+    assert.deepEqual([ll['padding-left'], ll['padding-right'], ll['min-height']], ['14px', '14px', '0px']);
+    assert.equal((await styles(p, '#listPlay', ['background-color', 'color']))['background-color'], 'rgb(88, 86, 235)', 'TV #/list Play gets accent-strong fill');
+    assert.equal((await styles(p, '#listSort', ['background-color']))['background-color'], 'rgb(18, 24, 38)', 'TV #/list secondary buttons get surface-2 fill');
+    const lm = await styles(p, '#listMore', ['min-width', 'min-height']);
+    assert.deepEqual([lm['min-width'], lm['min-height']], ['56px', '56px'], 'TV #/list icon button matches 56x56 TV target');
+  } finally {
+    await close();
+  }
+
+  const mob = await render(page(`
+    <div class="card"><div class="cardBox"><div class="cardText cardText-first" id="emptyFirst"></div><div class="cardText cardText-secondary">Orbit League Football</div></div></div>`), {
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    assert.equal((await styles(mob.p, '#emptyFirst', ['display'])).display, 'none', 'mobile empty cardText-first remains collapsed under narrow viewport rules');
+  } finally {
+    await mob.close();
   }
 });

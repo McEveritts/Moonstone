@@ -1,5 +1,5 @@
 /**
- * Moonstone 0.1.0 - flat slate Custom CSS theme for Jellyfin Web 12.2+ & Jellyfin Media Player
+ * Moonstone 0.1.1 - flat slate Custom CSS theme for Jellyfin Web 12.2+ & Jellyfin Media Player
  * Design language: McHub v0.2.0 / AetherFlow UI v2 ("Softened A")
  * https://github.com/McEveritts/Moonstone
  * License: MIT. Embedded Inter typeface: SIL Open Font License 1.1 (full text below)
@@ -161,9 +161,9 @@
   --ms-player-border-strong: rgba(148, 163, 184, 0.24);
   --ms-player-btn-hover: var(--ms-surface-3);    /* the islands are surface 1, so controls step up the slate ramp */
   --ms-player-btn-active: var(--ms-border-default);
-  --ms-player-surface: var(--ms-surface-2);
-  --ms-player-track: var(--ms-border-strong);    /* 2.6:1 on the dock */
-  --ms-player-buffered: var(--ms-border-control); /* 3.9:1 on the dock */
+  --ms-player-surface: var(--ms-surface-3);
+  --ms-player-track: var(--ms-border-default);    /* calm slate track */
+  --ms-player-buffered: var(--ms-border-strong);   /* subtle buffered range */
   --ms-player-inset: 16px;
   --ms-player-live: #fb7185;
   --ms-player-dock-clearance: 118px; /* the dock's height plus its inset from the bottom */
@@ -660,13 +660,13 @@ kbd {
   color: var(--ms-fg-secondary) !important;
 }
 
-.skinHeader-withBackground:not(.osdHeader) {
+.skinHeader:not(.osdHeader) {
   border-bottom: 1px solid var(--ms-border-subtle) !important;
 }
 
 /* The header is see-through over detail-page backdrops in stock Jellyfin;
    McHub keeps its chrome solid, so only the hairline relaxes there. */
-.skinHeader.semiTransparent {
+html:has(.itemDetailPage:not(.hide)) .skinHeader.semiTransparent:not(.osdHeader) {
   border-bottom-color: transparent !important;
 }
 
@@ -695,7 +695,7 @@ kbd {
   margin: 0 2px !important;
   padding: 0 !important;
   border-radius: var(--ms-radius-sm) !important;
-  color: var(--ms-fg-secondary) !important;
+  color: var(--ms-fg-muted) !important;
   background-color: transparent !important;
   transition: background-color var(--ms-duration) var(--ms-ease), color var(--ms-duration) var(--ms-ease) !important;
 }
@@ -731,10 +731,12 @@ kbd {
 }
 
 .skinHeader div.headerUserButtonRound {
+  box-sizing: border-box;
   width: 32px !important;
   min-width: 0 !important;
   height: 32px !important;
   margin: 0 !important;
+  border: 1px solid var(--ms-border-default);
   transform: none !important;
   background-color: var(--ms-surface-2) !important;
 }
@@ -1050,9 +1052,12 @@ a[data-role=button] {
 
 .emby-button.raised,
 .raised {
-  min-height: var(--ms-control-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
   box-sizing: border-box;
-  padding: 0.6em 1em;
+  padding: 0 16px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1140,6 +1145,26 @@ a[data-role=button]:focus {
   outline-offset: 2px;
 }
 
+/* Settings Home and other list-row emby-buttons stay square instead of
+   curling their bottom border into hooks or overflowing onto neighbours. */
+.emby-button.listItem-border {
+  border-radius: 0 !important;
+}
+
+.emby-button.listItem-border.show-focus:focus {
+  border-color: transparent !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -2px !important;
+}
+
+.layout-tv .emby-button.listItem-border.show-focus:focus {
+  outline-width: 3px !important;
+  outline-offset: -3px !important;
+}
+
 /* Icon buttons (paper-icon-button-light): McHub icon-btn, transparent at rest. */
 .paper-icon-button-light {
   border-radius: var(--ms-radius-sm) !important;
@@ -1198,8 +1223,9 @@ button[data-action="none"] > .MuiSvgIcon-colorError[data-testid="CheckIcon"] {
 button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.MuiSvgIcon-colorError) {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2px;
+  stroke-width: 1.75px;
   stroke-linejoin: round;
+  transform: scale(0.9);
 }
 
 /* In a row, a played check and a favourite heart also sit on a fill of their
@@ -1251,9 +1277,57 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 
 /* The library toolbar of the TV and legacy layouts gets the default layout's
    look: surface-2 buttons, with Play All filled in the accent. */
+.itemsViewSettingsContainer {
+  gap: 8px;
+}
+
+.itemsViewSettingsContainer > .emby-button.button-flat,
+.itemsViewSettingsContainer > .paper-icon-button-light {
+  min-height: var(--ms-control-height);
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+}
+
+.itemsViewSettingsContainer > .emby-button.button-flat {
+  padding: 0 14px !important;
+}
+
+.layout-tv .itemsViewSettingsContainer > .emby-button.button-flat,
+.layout-tv .itemsViewSettingsContainer > .paper-icon-button-light {
+  min-height: var(--ms-touch-target);
+}
+
+.layout-tv .itemsViewSettingsContainer > .paper-icon-button-light {
+  min-width: var(--ms-touch-target);
+}
+
+.itemsViewSettingsContainer > .btnPlay.emby-button,
+.itemsViewSettingsContainer > .btnPlay.paper-icon-button-light,
+.itemsViewSettingsContainer > .btnNewItem.emby-button,
+.itemsViewSettingsContainer > .btnNewItem.paper-icon-button-light {
+  background-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .itemsViewSettingsContainer > .emby-button.button-flat:hover:not(:disabled),
+  .itemsViewSettingsContainer > .paper-icon-button-light:hover:not(:disabled) {
+    background-color: var(--ms-surface-3) !important;
+    color: var(--ms-fg-primary) !important;
+  }
+
+  .itemsViewSettingsContainer > .btnPlay:hover:not(:disabled),
+  .itemsViewSettingsContainer > .btnNewItem:hover:not(:disabled) {
+    background-color: var(--ms-accent-strong-hover) !important;
+    color: var(--ms-fg-on-accent) !important;
+  }
+}
+
 .btnPlayAll.paper-icon-button-light,
 .btnShuffle.paper-icon-button-light,
 .btnSelectView.paper-icon-button-light,
+.btnChangeLayout.paper-icon-button-light,
 .btnSort.paper-icon-button-light,
 .btnFilter.paper-icon-button-light {
   background-color: var(--ms-surface-2) !important;
@@ -1273,6 +1347,7 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 @media (hover: hover) and (pointer: fine) {
   .btnShuffle.paper-icon-button-light:hover:not(:disabled),
   .btnSelectView.paper-icon-button-light:hover:not(:disabled),
+  .btnChangeLayout.paper-icon-button-light:hover:not(:disabled),
   .btnSort.paper-icon-button-light:hover:not(:disabled),
   .btnFilter.paper-icon-button-light:hover:not(:disabled) {
     background-color: var(--ms-surface-3) !important;
@@ -1354,12 +1429,32 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 @media (max-width: 599.98px) and (pointer: coarse) {
   .alphaPicker-fixed-right .MuiToggleButton-root {
     min-width: 24px;
+    min-height: clamp(20px, calc((100vh - 230px) / 27), 24px);
     min-height: clamp(20px, calc((100dvh - 230px) / 27), 24px);
   }
 
   .padded-bottom-page:has(> .alphaPicker-fixed-right) > .itemsContainer.padded-right {
     padding-inline-end: 26px;
   }
+}
+
+/* Desktop & tablet: keep the rail capsule softly rounded with 4px top/bottom
+   breathing room, and give tablet grids/lists 48px end clearance. */
+@media (min-width: 600px) {
+  .alphaPicker-fixed-right > .MuiPaper-root:not(#ms-rail) {
+    border-radius: var(--ms-radius-sm) !important;
+    padding: 4px 0;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 75em) {
+  .padded-bottom-page:has(> .alphaPicker-fixed-right) > .itemsContainer.padded-right {
+    padding-inline-end: 48px !important;
+  }
+}
+
+.layout-tv .alphaPicker-vertical {
+  padding-bottom: 12px;
 }
 
 /* --------------------------------------------------------------------------
@@ -1394,13 +1489,40 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 }
 
 .itemSelectionPanel {
-  border: 2px solid var(--ms-accent) !important;
+  background-color: rgba(7, 9, 14, 0.36) !important;
+  border: 2px solid transparent !important;
   border-radius: var(--ms-radius-lg);
+  transition: border-color var(--ms-duration) var(--ms-ease), background-color var(--ms-duration) var(--ms-ease);
+}
+
+.itemSelectionPanel:has(.chkItemSelect:checked) {
+  border-color: var(--ms-accent) !important;
+  background-color: var(--ms-accent-soft) !important;
+}
+
+.multiSelectCheckboxOutline {
+  width: 22px !important;
+  height: 22px !important;
+  margin: 8px !important;
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-media-tag-bg) !important;
+}
+
+.chkItemSelect:checked + span + .multiSelectCheckboxOutline {
+  background-color: var(--ms-accent-strong) !important;
+  border-color: var(--ms-accent-strong) !important;
+  color: var(--ms-fg-on-accent) !important;
 }
 
 /* --------------------------------------------------------------------------
    7. Toasts & info banners
    -------------------------------------------------------------------------- */
+.toastContainer {
+  padding-left: max(env(safe-area-inset-left), 16px);
+  padding-right: max(env(safe-area-inset-right), 16px);
+  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+}
+
 .toast {
   background-color: var(--ms-surface-overlay) !important;
   color: var(--ms-fg-primary) !important;
@@ -1540,6 +1662,25 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
   line-height: 1.4;
 }
 
+/* Non-episodic recording cards render an empty .cardText-first and put the
+   program title in .cardText-secondary; promote that line to primary title. */
+.cardBox .cardText-first:empty {
+  display: none !important;
+}
+
+.cardBox .cardText-first:empty + .cardText-secondary,
+.cardBox .cardText-first:empty + .cardText-secondary > bdi,
+.cardBox .cardText-first:empty + .cardText-secondary .textActionButton {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 600 !important;
+  line-height: 1.35;
+}
+
+.cardBox > .cardText-first:empty + .cardText-secondary {
+  padding-top: 10px !important;
+}
+
 .textActionButton {
   color: inherit;
 }
@@ -1608,7 +1749,7 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
     padding-right: 8px !important;
   }
 
-  .cardText-first {
+  .cardText-first:not(:empty) {
     display: -webkit-box !important;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -1658,7 +1799,8 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
   color: var(--ms-fg-faint) !important;
 }
 
-.cardImageContainer.defaultCardBackground:has(> .cardImageIcon) {
+.cardImageContainer.defaultCardBackground:has(> .cardImageIcon),
+.cardContent.defaultCardBackground:has(.cardImageIcon) {
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-muted) !important;
 }
@@ -1673,16 +1815,28 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
    3. Badges (indicators) and progress
    -------------------------------------------------------------------------- */
 .cardIndicators {
-  top: 6px !important;
+  top: 8px !important;
   gap: 4px;
 }
 
 [dir=ltr] .cardIndicators {
-  right: 6px !important;
+  right: 8px !important;
 }
 
 [dir=rtl] .cardIndicators {
-  left: 6px !important;
+  left: 8px !important;
+}
+
+.mediaSourceIndicator {
+  top: 8px !important;
+}
+
+[dir=ltr] .mediaSourceIndicator {
+  left: 8px !important;
+}
+
+[dir=rtl] .mediaSourceIndicator {
+  right: 8px !important;
 }
 
 .indicator,
@@ -1747,6 +1901,17 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
   border-radius: 0;
 }
 
+.card .MuiLinearProgress-root,
+.cardBox .MuiLinearProgress-root {
+  height: 3px !important;
+  border-radius: 0 !important;
+}
+
+.card .MuiLinearProgress-bar,
+.cardBox .MuiLinearProgress-bar {
+  border-radius: 0 !important;
+}
+
 .itemProgressBarForeground-recording {
   background-color: var(--ms-player-live) !important;
 }
@@ -1807,7 +1972,8 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
    overlay's played, favourite and More buttons. Each is a small player
    island: a 32px circle in the islands' fill and hairline, inside a 44px
    target. Play is McHub's indigo play disc. */
-.cardOverlayButton-br > .cardOverlayButton {
+.cardOverlayButton-br > .cardOverlayButton,
+.cardOverlayButton.cardOverlayButton-br:not(.cardOverlayButton-centered) {
   padding: 6px !important;
 }
 
@@ -1863,6 +2029,15 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
   margin: 6px;
 }
 
+.cardBox:has(.itemProgressBar) .MuiButtonGroup-root.cardOverlayButton-br,
+.cardBox:has(.MuiLinearProgress-root) .MuiButtonGroup-root.cardOverlayButton-br {
+  margin-bottom: 10px;
+}
+
+.cardBox:has(.itemProgressBar) .cardOverlayButton-br {
+  margin-bottom: 10px;
+}
+
 .MuiButtonGroup-root.cardOverlayButton-br .cardOverlayButton {
   box-sizing: border-box;
   width: 32px;
@@ -1909,13 +2084,13 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 }
 
 /* Keyboard focus and remote focus (Jellyfin adds .show-focus in the TV layout)
-   get the ring; a mouse click on a card doesn't. */
+   get a single solid ring without a dark slit; a mouse click on a card doesn't. */
 .card.show-focus:focus > .cardBox,
 .card.show-focus:focus .cardBox.visualCardBox,
 .card.show-focus:focus .cardBox:not(.visualCardBox) {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   outline: 2px solid var(--ms-focus) !important;
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 
 /* :focus-visible gets its own rule: an engine without it drops any selector
@@ -1923,9 +2098,9 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 .card:focus-visible > .cardBox,
 .card:focus-visible .cardBox.visualCardBox,
 .card:focus-visible .cardBox:not(.visualCardBox) {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   outline: 2px solid var(--ms-focus) !important;
-  outline-offset: 2px;
+  outline-offset: -1px;
 }
 
 .card.show-focus:focus .cardBox:not(.visualCardBox) .cardScalable {
@@ -1984,7 +2159,7 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
    -------------------------------------------------------------------------- */
 .emby-scrollbuttons {
   gap: 4px;
-  padding: 0 !important;
+  padding: 2px 0 0 !important;
 }
 
 /* The arrows are pinned to the top of the shelf. With Moonstone's 32px
@@ -1993,7 +2168,7 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
    padding of its own: there they move down by that padding, plus half the
    title's line box, minus half a button. */
 .sectionTitleContainer-cards ~ .emby-scrollbuttons {
-  padding-top: calc(1.25em + var(--ms-text-md) * 0.65 - 16px) !important;
+  padding-top: calc(1.25em + var(--ms-text-md) * 0.65 - 14px) !important;
 }
 
 .emby-scrollbuttons-button,
@@ -2030,9 +2205,14 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 }
 
 /* The React views' chevron is an SVG with 5px of top padding from upstream,
-   which drops it below the title's centre line. */
-.sectionTitleContainer .sectionTitleTextButton > svg {
+   which drops it below the title's centre line outside mobile; on phones the
+   section heading keeps upstream's 0.5em top padding, so the chevron matches. */
+html:not(.layout-mobile) .sectionTitleContainer .sectionTitleTextButton > svg {
   padding-top: 0 !important;
+}
+
+.layout-mobile .sectionTitleContainer .sectionTitleTextButton > svg {
+  padding-top: 0.5em !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -2095,6 +2275,7 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
 .listItemImage .cardImageContainer {
   border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-surface-2);
+  overflow: hidden;
 }
 
 .listItemBodyText:not(.secondary) {
@@ -2302,6 +2483,10 @@ button[data-action="none"] > .MuiSvgIcon-root[data-testid="FavoriteIcon"]:not(.M
   color: var(--ms-fg-muted) !important;
 }
 
+.listItemButton + .listItemButton {
+  margin-inline-start: 4px !important;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .listItemButton:hover,
   .listItem .paper-icon-button-light:not(.listItemImageButton):hover {
@@ -2474,16 +2659,33 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .mediaInfoText,
 .mediaInfoOfficialRating,
 .mediaInfoProgramAttribute {
-  min-height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  min-height: 24px;
   box-sizing: border-box;
-  padding: 3px 8px !important;
+  padding: 0 8px !important;
   border: 0 !important;
   border-radius: var(--ms-radius-control) !important;
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-secondary) !important;
   font-size: var(--ms-text-xs) !important;
   font-weight: 500 !important;
-  line-height: 1.25;
+  line-height: 1;
+}
+
+.mediaInfoText > svg,
+.mediaInfoText > .material-icons {
+  font-size: 16px !important;
+}
+
+.layout-tv .mediaInfoText,
+.layout-tv .mediaInfoOfficialRating,
+.layout-tv .mediaInfoProgramAttribute {
+  height: 1.65em;
+  min-height: 1.65em;
+  padding: 0 0.55em !important;
 }
 
 .closedCaptionMediaInfoText {
@@ -2548,10 +2750,16 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   flex-wrap: wrap;
 }
 
+.layout-tv .mainDetailButtons {
+  gap: 12px;
+  margin-top: 0.5em;
+}
+
 .mainDetailButtons .detailButton {
+  box-sizing: border-box;
   min-width: var(--ms-touch-target);
   min-height: var(--ms-touch-target);
-  padding: 0 12px !important;
+  padding: 0 11px !important;
   border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-primary) !important;
@@ -2597,21 +2805,29 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 /* The icons carry the Played and Favorite states in every engine, also on a
    focused button; with :has() the whole button takes the state's tint. */
 .mainDetailButtons .btnPlaystate .playstatebutton-icon-played {
-  color: var(--ms-ok-fg) !important;
+  color: var(--ms-ok) !important;
 }
 
 .mainDetailButtons .btnUserRating .ratingbutton-icon-withrating {
+  color: var(--ms-bad) !important;
+}
+
+.mainDetailButtons .btnPlaystate.show-focus:focus .playstatebutton-icon-played {
+  color: var(--ms-ok-fg) !important;
+}
+
+.mainDetailButtons .btnUserRating.show-focus:focus .ratingbutton-icon-withrating {
   color: var(--ms-bad-fg) !important;
 }
 
 .mainDetailButtons .btnPlaystate:has(.playstatebutton-icon-played) {
   background-color: var(--ms-ok-tint) !important;
-  color: var(--ms-ok-fg) !important;
+  color: var(--ms-ok) !important;
 }
 
 .mainDetailButtons .btnUserRating:has(.ratingbutton-icon-withrating) {
   background-color: var(--ms-bad-tint) !important;
-  color: var(--ms-bad-fg) !important;
+  color: var(--ms-bad) !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2640,6 +2856,16 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: 2px;
   transform: none !important;
+}
+
+.layout-tv .mainDetailButtons .detailButton.show-focus:focus {
+  outline-width: 3px !important;
+  outline-offset: 0 !important;
+}
+
+.layout-tv .mainDetailButtons .detailButton:focus-visible {
+  outline-width: 3px !important;
+  outline-offset: 0 !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -2754,6 +2980,10 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 
 /* Audio / subtitle / version selectors use the McHub select field, 8px
    apart. */
+.trackSelections {
+  margin-bottom: 1rem;
+}
+
 .trackSelections .selectContainer {
   align-items: center;
   margin: 8px 0 !important;
@@ -2762,20 +2992,37 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 /* A track with only one choice is a disabled select that reads as plain
    text; the general disabled-field dimming would turn it grey. */
 .trackSelections .detailTrackSelect[disabled] {
+  min-height: 0;
+  padding: 4px 0 !important;
+  border-width: 0 !important;
   opacity: 1;
   color: var(--ms-fg-secondary) !important;
+}
+
+.trackSelections .detailTrackSelect:not([disabled]):not(:focus) {
+  border-color: var(--ms-border-strong) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .trackSelections .detailTrackSelect:not([disabled]):not(:focus):hover {
+    border-color: var(--ms-border-control) !important;
+  }
 }
 
 .trackSelections .selectLabel {
   display: flex;
   align-items: center;
-  color: var(--ms-fg-muted);
+  color: var(--ms-fg-muted) !important;
 }
 
 .trackSelections .emby-select,
 .detailTrackSelect {
   min-height: var(--ms-control-height);
   font-size: var(--ms-text-sm) !important;
+}
+
+.layout-tv .trackSelections .detailTrackSelect:not([disabled]) {
+  min-height: 2.5em;
 }
 
 /* --------------------------------------------------------------------------
@@ -2792,6 +3039,10 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .layout-desktop .detailPagePrimaryContainer + .detailPageSecondaryContainer,
 .detailPageSecondaryContainer {
   border-top: 0;
+}
+
+.detailPagePrimaryContent #childrenContent > .itemsContainer.padded-right {
+  padding-inline-end: 0 !important;
 }
 
 /* Media info table (version / codec details). */
@@ -2913,6 +3164,11 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   box-shadow: var(--ms-shadow-popover);
 }
 
+.osdHeader .videoOsd-appBar:has(> .MuiBox-root:not(:empty)),
+.videoOsd-appBar:has(> .MuiBox-root:not(:empty)) {
+  padding-inline-end: 4px !important;
+}
+
 .videoOsd-appBar .MuiTypography-root {
   color: var(--ms-fg-primary) !important;
   font-size: var(--ms-text-base) !important;
@@ -2927,14 +3183,14 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
    title. */
 .videoOsd-appBar > .MuiBox-root:not(:empty) {
   align-items: center;
-  margin-inline-start: 4px;
+  margin-inline-start: 6px;
 }
 
 .videoOsd-appBar > .MuiBox-root:not(:empty)::before {
   content: "";
   width: 1px;
   height: 24px;
-  margin-inline-end: 8px;
+  margin-inline-end: 6px;
   background-color: var(--ms-player-border-strong);
 }
 
@@ -2943,7 +3199,7 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   width: 44px;
   height: 44px;
   padding: 0 !important;
-  border-radius: var(--ms-radius-md) !important;
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-primary) !important;
   background-color: transparent !important;
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease);
@@ -3004,6 +3260,12 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   padding-left: 4px !important;
 }
 
+.osdTextContainer.startTimeText,
+.osdTextContainer.endTimeText {
+  margin-bottom: 0 !important;
+  line-height: 1;
+}
+
 /* The end time mirrors the start time: inset from the dock's edge by the same
    4px, not from the slider. */
 .osdTextContainer.endTimeText {
@@ -3055,7 +3317,7 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   min-height: 44px;
   margin: 0 !important;
   padding: 0 10px !important;
-  border-radius: var(--ms-radius-md) !important;
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-primary) !important;
   background-color: transparent !important;
   transition: background-color 120ms var(--ms-ease), color 120ms var(--ms-ease) !important;
@@ -3090,6 +3352,14 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   background-color: var(--ms-player-btn-active) !important;
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: -2px;
+}
+
+.layout-tv .videoOsdBottom .paper-icon-button-light.show-focus:focus {
+  outline-offset: -3px !important;
+}
+
+.layout-tv .videoOsdBottom .paper-icon-button-light:focus-visible {
+  outline-offset: -3px !important;
 }
 
 .videoOsdBottom .btnRecord .material-icons,
@@ -3216,22 +3486,25 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   outline-offset: 2px;
 }
 
-/* Chapter markers are McHub's notches, centred on the track: the marker row
-   moves to the slider's middle, where the track runs, and each marker centres
-   on that line (upstream hangs them a little above it). */
+/* Chapter markers are McHub's notches cut flush inside the track: the marker
+   row centres on the track and each notch keeps the track height (4px, 6px
+   when active) instead of poking out above and below. */
 .sliderMarkerContainer {
   top: 50% !important;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .sliderMarker {
   width: 2px !important;
-  height: 8px !important;
+  height: 4px !important;
   border-radius: 0;
   transform: translateY(-50%) !important;
+  transition: height 110ms var(--ms-ease);
 }
 
 .sliderMarker.unwatched {
-  background-color: var(--ms-fg-muted) !important;
+  background-color: var(--ms-surface-1) !important;
 }
 
 /* Jellyfin places a marker at every chapter start, including one at 0%,
@@ -3241,12 +3514,22 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 }
 
 .sliderMarker.watched {
-  background-color: var(--ms-accent-fg) !important;
+  background-color: var(--ms-canvas) !important;
+}
+
+.mdl-slider-container:focus-within .sliderMarker {
+  height: 6px !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sliderContainer:hover .sliderMarker {
+    height: 6px !important;
+  }
 }
 
 /* Time / chapter bubble above the seek bar. */
 .sliderBubble {
-  border: 1px solid var(--ms-player-border-strong);
+  border: 1px solid var(--ms-player-border);
   border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover) !important;
@@ -3276,7 +3559,7 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   padding: 10px 14px !important;
   top: calc(var(--ms-player-inset) + 72px + env(safe-area-inset-top, 0px)) !important;
   right: calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) !important;
-  border: 1px solid var(--ms-player-border-strong);
+  border: 1px solid var(--ms-player-border);
   border-radius: var(--ms-radius-md) !important;
   background: var(--ms-player-scrim) !important;
   -webkit-backdrop-filter: none !important;
@@ -3336,7 +3619,7 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   margin-right: calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) !important;
   padding: 0 16px !important;
   gap: 8px !important;
-  border: 1px solid var(--ms-player-border-strong) !important;
+  border: 1px solid var(--ms-player-border) !important;
   border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover) !important;
@@ -3387,12 +3670,16 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
   width: min(27rem, calc(100vw - 2 * var(--ms-player-inset))) !important;
   margin: 0 calc(var(--ms-player-inset) + env(safe-area-inset-right, 0px)) calc(var(--ms-player-inset) + 9.5rem + env(safe-area-inset-bottom, 0px)) 0 !important;
   padding: 14px 16px !important;
-  border: 1px solid var(--ms-player-border-strong);
-  border-radius: var(--ms-radius-lg) !important;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover) !important;
   color: var(--ms-fg-primary) !important;
   transition: opacity 0.3s ease-out !important;
+}
+
+.layout-tv .upNextContainer {
+  padding-bottom: 18px !important;
 }
 
 [dir=rtl] .upNextContainer {
@@ -3454,12 +3741,14 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 .upNextDialog-button.raised {
   min-height: 40px;
   margin: 0 !important;
+  border: 1px solid var(--ms-border-default) !important;
   border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-player-surface) !important;
   color: var(--ms-fg-primary) !important;
 }
 
 .upNextDialog-button.btnStartNow {
+  border-color: transparent !important;
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
 }
@@ -3489,8 +3778,8 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
    -------------------------------------------------------------------------- */
 .playerStats {
   top: calc(var(--ms-player-inset) + 72px + env(safe-area-inset-top, 0px)) !important;
-  border: 1px solid var(--ms-player-border-strong);
-  border-radius: var(--ms-radius-lg) !important;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover);
   color: var(--ms-fg-primary) !important;
@@ -3528,8 +3817,8 @@ html:has(.itemDetailPage.noBackdropTransparency:not(.hide)) .backgroundContainer
 }
 
 .subtitleSyncContainer {
-  border: 1px solid var(--ms-player-border-strong);
-  border-radius: var(--ms-radius-lg) !important;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-player-scrim) !important;
   box-shadow: var(--ms-shadow-popover);
   color: var(--ms-fg-primary) !important;
@@ -3561,6 +3850,8 @@ html:has(#videoOsdPage:not(.hide)) .actionSheet:not(.actionsheet-fullscreen):not
   top: auto !important;
   bottom: calc(var(--ms-player-dock-clearance) + 8px) !important;
   max-height: calc(100% - var(--ms-player-dock-clearance) - 24px) !important;
+  border-color: var(--ms-player-border) !important;
+  background-color: var(--ms-player-scrim) !important;
 }
 
 /* On a phone, where a menu is nearly as wide as the dock, its end edge lines
@@ -3641,12 +3932,13 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   backdrop-filter: none !important;
 }
 
-/* A menu opened from a button sits beside it (Jellyfin writes its position
-   into the sheet's style) and leaves the page undimmed, like Jellyfin's MUI
-   menus and McHub's player menu. Dialogs and full-screen sheets keep the
-   scrim. */
-.dialogBackdrop:has(+ .dialogContainer > .actionSheet[style*="left:"]) {
-  background-color: transparent !important;
+/* On wide screens a menu opened from a button sits beside it and leaves the
+   page undimmed, like Jellyfin's MUI menus. On narrow screens menus cover a
+   large share of the page, so keep the scrim. */
+@media (min-width: 600px) {
+  .dialogBackdrop:has(+ .dialogContainer > .actionSheet[style*="left:"]) {
+    background-color: transparent !important;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -3709,6 +4001,15 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   min-height: 40px;
 }
 
+/* Secondary buttons inside #111624 dialogs step up to surface-3 with a
+   hairline so they don't vanish into the overlay fill. */
+.dialog .raised:not(.button-submit):not(.button-delete),
+.MuiDialog-paper .MuiButton-containedInherit,
+.MuiDialog-paper .MuiButton-containedSecondary {
+  background-color: var(--ms-surface-3) !important;
+  border: 1px solid var(--ms-border-default) !important;
+}
+
 /* Action sheets (context menus, track pickers): 8px corners, like every
    menu. */
 .actionSheet {
@@ -3721,11 +4022,17 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 }
 
 .actionSheetTitle {
-  margin: 8px 0 6px !important;
-  padding: 0 14px !important;
+  margin: 0 0 6px !important;
+  padding: 4px 16px 8px !important;
+  border-bottom: 1px solid var(--ms-border-subtle);
   color: var(--ms-fg-primary) !important;
   font-size: var(--ms-text-sm) !important;
   font-weight: 600 !important;
+}
+
+.actionsheet-fullscreen .actionSheetTitle {
+  border-bottom: 0;
+  padding-bottom: 4px !important;
 }
 
 .actionSheetText {
@@ -3741,6 +4048,16 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-body) !important;
   background-color: transparent !important;
+}
+
+/* Align action-sheet item labels (6px row margin + 10px body inset = 16px)
+   with MUI menu rows. */
+[dir] .actionsheetListItemBody {
+  padding-inline: 10px !important;
+}
+
+.actionSheetMenuItem .listItemBodyText {
+  color: inherit;
 }
 
 /* Rows are full-width buttons; the 6px inset comes out of that width so they
@@ -3769,21 +4086,33 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
     background-color: var(--ms-surface-3) !important;
     color: var(--ms-fg-primary) !important;
   }
+
+  .actionSheetMenuItem:not([data-id="delete"]):hover .actionsheetMenuItemIcon:not(.check) {
+    color: var(--ms-fg-primary);
+  }
 }
 
 /* Jellyfin focuses a menu's first row when it opens, even from a mouse
    click, so focus always shows the ring as well as the fill: that row is the
-   one Enter would choose. */
-.actionSheetMenuItem:focus {
+   one Enter would choose. Repeating .emby-button.show-focus outweighs
+   04-shell's generic .emby-button.show-focus:focus rule on TV. */
+.actionSheetMenuItem:focus,
+.actionSheetMenuItem.emby-button.show-focus:focus {
   background-color: var(--ms-accent-soft) !important;
   color: var(--ms-fg-primary) !important;
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: -2px !important;
 }
 
+.layout-tv .actionSheetMenuItem.emby-button.show-focus:focus {
+  outline-width: 3px !important;
+  outline-offset: -3px !important;
+}
+
 /* Delete keeps its tone, like its icon, when hovered or focused (6:1 on
    either fill). */
-.actionSheetMenuItem[data-id="delete"]:focus {
+.actionSheetMenuItem[data-id="delete"]:focus,
+.actionSheetMenuItem[data-id="delete"].emby-button.show-focus:focus {
   color: var(--ms-bad) !important;
 }
 
@@ -3796,6 +4125,14 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 .actionsheetMenuItemIcon {
   color: var(--ms-fg-muted);
   font-size: 20px !important;
+}
+
+[dir=ltr] .actionsheetMenuItemIcon {
+  margin-right: 4px !important;
+}
+
+[dir=rtl] .actionsheetMenuItemIcon {
+  margin-left: 4px !important;
 }
 
 .actionSheetMenuItem .actionsheetMenuItemIcon.check {
@@ -3816,13 +4153,30 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 .actionsheetDivider {
   background-color: var(--ms-border-subtle) !important;
   height: 1px !important;
-  margin: 6px 0 !important;
+  margin: 6px 6px !important;
 }
 
 /* Collapsible sections inside dialogs and settings. */
 .emby-collapsible-button {
+  padding-inline: 10px !important;
   border-color: var(--ms-border-subtle) !important;
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-primary) !important;
+}
+
+.emby-collapsible-button.emby-button.show-focus:focus {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+  border-color: transparent !important;
+  outline-offset: -3px !important;
+}
+
+.emby-collapsible-button.emby-button:focus-visible {
+  outline-offset: -2px !important;
+}
+
+.layout-tv .emby-collapsible-button.emby-button:focus-visible {
+  outline-offset: -3px !important;
 }
 
 .emby-collapsible-title {
@@ -3857,12 +4211,14 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   border-radius: var(--ms-radius-md) !important;
 }
 
-/* The library toolbar's filter, sort and view panels float 6px below their
-   button, as McHub's dropdowns do, instead of touching it. (Menus keep
-   Jellyfin's placement.) This assumes the panel opens below its button, as
-   Jellyfin anchors every such panel; one MUI flipped above its button would
-   sit 6px lower, over the button's edge. */
+/* The library toolbar's filter, sort and view panels and downward menus
+   float 6px below their trigger button instead of touching it; MUI Select
+   listboxes keep their anchor position. */
 .MuiPopover-paper:not(.MuiMenu-paper) {
+  margin-top: 6px;
+}
+
+.MuiMenu-paper:not(:has([role="listbox"])) {
   margin-top: 6px;
 }
 
@@ -3890,6 +4246,7 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   padding: 12px 16px !important;
 }
 
+.MuiPopover-paper > .MuiList-root,
 .MuiMenu-list,
 .MuiList-root.MuiMenu-list {
   padding: 6px !important;
@@ -3933,6 +4290,18 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   }
 }
 
+.MuiMenuItem-root:has([data-testid="ArrowUpwardIcon"]),
+.MuiMenuItem-root:has([data-testid="ArrowDownwardIcon"]) {
+  background-color: var(--ms-accent-soft) !important;
+  color: var(--ms-fg-primary) !important;
+  font-weight: 600 !important;
+}
+
+.MuiMenuItem-root [data-testid="ArrowUpwardIcon"],
+.MuiMenuItem-root [data-testid="ArrowDownwardIcon"] {
+  color: var(--ms-accent) !important;
+}
+
 .MuiMenuItem-root.Mui-focusVisible,
 .MuiMenuItem-root.focusable:focus {
   outline: 2px solid var(--ms-focus);
@@ -3941,6 +4310,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 
 .MuiListItemIcon-root {
   color: var(--ms-fg-muted) !important;
+}
+
+.MuiMenu-paper .MuiListItemIcon-root {
+  min-width: 34px !important;
 }
 
 .MuiDivider-root {
@@ -3967,6 +4340,7 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 }
 
 .MuiSnackbarContent-root {
+  min-width: 0 !important;
   background-color: var(--ms-surface-overlay) !important;
   color: var(--ms-fg-primary) !important;
   border: 1px solid var(--ms-border-default);
@@ -4059,6 +4433,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
    they read as McHub menu rows: no boxes, 13.4px text, and, with a mouse,
    40px rows, so all of them fit in the menu's height. As in other menus, a
    hairline separates groups only: an open section from the rows around it. */
+.MuiPopover-paper:has(> .MuiAccordion-root) {
+  padding: 6px;
+}
+
 .MuiPopover-paper .MuiAccordion-root {
   border: 0;
   border-radius: 0 !important;
@@ -4079,6 +4457,18 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 
 .MuiPopover-paper .MuiAccordionSummary-root {
   background-color: transparent !important;
+  border-radius: var(--ms-radius-sm) !important;
+  padding: 0 10px !important;
+}
+
+.MuiPopover-paper .MuiAccordionSummary-root,
+.MuiPopover-paper .MuiAccordionSummary-root.Mui-expanded {
+  min-height: 44px !important;
+}
+
+.MuiPopover-paper .MuiAccordionSummary-content,
+.MuiPopover-paper .MuiAccordionSummary-content.Mui-expanded {
+  margin: 8px 0 !important;
 }
 
 .MuiPopover-paper .MuiAccordionSummary-root.Mui-focusVisible {
@@ -4094,24 +4484,23 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   .MuiPopover-paper .MuiAccordionSummary-root.Mui-expanded {
     min-height: 40px !important;
   }
-
-  .MuiPopover-paper .MuiAccordionSummary-content,
-  .MuiPopover-paper .MuiAccordionSummary-content.Mui-expanded {
-    margin: 8px 0 !important;
-  }
 }
 
 /* --------------------------------------------------------------------------
    4. MUI buttons
    -------------------------------------------------------------------------- */
 .MuiButton-root {
-  min-height: var(--ms-control-height);
+  min-height: 40px;
   border-radius: var(--ms-radius-sm) !important;
   box-shadow: none !important;
   font-size: var(--ms-text-sm) !important;
   font-weight: 500 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
+}
+
+.MuiButtonGroup-root {
+  box-shadow: none !important;
 }
 
 /* Text and outlined button groups share one outline, as in MUI: only the
@@ -4398,10 +4787,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 .emby-input:focus,
 .emby-textarea:focus,
 .emby-select-withcolor:focus {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   background-color: var(--ms-surface-1) !important;
-  outline: 2px solid var(--ms-accent) !important;
-  outline-offset: 1px;
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: -1px !important;
 }
 
 .emby-select-tv-withcolor:focus {
@@ -4466,8 +4855,7 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 }
 
 /* Search page field: the magnifier sits inside the field at its start, as in
-   McHub's search box. The field is the last thing in its row, so the icon is
-   placed from the row's bottom edge. */
+   McHub's search box, vertically centred inside the input height. */
 .searchFieldsInner {
   position: relative;
 }
@@ -4475,16 +4863,32 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 .searchFieldsInner > .searchfields-icon {
   position: absolute;
   inset-inline-start: 12px;
-  bottom: 10px;
+  bottom: 0;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
   z-index: 1;
   margin: 0 !important;
   color: var(--ms-fg-muted) !important;
-  font-size: 20px !important;
+  font-size: 1.25rem !important;
   pointer-events: none;
+}
+
+.layout-tv .searchFieldsInner > .searchfields-icon {
+  height: calc(1.45em + 18px);
+  inset-inline-start: 14px;
 }
 
 .searchFieldsInner .searchfields-txtSearch {
   padding-inline-start: 40px !important;
+}
+
+.layout-tv .searchFieldsInner .searchfields-txtSearch {
+  padding-inline-start: 2.5em !important;
+}
+
+.layout-tv .searchFields {
+  margin-bottom: 1rem;
 }
 
 /* MUI text fields (Filled is Jellyfin's default variant). */
@@ -4500,6 +4904,15 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   border: 1px solid var(--ms-border-control);
 }
 
+.MuiFilledInput-input:not(.MuiInputBase-inputMultiline) {
+  padding-top: 21px !important;
+  padding-bottom: 5px !important;
+}
+
+.MuiInputLabel-filled.MuiInputLabel-shrink {
+  transform: translate(12px, 5px) scale(0.75) !important;
+}
+
 .MuiFilledInput-root::before,
 .MuiFilledInput-root::after {
   display: none !important;
@@ -4512,10 +4925,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 }
 
 .MuiFilledInput-root.Mui-focused {
-  border-color: var(--ms-accent);
+  border-color: var(--ms-focus);
   background-color: var(--ms-surface-1) !important;
-  outline: 2px solid var(--ms-accent);
-  outline-offset: 1px;
+  outline: 2px solid var(--ms-focus);
+  outline-offset: -1px;
 }
 
 .MuiOutlinedInput-notchedOutline {
@@ -4530,7 +4943,7 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 }
 
 .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   border-width: 2px !important;
 }
 
@@ -4567,6 +4980,10 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   font-size: var(--ms-text-xs) !important;
 }
 
+.MuiFormControlLabel-root ~ .MuiFormHelperText-root {
+  margin-inline-start: 30px !important;
+}
+
 .MuiFormHelperText-root.Mui-error,
 .MuiFormLabel-root.Mui-error {
   color: var(--ms-bad) !important;
@@ -4576,15 +4993,19 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   color: var(--ms-fg-muted) !important;
 }
 
-/* MUI selects (the React settings pages) draw a filled triangle. Stroking
-   its two sloped sides, and leaving out the top, turns it into the chevron
-   of Jellyfin's own selects, in the icon's colour (also in forced colours).
-   The sides are 7.07 units long and the top 10, so the dash pattern covers
-   the sides and stops just short of the corners at either end of the top. */
-.MuiSelect-icon[data-testid="ArrowDropDownIcon"] {
+/* MUI selects (the React settings pages) and dropdown buttons draw a filled
+   triangle. Stroking its two sloped sides, and leaving out the top, turns it
+   into the chevron of Jellyfin's own selects, in the icon's colour (also in
+   forced colours). The sides are 7.07 units long and the top 10, so the dash
+   pattern covers the sides and stops just short of the corners at either end
+   of the top. */
+.MuiSelect-icon[data-testid="ArrowDropDownIcon"],
+.MuiButton-endIcon [data-testid="ArrowDropDownIcon"] {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2px;
+  stroke-width: 1.75px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   stroke-dasharray: 14.1 10.042;
   stroke-dashoffset: -0.02;
 }
@@ -4593,10 +5014,39 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
    6. Checkboxes, radios, switches
    -------------------------------------------------------------------------- */
 .checkboxOutline {
-  border: 1px solid var(--ms-border-control) !important;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid var(--ms-border-control) !important;
   border-radius: var(--ms-radius-control) !important;
   background-color: var(--ms-surface-sunken);
   transition: background-color var(--ms-duration) var(--ms-ease), border-color var(--ms-duration) var(--ms-ease);
+}
+
+.checkboxOutline:not(.multiSelectCheckboxOutline) {
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+}
+
+[dir=ltr] .emby-checkbox-label {
+  padding-left: 1.9em;
+}
+
+[dir=rtl] .emby-checkbox-label {
+  padding-right: 1.9em;
+}
+
+.checkboxOutline > .checkboxIcon {
+  font-size: 14px !important;
+}
+
+.layout-tv .checkboxOutline {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.layout-tv .checkboxOutline > .checkboxIcon {
+  font-size: 0.85em !important;
 }
 
 .emby-checkbox:checked + span + .checkboxOutline {
@@ -4607,9 +5057,9 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
 
 .emby-checkbox:focus + span + .checkboxOutline,
 .emby-checkbox:focus:not(:checked) + span + .checkboxOutline {
-  border-color: var(--ms-accent) !important;
+  border-color: var(--ms-focus) !important;
   outline: 2px solid var(--ms-focus);
-  outline-offset: 2px;
+  outline-offset: 0;
 }
 
 .emby-checkbox:checked[disabled] + span + .checkboxOutline > .checkboxIcon {
@@ -4710,9 +5160,36 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   color: var(--ms-border-control) !important;
 }
 
+.MuiCheckbox-root > svg {
+  font-size: 24px !important;
+}
+
 .MuiCheckbox-root.Mui-checked,
-.MuiRadio-root.Mui-checked,
 .MuiCheckbox-indeterminate {
+  position: relative;
+  color: var(--ms-accent-strong) !important;
+}
+
+.MuiCheckbox-root.Mui-checked::before,
+.MuiCheckbox-indeterminate::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  background-color: var(--ms-fg-on-accent);
+  pointer-events: none;
+}
+
+.MuiCheckbox-root.Mui-checked > svg,
+.MuiCheckbox-indeterminate > svg {
+  position: relative;
+  z-index: 1;
+}
+
+.MuiRadio-root.Mui-checked {
   color: var(--ms-accent) !important;
 }
 
@@ -4784,6 +5261,41 @@ html:has(#videoOsdPage:not(.hide) .videoOsdBottom:not(.videoOsdBottom-hidden):no
   font-variant-numeric: tabular-nums;
 }
 
+/* --------------------------------------------------------------------------
+   8. Quick Connect, subtitle settings & subtitle search callouts/chips
+   -------------------------------------------------------------------------- */
+.quickConnectError {
+  margin-bottom: 1rem;
+  padding: 10px 12px;
+  border-inline-start: 2px solid var(--ms-bad);
+  border-radius: 0 !important;
+  border-start-end-radius: var(--ms-radius-sm) !important;
+  border-end-end-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-bad-tint) !important;
+  color: var(--ms-bad-fg) !important;
+}
+
+.subtitleappearance-preview {
+  background: none !important;
+  background-color: var(--ms-surface-1) !important;
+  border: 1px solid var(--ms-border-subtle);
+  border-radius: var(--ms-radius-lg) !important;
+}
+
+.subtitleFeaturePillow {
+  border-radius: var(--ms-radius-control) !important;
+  background-color: var(--ms-accent-tint) !important;
+  color: var(--ms-accent-fg) !important;
+  font-size: var(--ms-text-xs);
+  font-weight: 500;
+}
+
+#userProfilePage .username {
+  color: var(--ms-fg-primary);
+  font-size: var(--ms-text-xl) !important;
+  font-weight: 600 !important;
+}
+
 /* >>> MODULE: 09-login.css <<< */
 /**
  * ============================================================================
@@ -4836,26 +5348,42 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
    -------------------------------------------------------------------------- */
 #loginPage .manualLoginForm,
 #loginPage .visualLoginForm {
+  position: relative;
+  overflow: hidden;
   box-sizing: border-box;
   margin-left: auto !important;
   margin-right: auto !important;
   background-color: var(--ms-surface-1) !important;
   border: 1px solid var(--ms-border-subtle) !important;
-  border-top: 2px solid var(--ms-accent-strong) !important;
+  border-bottom: 0 !important;
   border-radius: var(--ms-radius-lg) var(--ms-radius-lg) 0 0 !important;
   box-shadow: none !important;
+}
+
+#loginPage .manualLoginForm::before,
+#loginPage .visualLoginForm::before,
+#forgotPasswordPage form::before,
+.forgotPasswordPinPage form::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--ms-accent-strong);
+  pointer-events: none;
 }
 
 #loginPage .manualLoginForm {
   width: 100%;
   max-width: 420px !important;
-  padding: 32px 32px 24px !important;
+  padding: 32px 32px 20px !important;
 }
 
 #loginPage .visualLoginForm {
   width: 100%;
   max-width: 420px !important;
-  padding: 28px 32px 24px !important;
+  padding: 28px 32px 20px !important;
 }
 
 /* TV: one wider panel for every step, so the user picker's avatars read at
@@ -4915,19 +5443,22 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   margin: 0 !important;
 }
 
+#loginPage .manualLoginForm > div:has(> .btnCancel) {
+  margin-top: 8px !important;
+}
+
 /* --------------------------------------------------------------------------
    2. Secondary actions and disclaimer
-   The panel's footer: the form's bottom hairline separates them from it, and
-   the panel's sides, bottom corners and padding continue around them, so
-   they line up with the buttons inside the form. They use the same
-   secondary style as Cancel.
+   The panel's footer: an inset hairline matching the disclaimer divider
+   separates the footer buttons from the form, and the panel's sides and
+   bottom corners continue around them.
    -------------------------------------------------------------------------- */
 #loginPage .readOnlyContent {
   box-sizing: border-box;
   width: 100%;
   max-width: 420px !important;
   margin: 0 auto !important;
-  padding: 16px 32px 24px;
+  padding: 0 32px 24px;
   border: 1px solid var(--ms-border-subtle);
   border-top: 0;
   border-radius: 0 0 var(--ms-radius-lg) var(--ms-radius-lg);
@@ -4935,6 +5466,13 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+#loginPage .readOnlyContent::before {
+  content: "";
+  display: block;
+  border-top: 1px solid var(--ms-border-subtle);
+  margin-bottom: 12px;
 }
 
 #loginPage .readOnlyContent .raised.block {
@@ -4949,6 +5487,12 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   #loginPage .readOnlyContent .raised.block {
     min-height: 44px;
   }
+}
+
+.layout-tv #loginPage .manualLoginForm .button-submit,
+.layout-tv #loginPage .manualLoginForm .btnCancel,
+.layout-tv #loginPage .readOnlyContent .raised.block {
+  min-height: calc(1.45em + 18px);
 }
 
 #loginPage .readOnlyContent .raised.block.hide {
@@ -4967,9 +5511,17 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
 }
 
 .loginDisclaimer {
+  width: 100%;
+  margin: 0 !important;
+  text-align: start !important;
   color: var(--ms-fg-muted);
   font-size: var(--ms-text-xs);
   line-height: 1.5;
+}
+
+.loginDisclaimer p {
+  margin: 0 !important;
+  text-align: start !important;
 }
 
 .loginDisclaimer a {
@@ -5038,15 +5590,19 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
    -------------------------------------------------------------------------- */
 @media (max-width: 30em) {
   #loginPage .manualLoginForm {
-    padding: 24px 20px 20px !important;
+    padding: 24px 20px 16px !important;
   }
 
   #loginPage .visualLoginForm {
-    padding: 22px 20px 18px !important;
+    padding: 22px 20px 16px !important;
   }
 
   #loginPage .readOnlyContent {
-    padding: 14px 20px 18px;
+    padding: 0 20px 20px;
+  }
+
+  #loginPage .readOnlyContent::before {
+    margin-bottom: 8px;
   }
 }
 
@@ -5054,6 +5610,8 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
    name as a class, not an id.) */
 #forgotPasswordPage form,
 .forgotPasswordPinPage form {
+  position: relative;
+  overflow: hidden;
   box-sizing: border-box;
   max-width: 420px;
   margin-left: auto;
@@ -5061,7 +5619,6 @@ html:has(#loginPage:not(.hide)) .skinHeader:not(.osdHeader) {
   padding: 32px 32px 24px;
   background-color: var(--ms-surface-1);
   border: 1px solid var(--ms-border-subtle);
-  border-top: 2px solid var(--ms-accent-strong);
   border-radius: var(--ms-radius-lg);
 }
 
@@ -5113,6 +5670,7 @@ a[is=emby-linkbutton]:focus-visible,
 .emby-tab-button:focus-visible,
 .navMenuOption:focus-visible,
 .listItem:focus-visible,
+.osdHeader .headerButton:focus-visible,
 .videoOsdBottom .paper-icon-button-light:focus-visible {
   outline-offset: -2px !important;
 }
@@ -5121,6 +5679,26 @@ a[is=emby-linkbutton]:focus-visible,
 .layout-tv .paper-icon-button-light.show-focus:focus,
 .layout-tv .navMenuOption.show-focus:focus,
 .layout-tv .listItem.show-focus:focus {
+  outline-width: 3px !important;
+}
+
+.layout-tv .emby-button.show-focus:focus:not(.listItem-border):not(.actionSheetMenuItem):not(.emby-collapsible-button):not(.emby-tab-button) {
+  outline-offset: 0 !important;
+}
+
+.layout-tv .emby-button:focus-visible:not(.listItem-border):not(.actionSheetMenuItem):not(.emby-collapsible-button):not(.emby-tab-button) {
+  outline-offset: 0 !important;
+}
+
+.layout-tv .emby-input:focus,
+.layout-tv .emby-textarea:focus,
+.layout-tv .emby-select-withcolor:focus,
+.layout-tv .MuiFilledInput-root.Mui-focused {
+  outline-width: 3px !important;
+  outline-offset: -1px !important;
+}
+
+.layout-tv .emby-checkbox:focus + span + .checkboxOutline {
   outline-width: 3px !important;
 }
 
@@ -5136,6 +5714,11 @@ a[is=emby-linkbutton]:focus-visible,
 
 .layout-tv .skinHeader .headerButton > .material-icons {
   font-size: 1.5em !important;
+}
+
+.layout-tv .skinHeader div.headerUserButtonRound {
+  width: 2em !important;
+  height: 2em !important;
 }
 
 .layout-tv .videoOsdBottom .paper-icon-button-light {
@@ -5157,6 +5740,11 @@ a[is=emby-linkbutton]:focus-visible,
   font-size: 1.4em !important;
 }
 
+.layout-tv .emby-button.raised,
+.layout-tv .raised {
+  min-height: calc(1.45em + 18px);
+}
+
 /* --------------------------------------------------------------------------
    3. Touch: comfortable targets on coarse pointers
    -------------------------------------------------------------------------- */
@@ -5175,7 +5763,10 @@ a[is=emby-linkbutton]:focus-visible,
   .emby-button.raised,
   .raised,
   .button-submit,
-  .MuiButton-root {
+  .MuiButton-root,
+  .upNextDialog-button,
+  .upNextDialog-button.raised,
+  .homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"] {
     min-height: 44px;
   }
 
@@ -5192,7 +5783,7 @@ a[is=emby-linkbutton]:focus-visible,
    them, these put the tapped control back to its resting look. */
 @media not all and (hover: hover) and (pointer: fine) {
   .navMenuOption:hover,
-  .listItem:hover,
+  .listItem:not(.listItem-largeImage):hover,
   .selectionCommandsPanel .paper-icon-button-light:not(:disabled):hover {
     background-color: transparent;
   }
@@ -5294,7 +5885,10 @@ a[is=emby-linkbutton]:focus-visible,
   .emby-button.show-focus:focus,
   .paper-icon-button-light.show-focus:focus,
   .listItem.show-focus:focus,
-  .actionSheetMenuItem.show-focus:focus {
+  .actionSheetMenuItem.show-focus:focus,
+  .emby-input:focus,
+  .emby-textarea:focus,
+  .emby-select-withcolor:focus {
     outline: 2px solid Highlight !important;
   }
 
@@ -5354,6 +5948,26 @@ a[is=emby-linkbutton]:focus-visible,
   margin: 0 !important;
 }
 
+.tvguide .btnGuideViewSettings {
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  color: var(--ms-fg-muted) !important;
+}
+
+.tvguide .btnGuideViewSettingsIcon {
+  font-size: 20px !important;
+}
+
+.layout-tv .tvguide .btnGuideViewSettings {
+  width: 2.6em;
+  height: 2.6em;
+}
+
+.layout-tv .tvguide .btnGuideViewSettingsIcon {
+  font-size: 1.5em !important;
+}
+
 .timeslotHeaders {
   color: var(--ms-fg-muted);
   font-size: var(--ms-text-sm) !important;
@@ -5370,17 +5984,28 @@ a[is=emby-linkbutton]:focus-visible,
   font-size: var(--ms-text-sm) !important;
 }
 
-/* The date picker uses McHub's selected chip: accent tint with an indigo hairline. */
+/* The date picker uses compact McHub chips instead of tall bordered boxes. */
 .guide-date-tab-button {
-  border: 1px solid transparent !important;
-  border-radius: var(--ms-radius-control) !important;
+  padding: 0.45em 0.85em !important;
+  margin: 0 3px !important;
+  line-height: 1.25;
+  border: 1px solid var(--ms-border-subtle) !important;
+  border-radius: var(--ms-radius-sm) !important;
+  background-color: var(--ms-surface-1) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .guide-date-tab-button:hover {
+    background-color: var(--ms-surface-2) !important;
+    border-color: var(--ms-border-default) !important;
+  }
 }
 
 .guide-date-tab-button.emby-tab-button-active,
 .guide-date-tab-button:focus {
   color: var(--ms-accent-fg) !important;
-  background-color: var(--ms-accent-tint) !important;
-  border-color: rgb(var(--ms-accent-rgb) / 0.6) !important;
+  background-color: var(--ms-accent-soft) !important;
+  border-color: var(--ms-accent-hairline) !important;
 }
 
 .guide-date-tab-button.emby-tab-button-active::after {
@@ -5389,7 +6014,7 @@ a[is=emby-linkbutton]:focus-visible,
 
 /* Jellyfin's own rule here sets a .15em radius with !important. */
 .guide-date-tab-button.show-focus:focus {
-  border-radius: var(--ms-radius-control) !important;
+  border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
 }
@@ -5431,6 +6056,7 @@ a[is=emby-linkbutton]:focus-visible,
    -------------------------------------------------------------------------- */
 .tvguide .programCell {
   box-sizing: border-box;
+  overflow: hidden;
   border: 2px solid var(--ms-canvas) !important;
   border-radius: var(--ms-radius-md) !important;
   background-color: var(--ms-surface-1) !important;
@@ -5454,14 +6080,21 @@ a[is=emby-linkbutton]:focus-visible,
   background-color: #1f1c18 !important;
 }
 
-/* Airing now: accent-soft fill, an indigo hairline just inside the tile and
-   McHub's 3px indigo rule at its start, drawn inside the tile and clipped by
-   its corners. */
+/* Airing now: accent-soft fill, a concentric 6px indigo hairline inside
+   the 2px gutter, and McHub's 3px indigo rule at its start. */
 .tvguide .programCell-active {
   background-color: var(--ms-guide-airing) !important;
-  outline: 1px solid rgb(var(--ms-accent-rgb) / 0.35) !important;
-  outline-offset: -3px;
+  outline: none !important;
   color: var(--ms-fg-primary) !important;
+}
+
+.tvguide .programCell-active:not(:focus)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ms-accent-hairline);
+  border-radius: var(--ms-radius-sm);
+  pointer-events: none;
 }
 
 /* When a programme began before the guide's visible start, Jellyfin slides
@@ -5483,6 +6116,7 @@ a[is=emby-linkbutton]:focus-visible,
   top: 0;
   bottom: 0;
   inset-inline-start: 0;
+  z-index: 1;
   box-sizing: content-box;
   width: 3px;
   border-inline-start: 2px solid var(--ms-canvas);
@@ -5555,6 +6189,12 @@ a[is=emby-linkbutton]:focus-visible,
   font-weight: 600;
 }
 
+.seriesTimerIcon,
+.timerIcon,
+.recordingIcon-active {
+  color: var(--ms-player-live) !important;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .tvguide .programCell:hover:not(:focus),
   .tvguide .guide-channelHeaderCell:hover:not(:focus) {
@@ -5563,10 +6203,8 @@ a[is=emby-linkbutton]:focus-visible,
   }
 }
 
-/* Focus: the accent fill and Moonstone's double ring. The 2px ring takes the
-   tile's canvas gutter, and a 2px canvas frame inside it parts the ring from
-   the fill, so the ring reads on its own without spilling into the next
-   tile. */
+/* Focus: the accent fill and clean inset focus ring inside the tile's gutter
+   without an inner dark trench. */
 .tvguide .programCell:focus,
 .tvguide .guide-channelHeaderCell:focus {
   background-color: var(--ms-accent-strong) !important;
@@ -5575,16 +6213,10 @@ a[is=emby-linkbutton]:focus-visible,
   outline-offset: -2px;
 }
 
-.tvguide .programCell:focus::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  border: 2px solid var(--ms-canvas);
-  border-radius: var(--ms-radius-sm);
-  pointer-events: none;
+.layout-tv .tvguide .programCell:focus,
+.layout-tv .tvguide .guide-channelHeaderCell:focus {
+  outline-width: 3px !important;
+  outline-offset: -3px;
 }
 
 .tvguide .programCell-active:focus .guideProgramName::before {
@@ -5593,7 +6225,8 @@ a[is=emby-linkbutton]:focus-visible,
 
 .tvguide .programCell:focus .guideProgramSecondaryInfo,
 .tvguide .programCell:focus .programSecondaryTitle,
-.tvguide .programCell:focus .guideProgramNameText {
+.tvguide .programCell:focus .guideProgramNameText,
+.tvguide .programCell:focus .guide-programNameCaret {
   color: var(--ms-fg-on-accent) !important;
 }
 
@@ -5601,9 +6234,9 @@ a[is=emby-linkbutton]:focus-visible,
    4. Channel cards (Channels tab): contained logos on a neutral tile
    -------------------------------------------------------------------------- */
 .card[data-type=TvChannel] .cardBox {
-  display: grid;
-  grid-template-rows: auto 3.4em 1.5em 1.5em;
-  padding-bottom: 0.5em !important;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 11px !important;
 }
 
 .card[data-type=TvChannel] .cardPadder-square {
@@ -5631,13 +6264,16 @@ a[is=emby-linkbutton]:focus-visible,
   min-width: 0;
   margin: 0 !important;
   padding: 0 12px !important;
-  align-self: center;
 }
 
 .card[data-type=TvChannel] .cardText-first {
-  grid-row: 2;
+  padding-top: 10px !important;
   white-space: normal !important;
   line-height: 1.35 !important;
+}
+
+.card[data-type=TvChannel] .cardText-secondary {
+  padding-top: 2px !important;
 }
 
 .card[data-type=TvChannel] .cardText-first .textActionButton {
@@ -5685,7 +6321,7 @@ a[is=emby-linkbutton]:focus-visible,
   margin: 0 !important;
   margin-inline-end: 8px !important;
   padding: 0 14px;
-  border: 1px solid var(--ms-border-default) !important;
+  border: 0 !important;
   border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-primary) !important;
@@ -5694,10 +6330,14 @@ a[is=emby-linkbutton]:focus-visible,
   text-decoration: none !important;
 }
 
+.layout-tv .homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"] {
+  min-height: 2.8em;
+  padding: 0 1em;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"]:hover {
     background-color: var(--ms-surface-3) !important;
-    border-color: var(--ms-border-strong) !important;
   }
 }
 
@@ -5705,6 +6345,11 @@ a[is=emby-linkbutton]:focus-visible,
   border-color: var(--ms-accent) !important;
   outline: 2px solid var(--ms-focus) !important;
   outline-offset: 2px !important;
+}
+
+.layout-tv .homeSectionsContainer a[is=emby-linkbutton].raised[href*="/livetv"]:focus {
+  outline-width: 3px !important;
+  outline-offset: 0 !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -5751,7 +6396,7 @@ a[is=emby-linkbutton]:focus-visible,
 .nowPlayingBar {
   background-color: var(--ms-surface-1) !important;
   background-image: none !important;
-  border-top: 1px solid var(--ms-border-subtle);
+  border-top: 0;
   color: var(--ms-fg-primary) !important;
 }
 
@@ -5768,6 +6413,7 @@ a[is=emby-linkbutton]:focus-visible,
 
 .nowPlayingBarSecondaryText {
   color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-xs) !important;
   font-weight: 400;
 }
 
@@ -5795,6 +6441,22 @@ a[is=emby-linkbutton]:focus-visible,
   color: var(--ms-fg-secondary) !important;
 }
 
+.nowPlayingBar .paper-icon-button-light:not(.playPauseButton),
+.nowPlayingBar .mediaButton:not(.playPauseButton) {
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 1rem !important;
+}
+
+.nowPlayingBar .paper-icon-button-light:not(.playPauseButton) > .material-icons,
+.nowPlayingBar .mediaButton:not(.playPauseButton) > .material-icons {
+  font-size: 20px !important;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .nowPlayingBar .paper-icon-button-light:hover:not(:disabled),
   .nowPlayingBar .mediaButton:hover:not(:disabled) {
@@ -5809,6 +6471,7 @@ a[is=emby-linkbutton]:focus-visible,
   box-sizing: border-box;
   width: 44px;
   height: 44px;
+  margin: 0 -2px !important;
   padding: 4px;
   background-clip: content-box;
   background-color: var(--ms-accent-strong) !important;
@@ -5817,7 +6480,16 @@ a[is=emby-linkbutton]:focus-visible,
 }
 
 .nowPlayingBar .playPauseButton > .material-icons {
-  font-size: 24px;
+  font-size: 20px !important;
+}
+
+.nowPlayingBar .stopButton,
+.nowPlayingInfoButtons .btnStop {
+  color: var(--ms-fg-muted) !important;
+}
+
+.nowPlayingBar .stopButton > .material-icons {
+  font-size: 18px !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -5827,8 +6499,8 @@ a[is=emby-linkbutton]:focus-visible,
 }
 
 .nowPlayingBarPositionContainer .mdl-slider-background-flex {
-  height: 3px !important;
-  margin-top: -1.5px !important;
+  height: 2px !important;
+  margin-top: -1px !important;
   border-radius: 0;
   background-color: var(--ms-track) !important;
 }
@@ -5912,6 +6584,29 @@ a[is=emby-linkbutton]:focus-visible,
   font-weight: 600 !important;
 }
 
+.nowPlayingSongName,
+.nowPlayingEpisode {
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-lg) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.nowPlayingAlbum,
+.nowPlayingSeason {
+  color: var(--ms-fg-secondary) !important;
+  font-size: var(--ms-text-base) !important;
+  font-weight: 500 !important;
+}
+
+.nowPlayingArtist,
+.nowPlayingSerie {
+  color: var(--ms-fg-muted) !important;
+  font-size: var(--ms-text-sm) !important;
+  font-weight: 400 !important;
+}
+
 .nowPlayingTime {
   color: var(--ms-fg-muted);
   font-variant-numeric: tabular-nums;
@@ -5929,6 +6624,14 @@ a[is=emby-linkbutton]:focus-visible,
   background-color: var(--ms-accent-strong) !important;
   color: var(--ms-fg-on-accent) !important;
   border-radius: 50% !important;
+}
+
+.layout-mobile .nowPlayingInfoButtons .btnPlayPause {
+  width: 48px;
+  height: 48px;
+  margin: 4px;
+  padding: 0 !important;
+  font-size: 2rem;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -5984,6 +6687,10 @@ a[is=emby-linkbutton]:focus-visible,
   margin-top: 24px;
 }
 
+.nowPlayingPlaylist .listItem {
+  padding-inline-start: 10px !important;
+}
+
 /* The playing track (Jellyfin swaps its image for the equaliser): McHub's
    selected row, as in the drawer, an accent-soft fill with a 3px indigo bar
    at its start. */
@@ -6023,6 +6730,7 @@ a[is=emby-linkbutton]:focus-visible,
 .btnArrowLeft,
 .btnArrowRight,
 .btnOk {
+  border-radius: var(--ms-radius-sm) !important;
   background-color: var(--ms-surface-2) !important;
   color: var(--ms-fg-primary) !important;
 }
@@ -6036,9 +6744,12 @@ a[is=emby-linkbutton]:focus-visible,
    3. Lyrics
    -------------------------------------------------------------------------- */
 .lyricsLine {
+  padding: 6px 14px !important;
+  min-height: 0 !important;
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-faint);
   font-size: var(--ms-text-xl) !important;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: -0.01em;
   transition-property: opacity, color !important;
 }
@@ -6062,12 +6773,29 @@ a[is=emby-linkbutton]:focus-visible,
 
 .lyricsLine.dynamicLyric:not(.pastLyric):not(.futureLyric),
 .lyricsLine:focus {
+  border-radius: var(--ms-radius-sm) !important;
   color: var(--ms-fg-primary);
+  font-weight: 600;
 }
 
 .lyricsLine:focus-visible {
-  outline: 2px solid var(--ms-focus);
-  outline-offset: 2px;
+  background-color: var(--ms-accent-soft);
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 0 !important;
+}
+
+.lyricsLine.show-focus:focus {
+  background-color: var(--ms-accent-soft);
+  outline: 2px solid var(--ms-focus) !important;
+  outline-offset: 0 !important;
+}
+
+.layout-tv .lyricsLine:focus-visible {
+  outline-width: 3px !important;
+}
+
+.layout-tv .lyricsLine.show-focus:focus {
+  outline-width: 3px !important;
 }
 
 .lyricsFeaturePillow {
@@ -6108,6 +6836,14 @@ a[is=emby-linkbutton]:focus-visible,
   border-top: 1px solid var(--ms-player-border);
 }
 
+.topActionButtons {
+  margin: 8px;
+  padding: 2px 4px;
+  border: 1px solid var(--ms-player-border);
+  border-radius: var(--ms-radius-md);
+  background-color: var(--ms-player-scrim) !important;
+}
+
 .slideshowButtonIcon {
   color: var(--ms-fg-primary) !important;
   opacity: 1 !important;
@@ -6119,6 +6855,10 @@ a[is=emby-linkbutton]:focus-visible,
   background-color: var(--ms-media-tag-bg);
   color: var(--ms-fg-primary) !important;
   text-shadow: none !important;
+}
+
+.slideshowImageText:empty {
+  display: none !important;
 }
 
 .swiper-3d .swiper-slide-shadow-left,
@@ -6137,13 +6877,20 @@ a[is=emby-linkbutton]:focus-visible,
    -------------------------------------------------------------------------- */
 #bookPlayer,
 #comicsPlayer,
-#pdfPlayer {
+#pdfPlayer,
+#comicsPlayer .swiper-slide,
+#comicsPlayer .swiper-wrapper {
   background-color: var(--ms-canvas) !important;
 }
 
 .bookOsdRow {
   background-color: var(--ms-surface-1) !important;
   border-bottom: 1px solid var(--ms-border-subtle);
+}
+
+.bookOsdRow:last-child {
+  border-top: 1px solid var(--ms-border-subtle);
+  border-bottom: 0;
 }
 
 .bookOsdTitle {
@@ -6265,6 +7012,40 @@ a[is=emby-linkbutton]:focus-visible,
   border-bottom-width: 0 !important;
 }
 
+.MuiAppBar-root:not(.osdHeader) .MuiButton-root {
+  min-height: var(--ms-control-height);
+}
+
+/* Header user avatar: 32px disc inside a 40px circular button, matching
+   the classic header and clearing the 48px mobile app bar. */
+.MuiAppBar-root:not(.osdHeader) .MuiAvatar-root {
+  box-sizing: border-box;
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid var(--ms-border-default);
+  background-color: var(--ms-surface-2) !important;
+  color: var(--ms-fg-primary) !important;
+  font-size: var(--ms-text-xs) !important;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiIconButton-root:has(> .MuiAvatar-root) {
+  width: 40px;
+  height: 40px;
+  padding: 4px !important;
+  border-radius: 50% !important;
+}
+
+/* App bar toolbar focus rings stay inside each button so they don't touch
+   neighbours or the bottom hairline. */
+.MuiAppBar-root:not(.osdHeader) .MuiButtonBase-root.Mui-focusVisible {
+  outline-offset: -2px;
+}
+
+.MuiAppBar-root:not(.osdHeader) .MuiButton-root:focus-visible,
+.MuiAppBar-root:not(.osdHeader) .MuiIconButton-root:focus-visible {
+  outline-offset: -2px;
+}
+
 /* Library links are 32px pills centred in the 48px bar, like McHub's nav
    items, instead of filling the bar's height. */
 .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeMedium:not(.MuiButtonGroup-grouped) {
@@ -6307,7 +7088,7 @@ a[is=emby-linkbutton]:focus-visible,
    separate surface-2 buttons like Shuffle beside Play All, without the stock
    separators between them. */
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text {
-  gap: 4px;
+  gap: 8px;
 }
 
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButtonGroup-groupedHorizontal {
@@ -6324,15 +7105,39 @@ a[is=emby-linkbutton]:focus-visible,
 }
 
 /* Shuffle, beside Play All, is an icon button like Filter, Sort and View,
-   and takes their square footprint instead of a wide pill. */
+   and takes their square footprint and muted tone instead of a wide pill. */
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton) {
   min-width: 36px;
   padding-inline: 8px !important;
+  color: var(--ms-fg-muted) !important;
 }
 
-/* Phones get the small toolbar, whose icon buttons are 5px from their edges. */
+@media (hover: hover) and (pointer: fine) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):hover {
+    color: var(--ms-fg-primary) !important;
+  }
+}
+
+/* Phones get the small toolbar, where icon buttons stay square. */
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped.MuiButton-sizeSmall:not(.MuiButtonGroup-firstButton) {
   padding-inline: 5px !important;
+}
+
+@media (pointer: coarse) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButton-contained.MuiButton-sizeSmall,
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped.MuiButton-sizeSmall,
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButton-sizeSmall {
+    min-width: 40px;
+    min-height: 40px;
+    padding-inline: 0 !important;
+  }
+
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.MuiButtonGroup-groupedHorizontal:not(.MuiButton-sizeSmall),
+  .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-contained > .MuiButtonGroup-grouped:not(.MuiButtonGroup-firstButton):not(.MuiButton-sizeSmall) {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 0 !important;
+  }
 }
 
 /* A disabled paging arrow (everything fits on one page) drops its fill, so
@@ -6340,6 +7145,7 @@ a[is=emby-linkbutton]:focus-visible,
 .MuiAppBar-root:not(.osdHeader) .MuiButtonGroup-text > .MuiButtonGroup-grouped.Mui-disabled {
   background-color: transparent !important;
   color: var(--ms-fg-faint) !important;
+  opacity: 1 !important;
 }
 
 /* The item count beside the library title: a compact 24px chip. */
@@ -6456,6 +7262,50 @@ a[is=emby-linkbutton]:focus-visible,
   color: var(--ms-accent) !important;
 }
 
+/* Semantic library accents matching the classic drawer on selection and
+   desktop hover. */
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="MovieIcon"]),
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="TvIcon"]),
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="VideoLibraryIcon"]) {
+  color: var(--ms-teal) !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="LiveTvIcon"]),
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="OndemandVideoIcon"]) {
+  color: var(--ms-sky) !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="MusicNoteIcon"]),
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="PhotoIcon"]) {
+  color: var(--ms-ok) !important;
+}
+
+.MuiDrawer-paper .MuiListItemButton-root.Mui-selected .MuiListItemIcon-root:has([data-testid="BookIcon"]) {
+  color: var(--ms-violet) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="MovieIcon"]),
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="TvIcon"]),
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="VideoLibraryIcon"]) {
+    color: var(--ms-teal) !important;
+  }
+
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="LiveTvIcon"]),
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="OndemandVideoIcon"]) {
+    color: var(--ms-sky) !important;
+  }
+
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="MusicNoteIcon"]),
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="PhotoIcon"]) {
+    color: var(--ms-ok) !important;
+  }
+
+  .MuiDrawer-paper .MuiListItemButton-root:hover .MuiListItemIcon-root:has([data-testid="BookIcon"]) {
+    color: var(--ms-violet) !important;
+  }
+}
+
 .MuiDrawer-paper .MuiListItemText-primary {
   font-size: var(--ms-text-sm) !important;
   font-weight: 500 !important;
@@ -6467,6 +7317,9 @@ a[is=emby-linkbutton]:focus-visible,
 }
 
 .MuiDrawer-paper .MuiListSubheader-root {
+  line-height: 1.4 !important;
+  padding-top: 16px !important;
+  padding-bottom: 6px !important;
   padding-inline-start: 26px !important;
   background-color: transparent !important;
   color: var(--ms-fg-faint) !important;
