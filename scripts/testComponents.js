@@ -2164,14 +2164,33 @@ test('titles drawn over the artwork keep an 8px inset from the edges', async () 
 test('touch screens: app-bar library links keep a 44px target; with a mouse they are 32px pills', async () => {
   const bar = `
     <header class="MuiPaper-root MuiAppBar-root MuiAppBar-positionFixed"><div class="MuiToolbar-root MuiToolbar-dense">
+      <a class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textInherit MuiButton-sizeLarge MuiButton-textSizeLarge" href="#/" id="home"><span class="MuiButton-startIcon MuiButton-iconSizeLarge"><img style="max-height:1.25em;max-width:1.25em;width:28px;height:28px" alt=""></span>McJove</a>
       <a class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-textInherit MuiButton-sizeMedium MuiButton-textSizeMedium" href="#/" id="link">Shows</a>
       <div class="MuiButtonGroup-root MuiButtonGroup-text"><button class="MuiButtonBase-root MuiButton-root MuiButton-text MuiButton-sizeMedium MuiButtonGroup-grouped" id="arrow">&lt;</button></div>
     </div></header>`;
+  const upstreamHead = '<style>.MuiButtonBase-root { display: inline-flex; align-items: center; } .MuiButton-textSizeLarge { padding: 8px 11px; }</style>';
   for (const [label, opts, height] of [['touch', { hasTouch: true, viewport: { width: 1024, height: 768 } }, 44], ['mouse', {}, 32]]) {
-    const { p, close } = await render(page(bar, { upstreamHead: '<style>.MuiButtonBase-root { display: inline-flex; align-items: center; }</style>' }), opts);
+    const { p, close } = await render(page(bar, { upstreamHead }), opts);
     try {
-      const h = await p.$eval('#link', (el) => Math.round(el.getBoundingClientRect().height));
-      assert.equal(h, height, label);
+      for (const sel of ['#home', '#link']) {
+        const box = await p.$eval(sel, (el) => {
+          const cs = getComputedStyle(el);
+          return {
+            height: Math.round(el.getBoundingClientRect().height),
+            paddingTop: cs.paddingTop,
+            paddingBottom: cs.paddingBottom,
+            paddingLeft: cs.paddingLeft,
+            paddingRight: cs.paddingRight,
+          };
+        });
+        assert.equal(box.height, height, `${label} ${sel}`);
+        assert.equal(box.paddingTop, '0px', `${label} ${sel} paddingTop`);
+        assert.equal(box.paddingBottom, '0px', `${label} ${sel} paddingBottom`);
+        assert.equal(box.paddingLeft, '8px', `${label} ${sel} paddingLeft`);
+        assert.equal(box.paddingRight, '8px', `${label} ${sel} paddingRight`);
+      }
+      const imgH = await p.$eval('#home img', (el) => Math.round(el.getBoundingClientRect().height));
+      assert.ok(imgH <= 20, `${label} #home img height ${imgH} <= 20`);
     } finally {
       await close();
     }

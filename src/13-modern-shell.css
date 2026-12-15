@@ -85,18 +85,28 @@
   outline-offset: -2px;
 }
 
-/* Library links are 32px pills centred in the 48px bar, like McHub's nav
-   items, instead of filling the bar's height. */
-.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeMedium:not(.MuiButtonGroup-grouped) {
+/* Library links and the server home link are 32px pills centred in the 48px
+   bar, like McHub's nav items, instead of filling the bar's height. */
+.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeMedium:not(.MuiButtonGroup-grouped),
+.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeLarge:not(.MuiButtonGroup-grouped) {
   height: 32px !important;
   min-height: 0 !important;
   align-self: center !important;
   padding-block: 0 !important;
+  padding-inline: 8px !important;
+}
+
+/* Keep the home-link server logo balanced with the 20px library icons inside
+   the 32px pill (upstream sets inline max-height/width: 1.25em). */
+.MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeLarge .MuiButton-startIcon > img {
+  max-height: 20px !important;
+  max-width: 20px !important;
 }
 
 /* On touch screens they keep a 44px target, still inside the 48px bar. */
 @media (pointer: coarse) {
-  .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeMedium:not(.MuiButtonGroup-grouped) {
+  .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeMedium:not(.MuiButtonGroup-grouped),
+  .MuiAppBar-root:not(.osdHeader) .MuiButton-text.MuiButton-sizeLarge:not(.MuiButtonGroup-grouped) {
     height: 44px !important;
   }
 }

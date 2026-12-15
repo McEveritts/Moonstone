@@ -2,6 +2,12 @@
 
 All notable changes to Moonstone are listed here. Moonstone follows [Semantic Versioning](https://semver.org/): a minor version can change how things look, and a major version can drop support for a Jellyfin release or rename tokens that presets rely on.
 
+## [0.1.2] - 2026-12-15
+
+### Fixed
+
+- **Top app-bar home link pill size & padding.** Included `.MuiButton-text.MuiButton-sizeLarge:not(.MuiButtonGroup-grouped)` alongside library links in the top app bar so the server home button matches sibling nav links (`32px` height desktop, `44px` on coarse touch screens, `0 8px` padding) and capped the inline server logo at `20px` so it stays balanced inside the pill.
+
 ## [0.1.1] - 2026-12-14
 
 Visual polish and alignment pass across desktop, tablet, phone and TV layouts based on pixel-level multi-viewport inspection.
